@@ -94,6 +94,24 @@ const INSTRUMENTS = {
   },
 };
 
+/* The bow of the morin khuur: it sounds until it is lifted. Whoever takes it wants to hear it, so it does not ask whether sound is on. */
+export function bow(note) {
+  if (!audio) tuneUp();
+  audio.resume();
+  const now = audio.currentTime, level = new GainNode(audio, {gain: 0}), body = new BiquadFilterNode(audio, {type: 'lowpass', frequency: 1500}), nose = new BiquadFilterNode(audio, {type: 'peaking', frequency: 850, gain: 9, Q: 1.4});
+  const strings = [-4, 4].map(detune => new OscillatorNode(audio, {type: 'sawtooth', frequency: note, detune})), hand = new OscillatorNode(audio, {frequency: 5.4}), sway = new GainNode(audio, {gain: 0});
+  strings.forEach(string => { string.connect(nose); sway.connect(string.detune); });
+  hand.connect(sway);
+  nose.connect(body).connect(level).connect(out);
+  level.gain.setTargetAtTime(.09, now, .07);
+  sway.gain.setTargetAtTime(14, now + .25, .2);
+  [...strings, hand].forEach(source => source.start(now));
+  return {
+    to(next) { strings.forEach(string => string.frequency.setTargetAtTime(next, audio.currentTime, .04)); },
+    lift() { level.gain.setTargetAtTime(0, audio.currentTime, .09); [...strings, hand].forEach(source => source.stop(audio.currentTime + .8)); },
+  };
+}
+
 export function play(name) {
   if (!settings.sound || navigator.userActivation?.hasBeenActive === false) return;      /* browsers keep a page silent until it is touched */
   if (!audio) tuneUp();

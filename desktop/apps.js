@@ -10,6 +10,7 @@ import {make, openWindow, roam} from './windows.js';
 
 export const APPS = {
   computer: {name: 'Computer', icon: 'computer', w: 640, h: 420, build: explorer},
+  ger: {name: 'My Ger', icon: 'ger', w: 996, h: 672, build: win => { import('./ger.js').then(room => room.ger(win)); }},
   projects: {name: 'Projects', icon: 'projects', w: 620, h: 480, build: projects},
   games: {name: 'Games', icon: 'games', w: 480, build: games},
   cv: {name: 'CV_Altanbagana.pdf', icon: 'pdf', open: download},
@@ -26,7 +27,7 @@ export const APPS = {
   about: {name: 'About Me', icon: 'about', w: 290, x: (W, w) => W - w - 24, y: () => 22, pinned: true, quiet: true, build: aboutMe},
 };
 /* What lies on the desktop, in this order. */
-export const DESKTOP = ['computer', 'projects', 'games', 'cv', 'bin'];
+export const DESKTOP = ['computer', 'ger', 'projects', 'games', 'cv', 'bin'];
 
 export function launch(id) {
   const app = APPS[id];
@@ -133,7 +134,7 @@ const privacy = () => [
   ['Datenschutz / Privacy', 'Last updated: 28 December 2026.\nResponsible for this website: ', ...between([say('name', 'your full name'), ...address(), say('email', 'email address')], ', '), '.'],
   ['The pages', 'This website sets no cookies, shows no advertising and does not track or count visitors. Scripts and pictures come from the website itself, so opening it contacts no other company.'],
   ['The forecaster and backtester', 'They run on the computer that started them and answer only that computer. Price files you choose are read by your browser and handed to the program on the same computer. Your price files, strategies, settings and results are stored there, in the folder \u201cruns\u201d, until you delete them. None of this is sent to me or to anyone else.\n\nPaper trading is a simulation. It has no connection to a broker and cannot place an order.'],
-  ['What your browser remembers', 'Until you close the tab, your browser remembers in its session storage that you accepted the terms of the forecaster (entry \u201cfx_tos\u201d), and which price file and which backtest you had open, so that both are there again after a reload (entries \u201cfx_data\u201d and \u201cfx_run\u201d).\n\nWhat you choose in Settings stays in its local storage until you delete it: light, dark or by the clock (entry \u201cxp_theme\u201d) and sound on or off (entry \u201cxp_sound\u201d). The same goes for what you set in Date and Time (entry \u201cxp_clock\u201d) and for your best scores in the games (entry \u201cxp_progress\u201d).\n\nThis is needed for functions you asked for (Section 25(2) no. 2 TDDDG).'],
+  ['What your browser remembers', 'Until you close the tab, your browser remembers in its session storage that you accepted the terms of the forecaster (entry \u201cfx_tos\u201d), and which price file and which backtest you had open, so that both are there again after a reload (entries \u201cfx_data\u201d and \u201cfx_run\u201d).\n\nWhat you choose in Settings stays in its local storage until you delete it: light, dark or by the clock (entry \u201cxp_theme\u201d) and sound on or off (entry \u201cxp_sound\u201d). The same goes for what you set in Date and Time (entry \u201cxp_clock\u201d) and for your best scores in the games and what you found in My Ger (entry \u201cxp_progress\u201d).\n\nThis is needed for functions you asked for (Section 25(2) no. 2 TDDDG).'],
   ['Automatic time zone', 'The clock follows your own computer. If you switch on \u201cSet automatically from my internet address\u201d in Date and Time, your browser asks get.geojs.io, run by GeoJS, for the time zone of your IP address, at once and each time you open this desktop again. That company then sees your IP address and may be outside the EU. This happens only with your consent (Art. 6(1)(a) GDPR), which you withdraw by switching it off.'],
   ['Email', 'If you write to me, I use your address and your message only to answer you, and delete them when they are no longer needed (Art. 6(1)(b) and (f) GDPR).'],
   ['Links to other websites', 'Links lead to websites with their own privacy rules. They learn about your visit only when you click.'],

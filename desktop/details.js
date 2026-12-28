@@ -20,9 +20,22 @@ const LONG = true;
 const FORM = {
   'Impressum and Datenschutz': [['name', 'Full name'], ['street', 'Street and house number'], ['town', 'Postcode and town'], ['country', 'Country'], ['email', 'Email address']],
   'Projects': [['project', 'FX Forecaster / Backtester: what I did, in your own words', LONG], ['desktop_project', 'This desktop: what I did, in your own words', LONG]],
+  'My Ger': [['journey', 'The way from Mongolia to Germany. One stop per line: year, place, what happened', LONG], ['shelf', 'On the bookshelf: mathematics, economics, what you read. One per line', LONG], ['music', 'Music you play or listen to, and what else belongs to it', LONG], ['photos', 'Photos of Mongolia. One per line: the file, then your caption. Take a line out and the photo is no longer shown', LONG]],
   'CV': [['surname', 'Surname'], ['phone', 'Phone number (or leave it empty)'], ['lives', 'Town and country you live in'], ['cv_project', 'What you did in the project, and from when to when', LONG],
     ['education', 'Education: school, place, from - to, exam', LONG], ['experience', 'Experience: job, internship or volunteer work, place, from - to', LONG], ['skills', 'Skills: languages and tools you want to be asked about', LONG], ['languages', 'Languages, one per line: language, level', LONG]],
 };
+
+/* Drawn again, at most 1600 wide or high: that also leaves behind what a camera writes into a file, such as the place. */
+async function shrink(file) {
+  const photo = await createImageBitmap(file), part = Math.min(1, 1600 / Math.max(photo.width, photo.height)), canvas = make('canvas', {width: Math.round(photo.width * part), height: Math.round(photo.height * part)});
+  canvas.getContext('2d').drawImage(photo, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', .85).split(',')[1];
+}
+async function send(body) {
+  const reply = await fetch('api/details', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}), got = await reply.json();
+  if (!reply.ok) throw new Error(got.error);
+  return got;
+}
 
 export function detailsForm(win) {
   const said = make('p', {className: 'note', role: 'status'}), save = make('button', {className: 'btn', textContent: 'Save'});
@@ -35,8 +48,7 @@ export function detailsForm(win) {
     save.disabled = true;
     said.textContent = 'Saving, and printing the CV ...';
     try {
-      const reply = await fetch('api/details', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.fromEntries(new FormData(form)))}), got = await reply.json();
-      if (!reply.ok) throw new Error(got.error);
+      const got = await send(Object.fromEntries(new FormData(form)));
       for (const name in details) delete details[name];
       Object.assign(details, got.details);
       document.dispatchEvent(new Event('details'));
@@ -46,6 +58,25 @@ export function detailsForm(win) {
     }
     save.disabled = false;
   };
+  const pick = make('input', {type: 'file', accept: 'image/*', multiple: true, hidden: true}), add = make('button', {type: 'button', className: 'btn', textContent: 'Add photos ...', onclick: () => pick.click()});
+  pick.onchange = async () => {
+    const list = form.elements.photos;
+    add.disabled = true;
+    try {
+      for (const file of pick.files) {
+        said.textContent = `Adding ${file.name} ...`;
+        const {photo} = await send({photo: await shrink(file)});
+        list.value = [...list.value.split('\n').filter(line => line.trim() && !line.startsWith(photo)), photo + ' '].join('\n');
+      }
+      said.textContent = 'Added. Write a caption behind each file name, then save.';
+      list.focus();
+    } catch (e) {
+      said.textContent = `Not added: ${e.message}. If the server is older than this window, stop it and start it again.`;
+    }
+    pick.value = '';
+    add.disabled = false;
+  };
+  form.elements.photos.closest('fieldset').append(add, pick);
   win.body.classList.add('details');
   win.field = name => form.elements[name].focus();
   win.body.append(form, make('div', {className: 'foot'}, said, save));

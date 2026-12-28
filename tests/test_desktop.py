@@ -14,7 +14,7 @@ pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs 
 ICONS = "[...document.querySelectorAll('#icons .item')]"
 FX = "FX Forecaster / Backtester"
 GAME = "Grandma\u2019s Aaruul"
-DESKTOP = ["Computer", "Projects", "Games", "CV_Altanbagana.pdf", "Recycle Bin"]
+DESKTOP = ["Computer", "My Ger", "Projects", "Games", "CV_Altanbagana.pdf", "Recycle Bin"]
 ABOUT = ("Hello welcome and here is my portfolio, I am Altanbagana and I am interested in Economics, Programming / Development "
          "and AI. I am 18 and I would love to work with you!")
 RECT = "(r => [r.x, r.y, r.width, r.height])({}.getBoundingClientRect())"
@@ -32,6 +32,7 @@ def nothing_filled_in(monkeypatch, tmp_path):
     """The owner's own details are neither shown to the tests nor written over by them."""
     monkeypatch.setattr(details, "FILE", tmp_path / "details.json")
     monkeypatch.setattr(details, "CV", tmp_path / "printed.pdf")
+    monkeypatch.setattr(details, "PHOTOS", tmp_path / "photos")
 
 
 def arrive(browser, site, width=1440, height=900, phone=False, calm=True):  # noqa: F811
@@ -280,7 +281,7 @@ FOCUS = "document.activeElement.textContent"
 
 def test_the_desktop_works_with_the_keyboard_alone(desk):
     desk.js(f"{ICONS}[0].focus()")
-    press(desk, "ArrowDown", "ArrowDown", "ArrowUp")
+    press(desk, "ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp")
     assert desk.js(FOCUS) == "Projects"
     press(desk, "Enter")
     assert titles(desk) == ["About Me", "Projects"]
@@ -462,6 +463,103 @@ def test_my_details_fill_the_placeholders(desk, site):  # noqa: F811
     assert reply[0] == 400 and "3000 letters" in reply[1]
     assert json.loads(details.FILE.read_text())["name"] == "Test Person"
     assert [e for e in desk.errors() if "400" not in e] == []
+
+
+THING = "document.querySelector('.thing.{}')"
+PAPER = "document.querySelector('.paper')"
+TOLD = "document.querySelector('.myger .status')?.textContent"
+
+
+def test_my_ger(desk, site):  # noqa: F811
+    click(desk, icon("My Ger"), 2)
+    desk.until("document.querySelectorAll('.thing').length === 9")
+    assert desk.js("[...document.querySelectorAll('.thing')].every(t => t.ariaLabel)")
+    assert desk.js("(r => r.scrollWidth - r.clientWidth)(document.querySelector('.room'))") == 0       # all of it is in view
+    papers = {"map": "Mongolia", "shelf": "Economics", "fiddle": "horsehair", "crown": "Photos of Mongolia"}
+    for thing, words in papers.items():
+        click(desk, THING.format(thing))
+        assert words in desk.js(f"{PAPER}.textContent")
+        assert desk.js(f"[{FOCUS}, document.querySelector('.room').inert]") == ["Back to the room", True]
+        press(desk, "Escape")
+        assert desk.js(f"[{PAPER}.hidden, document.activeElement === {THING.format(thing)}]") == [True, True]
+    hidden = {"stove": "suutei tsai", "airag": "Yours so far: 1", "kid": "Mee!", "bones": "our"}
+    for count, (thing, words) in enumerate(hidden.items()):
+        assert f"{count} of 4" in desk.js(TOLD)
+        click(desk, THING.format(thing))
+        assert words in desk.js(TOLD) and f"{count + 1} of 4" in desk.js(TOLD)
+    assert desk.js("""import('./desktop/ger.js').then(({reading}) => [reading([2, 0, 3, 1]), reading([0, 0, 1, 2])])""") == [
+        "Horse, camel, sheep and goat, all four: d\u00f6rv\u00f6n berkh, the best throw there is!",
+        "Horse, horse, camel, sheep. Four different sides would bring luck."]
+    click(desk, THING.format("table"))
+    assert titles(desk)[-1] == "Projects"
+    desk.open("about:blank")
+    desk.open(site.replace("forecast.html", "desktop.html"))
+    desk.until("document.querySelector('#clock span').textContent")
+    click(desk, icon("My Ger"), 2)
+    desk.until(f"{TOLD}?.includes('4 of 4')")                 # what was found stays found
+
+
+def test_the_strings_of_the_morin_khuur(desk):
+    desk.js("""window.bows = 0; window.lifted = 0;
+        { const {start, stop} = OscillatorNode.prototype;
+          OscillatorNode.prototype.start = function (t) { bows++; start.call(this, t); };
+          OscillatorNode.prototype.stop = function (t) { lifted++; stop.call(this, t); }; }""")
+    click(desk, icon("My Ger"), 2)
+    desk.until(THING.format("fiddle"))
+    click(desk, THING.format("fiddle"))
+    note, on = "document.querySelectorAll('.strings button')[{}]", "document.querySelector('.strings .on')?.textContent"
+    x, y = middle(desk, note.format(2))
+    assert desk.js("bows") == 0
+    mouse(desk, "Pressed", x, y)
+    assert desk.js(on) == "D"
+    mouse(desk, "Moved", *middle(desk, note.format(4)))      # one stroke from note to note
+    assert desk.js(on) == "F\u266f" and desk.js("[bows, lifted]") == [3, 0]
+    mouse(desk, "Released", x, y)
+    assert desk.js(on) is None and desk.js("[bows, lifted]") == [3, 3]
+    desk.js(f"{note.format(0)}.focus()")
+    desk.ask("Input.dispatchKeyEvent", type="keyDown", key=" ", code="Space")
+    assert desk.js(on) == "A"
+    press(desk, "Escape")                                    # away from it, and it is quiet
+    assert desk.js("[bows, lifted]") == [6, 6]
+
+
+def test_the_owner_fills_my_ger(browser, site, tmp_path):  # noqa: F811
+    from PIL import Image
+    details.FILE.write_text(json.dumps({"journey": "2008 Place A\n2015 Place B\n2024 Place <C>", "shelf": "A Book"}))
+    arrive(browser, site)
+    click(browser, icon("My Ger"), 2)
+    browser.until(THING.format("map"))
+    click(browser, THING.format("map"))
+    assert names(browser, ".paper li") == ["2008 Place A", "2015 Place B", "2024 Place <C>"]
+    assert names(browser, ".chart g text") == ["1", "2", "3"]
+    press(browser, "Escape")
+    click(browser, THING.format("shelf"))
+    assert "A Book" in names(browser, ".books li")
+    press(browser, "Escape")
+    click(browser, THING.format("crown"))
+    click(browser, f"{PAPER}.querySelector('.blank')")
+    assert browser.js("document.activeElement.name") == "photos"
+
+    big, exif = tmp_path / "steppe.jpg", Image.Exif()
+    exif[0x010F] = "Secret camera"
+    Image.new("RGB", (3200, 1200), "#7d9440").save(big, exif=exif)
+    browser.upload(".details input[type=file]", big)
+    lines = "document.querySelector('.details [name=photos]').value"
+    browser.until(lines)
+    name = browser.js(lines).strip()
+    kept = details.PHOTOS / name
+    assert re.fullmatch(r"[0-9a-f]{12}\.jpg", name) and Image.open(kept).size == (1600, 600)
+    assert b"Secret" not in kept.read_bytes()                # nor the place where it was taken
+    browser.js(f"{lines} += 'Our summer'")
+    click(browser, button("My details", "Save"))
+    browser.until(f"{PAPER}.querySelector('figcaption')", 30)
+    assert names(browser, ".paper figcaption") == ["Our summer"]
+    reply = browser.js("""Promise.all(['aGVsbG8=', 5, '/9j/' + 'A'.repeat(6e6)].map(photo => fetch('api/details', {method: 'POST',
+        headers: {'Content-Type': 'application/json'}, body: JSON.stringify({photo})}).then(r => r.status)))""")
+    assert reply == [400] * 3 and len(list(details.PHOTOS.iterdir())) == 1
+    assert json.loads(details.FILE.read_text())["photos"] == f"{name} Our summer"
+    # the photo lies in the test's own folder, so the page cannot find it
+    assert [e for e in browser.errors() if "400" not in e and "/desktop/photos/" not in e] == []
 
 
 FASTER = """if (location.pathname.endsWith('desktop.html')) {

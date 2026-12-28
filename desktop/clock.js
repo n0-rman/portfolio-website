@@ -31,6 +31,8 @@ function moment(p, zone) {
 const two = n => String(n).padStart(2, '0');
 const utc = ms => `UTC${ms < 0 ? '\u2212' : '+'}${two(Math.floor(Math.abs(ms) / 36e5))}:${two(Math.abs(ms) / 6e4 % 60)}`;
 
+/* The hour on the clock in the tray. */
+export const hour = () => parts(Date.now() + set.shift, set.zone ?? HERE()).hour;
 /* When the sky of the desktop turns, if Settings leaves it to the clock. desktop.html has the same hours for the first moment. */
 const isNight = hour => hour < 6 || hour >= 20;
 
@@ -40,7 +42,7 @@ export function tray(button) {
   const tick = () => {
     const now = Date.now() + set.shift, timeZone = set.zone ?? undefined, clock = new Date(now).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', timeZone});
     const day = new Date(now).toLocaleDateString([], {timeZone});
-    if (settings.look === 'clock') settings.turn(isNight(parts(now, set.zone ?? HERE()).hour));
+    if (settings.look === 'clock') settings.turn(isNight(hour()));
     if (time.textContent === clock && date.textContent === day) return;
     time.textContent = clock;
     date.textContent = day;
