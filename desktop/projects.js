@@ -11,7 +11,7 @@ const PROJECTS = [
     stack: ['Python, with a local server', 'Kronos model, run with PyTorch', 'Backtester with a SQLite research log', 'Plain HTML, CSS and JavaScript, charts with Lightweight Charts'],
     shots: [['forecaster.webp', 'Forecaster, on invented prices'], ['backtester.webp', 'Backtester, on invented prices']]},
   {name: 'This desktop', icon: 'computer', kind: 'Web, illustration', what: 'A Windows XP desktop that stands somewhere in the Mongolian steppe. Its wallpaper, icons, sounds and game are made in code.', did: 'desktop_project',
-    stack: ['Plain HTML, CSS and JavaScript, no framework', 'Wallpaper painted with Python and SVG', 'Game pictures rendered with GLSL', 'Sounds made with Web Audio'],
+    stack: ['Plain HTML, CSS and JavaScript, no framework', 'Wallpaper and game painted with Python and SVG', 'Sounds made with Web Audio'],
     shots: [['steppe-day.webp', 'By day'], ['steppe-night.webp', 'By night']]},
 ];
 

@@ -20,8 +20,8 @@ from tests.browser import Chrome                            # noqa: E402
 
 PAPER, CREAM, OCHRE, FLAME, RUST, BROWN = "#f3e8d0", "#fbf4e2", "#e9a13a", "#d8701f", "#a5431a", "#56230f"
 OLIVE, LEAF, PINE = "#8c9443", "#54793c", "#22422e"
-MIST, TEAL, DEEP, SKY = "#c3d5cf", "#6ba3a6", "#235a66", "#2f7fb5"
-STONE, SLATE = "#b9b6a8", "#5c6468"
+TEAL, DEEP, SKY = "#6ba3a6", "#235a66", "#2f7fb5"
+SLATE = "#5c6468"
 
 rng = random.Random(4)
 defs, count = [], 0
@@ -114,8 +114,8 @@ def picture(width, height, body):
 
 
 # ---------- sky ----------
-def sun():
-    """Two rings of flames around a calm face."""
+def flames():
+    """Two rings of flames; they turn slowly behind the face."""
     out, mid = [], 300
     for ring, (many, far, wide, fill, line) in enumerate([(14, 262, 34, FLAME, BROWN), (14, 218, 40, OCHRE, RUST)]):
         for i in range(many):
@@ -127,6 +127,12 @@ def sun():
             vein = curve([(0, -112), (side * 7, -long * .62), (-side * 3, -long * .82)])
             out.append(put(mid, mid, shape(flame, fill, line, fade(RUST if ring else BROWN, 0, -100, 0, -long * .85, .8), wide=4)
                            + ink(vein, line, 2.4), turn=turn))
+    return 600, 600, "".join(out)
+
+
+def sun():
+    """A calm face in a ring."""
+    out, mid = [], 300
     ring = curve([(mid + 122 * math.cos(a / 30 * math.tau), mid + 122 * math.sin(a / 30 * math.tau)) for a in range(30)], True)
     out.append(shape(ring, RUST, BROWN, spot(BROWN, mid, mid, 128, .8), wide=5))
     for i in range(24):
@@ -216,55 +222,101 @@ def cloud(width, rows, seed, lean=0.0):
 W, H = 2400, 800
 
 
-def range_(top, fill, line, shade, floor=H, folds=(), wide=4):
-    """A line of hills from edge to edge; `folds` repeat it lower and fainter, as print makers do."""
-    down = [(W + 40, floor), (-40, floor)]
-    d = curve(top) + curve(down, start="L") + "Z"
-    peak = min(y for _, y in top)
-    out = shape(d, fill, None, fade(shade, 0, floor, 0, peak + (floor - peak) * .25, .85))
-    if folds:
-        out += inside(d, *(ink(curve([(x, y + drop + (y - peak) * squeeze) for x, y in top]), line, w, f'opacity="{o}"') for drop, squeeze, w, o in folds))
-    return out + ink(curve(top), line, wide)
+# one mountain: body, shade, light, ink
+STONES = {
+    "holy": ("#86adb6", "#2f6472", "#dbe6dc", DEEP), "violet": ("#6f6da6", "#383566", "#c3bfe0", "#262347"), "crimson": ("#c25a4b", "#7c2a2c", "#f0b59a", "#54191d"),
+    "indigo": ("#48719c", "#22406b", "#b4cde0", "#17294a"), "gold": ("#dca54a", "#a5622a", "#f8e0a4", "#6a3712"), "bone": ("#d9d0b6", "#94907f", "#fbf4e2", "#55564f"),
+}
 
 
-def crag(x, y, w, h, fill, line, shade, light, snow=False, seed=1):
-    """One mountain: a leaning, many-shouldered outline and ridges that run down from the top like cloth."""
+def blade(a, b, wide, lean=0.0):
+    """A stroke of the brush from a to b that starts thin, swells and runs out."""
+    (ax, ay), (bx, by) = a, b
+    long = math.hypot(bx - ax, by - ay) or 1
+    nx, ny = -(by - ay) / long, (bx - ax) / long
+    at = lambda t, side: (ax + (bx - ax) * t + nx * (side + lean * math.sin(math.pi * t)), ay + (by - ay) * t + ny * (side + lean * math.sin(math.pi * t)))
+    return parts([a, at(.35, wide * .4), at(.68, wide * .5), b], [b, at(.68, -wide * .5), at(.35, -wide * .4), a])
+
+
+def peak(x, y, w, h, stone, seed, snow=0.0):
+    """A sharp peak on y: one side in the light, one in the shade, and streaks that fan out from the top like folds of cloth."""
+    fill, dark, light, line = STONES[stone]
     r = random.Random(seed)
-    top = r.uniform(-.07, .07)
-    side = lambda way: [(way * (.5 - .46 * k ** .85) + r.uniform(-.022, .022) + top * k, -(k ** 1.25) + (r.uniform(.0, .09) if i % 2 else -.02))
-                        for i, k in enumerate((.16, .3, .43, .57, .7, .84))]
-    left = [(-.5, 0), *side(-1), (top - .03, -.97), (top, -1)]
-    right = [(top, -1), (top + .025, -.95), *side(1)[::-1], (.5, 0)]
-    at = lambda pts: [(x + px * w, y + py * h) for px, py in pts]
-    d = parts(at(left), at(right))
-    out = [shape(d, fill, None, fade(shade, x + w * .3, y - h * .2, x - w * .1, y - h * .5, .9), fade(light, x, y, x, y - h * .5, .8))]
-    ridges = []
-    for i in range(9):
-        t = (i - 4) / 4
-        start = (x + top * w * .9 + t * w * .05, y - h * (.93 - .22 * abs(t)))
-        ridges.append(ink(curve([start, (x + t * w * .13 + r.uniform(-6, 6), y - h * (.62 - .16 * abs(t))), (x + t * w * .2 + r.uniform(-8, 8), y - h * (.4 - .15 * abs(t))),
-                                 (x + t * w * .34, y - h * .06)]), line, 2.6, 'opacity=".75"'))
-    out.append(inside(d, *ridges))
+    tip = (x + w * r.uniform(-.07, .07), y - h)
+    def side(way):
+        steps = [(k + r.uniform(-.03, .03), r.uniform(.012, .03) * (1 if i % 2 else -1)) for i, k in enumerate((.12, .25, .38, .5, .62, .74, .86))]
+        return [(tip[0] + (x + way * w * .5 - tip[0]) * (1 - k) + way * w * out * (1 - k * .5), y - h * k) for k, out in steps]
+    left, right = [(x - w * .53, y), *side(-1), tip], [tip, *side(1)[::-1], (x + w * .53, y)]
+    d = parts(left, right)
+    spine = [tip, *((tip[0] + w * (.03 * (1 if i % 2 else -1) * (.4 + k) + .1 * k), y - h * (1 - k)) for i, k in enumerate((.12, .27, .42, .58, .76))), (x + w * .13, y + 4)]
+    shade = parts(spine, [(x + w * .13, y + 4), (x + w * .6, y + 4)], [(x + w * .6, y + 4), *right[::-1]])
+    folds = []
+    for _ in range(int(w / 6)):                             # each fold lies on a ray from the top to the foot
+        t = r.uniform(-1, 1)
+        start = r.uniform(.08, .8)
+        a, b = ((tip[0] + (x + t * w * .5 - tip[0]) * k, y - h * (1 - k)) for k in (start, min(1.02, start + r.uniform(.14, .34))))
+        lit = t < .22 * start
+        tone = r.choice((light, light, dark) if lit else (line, line, fill))
+        folds.append(f'<path d="{blade(a, b, w * r.uniform(.012, .026) * (.5 + start), r.uniform(-3, 3))}" fill="{tone}" opacity="{f(r.uniform(.45, .85))}"/>')
+    for i in range(int(h / 24)):                            # short ribs on both sides of the spine
+        k = .06 + .8 * i / (h / 24)
+        (sx, sy), reach = curve_at(spine, k), w * .5 * k
+        folds.append(f'<path d="{blade((sx - 2, sy), (sx - reach * r.uniform(.3, .6), sy + h * .07 + reach * .5), 3 + 8 * k, -4)}" fill="{light}" opacity=".8"/>')
+        folds.append(f'<path d="{blade((sx + 3, sy + 5), (sx + reach * r.uniform(.25, .5), sy + h * .08 + reach * .5), 3 + 6 * k, 4)}" fill="{line}" opacity=".55"/>')
+    dust = "".join(f'<circle cx="{f(r.uniform(x - w * .5, x + w * .5))}" cy="{f(y - h * .4 * r.random() ** 1.5)}" r="{f(r.uniform(1.1, 2.4))}"/>' for _ in range(int(w * h / 500)))
+    out = [shape(d, fill, None, fade(light, x - w * .35, y - h * .1, x, y - h * .5, .5)), inside(d, f'<path d="{shade}" fill="{dark}" opacity=".62"/>', grain(shade, fade(dark, x + w * .45, y, x + w * .05, y - h * .5, .95)), *folds, f'<g fill="{light}" opacity=".85">{dust}</g>')]
     if snow:
-        drip = [(.3, -.40), (.2, -.5), (.15, -.42), (.09, -.6), (.03, -.42), (-.03, -.62), (-.09, -.46), (-.14, -.56), (-.2, -.44), (-.3, -.4)]
-        out.append(inside(d, shape(parts(at([(-.5, -1.1), (.5, -1.1)]), at(drip)), CREAM, line, fade("#9dbfc4", x + w * .16, y - h * .6, x - w * .04, y - h * .8, .8), wide=3)))
-    return "".join(out) + ink(d, line, 4)
+        low, teeth = y - h * (1 - snow), 11
+        edge = [(x + w * (.42 - .84 * i / teeth), low + h * (.06 if i % 2 else -.055) * r.uniform(.5, 1.5)) for i in range(teeth + 1)]
+        cap = parts([(x - w * .5, y - h * 1.1), (x + w * .5, y - h * 1.1)], [(x + w * .5, y - h * 1.1), edge[0]], edge, [edge[-1], (x - w * .5, y - h * 1.1)])
+        veins = []
+        for k, way in ((.08, 1), (.14, -1), (.19, 1), (.25, -1), (.3, 1), (.35, -1)):
+            (sx, sy), reach = curve_at(spine, k), w * .5 * k
+            veins.append(f'<path d="{blade((sx, sy), (sx + way * reach * .62, sy + h * .06 + reach * .4), 5, way * 4)}" fill="#7ea9b8" opacity=".8"/>')
+        out.append(inside(d, shape(cap, CREAM, line, wide=3), inside(cap, grain(shade, fade("#8fb4c4", x + w * .2, low, x - w * .02, y - h, .95)), *veins)))
+    return "".join(out) + ink(curve(spine[:-1]), line, 2.6) + ink(d[:-1], line, 4)
 
 
-def cliff(x, y, w, h, fill, seed):
-    """Red sandstone: a broken table top, folds like a curtain, bright layers across."""
+def curve_at(points, t):
+    """The point at t, 0 to 1, of the line through the points."""
+    t = min(max(t, 0), 1) * (len(points) - 1)
+    i = min(int(t), len(points) - 2)
+    (ax, ay), (bx, by) = points[i], points[i + 1]
+    return ax + (bx - ax) * (t - i), ay + (by - ay) * (t - i)
+
+
+def mound(top, floor, seed, gold="#dfae49", green="#7d9440", dark=PINE, creases=1.0, wide=5):
+    """A round hill as the steppe painters see it: golden on top, green at its foot, a dark line along the crest that runs in
+    creases down the slope, and short strokes of grass."""
     r = random.Random(seed)
-    top, k = [(x - w * .5, y), (x - w * .44, y - h * .4), (x - w * .4, y - h * .72)], -.36
-    while k < .34:
-        top += [(x + k * w, y - h * r.uniform(.84, 1)), (x + (k + .07) * w, y - h * r.uniform(.86, 1.02)), (x + (k + .1) * w, y - h * r.uniform(.68, .8))]
-        k += r.uniform(.13, .2)
-    top += [(x + w * .4, y - h * .62), (x + w * .45, y - h * .34), (x + w * .5, y)]
-    d = curve(top) + "Z"
-    folds = [ink(curve([(x + (q + r.uniform(-.01, .01)) * w, y - h * r.uniform(.72, .9)), (x + q * w * 1.04 + r.uniform(-5, 5), y - h * .5), (x + q * w * 1.12, y - h * .04)]), BROWN, 2.6, 'opacity=".7"')
-             for q in [i / 13 - .42 for i in range(12)]]
-    layers = [ink(curve([(x + (i / 8 - .5) * w * 1.05, y - h * level + r.uniform(-5, 5)) for i in range(9)]), colour, wide, 'opacity=".9"')
-              for level, colour, wide in ((.62, "#f0c27a", 6), (.4, "#efb566", 4), (.2, "#f0c27a", 7))]
-    return shape(d, fill, None, fade(BROWN, x + w * .5, y, x, y - h * .5, .75), fade("#efb566", x, y - h, x, y - h * .5, .8)) + inside(d, *layers, *folds) + ink(d, BROWN, 4)
+    (x0, _), (x1, _) = top[0], top[-1]
+    d = curve(top) + f"L{x1} {floor}L{x0} {floor}Z"
+    sx, sy = min(top, key=lambda p: p[1])
+    deep = floor - sy
+    out = [shape(d, gold, None, fade(green, 0, floor, 0, sy + deep * .12, 1), fade(green, 0, floor, 0, sy + deep * .4, 1), fade(dark, 0, floor + deep * .2, 0, sy + deep * .6, .75), fade("#f6d98a", 0, sy, 0, sy + deep * .22, .8))]
+    grass, y = "", sy + 16
+    while y < floor:                                        # rows of grass, thinner towards the viewer
+        x = x0 + r.uniform(0, 40)
+        while x < x1:
+            if r.random() < .5:
+                s = r.uniform(5, 10) * (.8 + .5 * (y - sy) / deep)
+                grass += f"M{f(x)} {f(y)}q{f(s * .7)} {f(-s * .8)} {f(s * 1.7)} {f(-s * .1)}"
+            x += r.uniform(22, 60)
+        y += r.uniform(10, 15)
+    lines = [ink(grass, dark, 1.8, 'opacity=".42"'), ink(curve([(x, y + 12 + 3 * math.sin(x / 40)) for x, y in top]), dark, 2.2, 'opacity=".55" stroke-dasharray="90 16 40 22"')]
+    def crease(x, y, angle, long, thick, forks=1):
+        """A fold of the ground: a stroke that starts at the crest and runs out downhill, with a side stroke or two."""
+        bend = r.uniform(.25, .5) * (1 if angle < math.pi / 2 else -1)
+        points = [(x, y)]
+        for k in range(5):
+            x, y = x + math.cos(angle + bend * k) * long / 5, y + math.sin(angle + bend * k) * long / 5
+            points.append((x, y))
+        up, low = [(px, py) for px, py in points], [(px + thick * (1 - k / 5) * .8, py + thick * (1 - k / 5) * .6) for k, (px, py) in enumerate(points)]
+        side = "".join(crease(*points[k], angle + turn, long * .5, thick * .7, 0) for k, turn in ((1, -.7), (2, .6))) if forks else ""
+        return f'<path d="{parts(up, low[::-1])}" fill="{dark}" stroke="{dark}" stroke-width="1.4" stroke-linejoin="round"/>' + side
+    if creases:
+        lines += [crease(sx + dx, sy + 3, math.pi / 2 + turn, deep * .36 * creases * size, 7 * size) for dx, turn, size in ((0, .25, 1), (-70 * creases, .8, .7), (78 * creases, -.8, .75))]
+    return "".join(out) + inside(d, *lines) + ink(curve(top), dark, wide)
 
 
 def ribbon(points, wide, fill, line, shade):
@@ -438,70 +490,68 @@ def feather_grass(x, y, high, lean, seed):
     return "".join(out)
 
 
+def peaks():
+    """The far mountains, each in a colour of its own, around the holy one. Clouds pass between them and the hills."""
+    row = [(300, 300, 330, "bone", 2), (690, 330, 380, "gold", 3), (1395, 320, 370, "bone", 4), (1905, 300, 300, "gold", 5), (2290, 330, 330, "bone", 6),
+           (150, 360, 390, "violet", 7), (505, 400, 430, "indigo", 8), (1590, 440, 445, "violet", 9), (2090, 380, 385, "indigo", 10), (2420, 330, 290, "violet", 11), (-30, 330, 270, "indigo", 18),
+           (1060, 780, 492, "holy", 2),
+           (375, 250, 230, "crimson", 12), (740, 300, 250, "violet", 13), (1370, 290, 240, "crimson", 14), (1800, 280, 245, "crimson", 15), (2215, 250, 215, "crimson", 16), (45, 240, 200, "gold", 17), (1950, 230, 170, "violet", 19)]
+    return W, 520, "".join(peak(x, 516, w, h, stone, seed, snow=.42 if stone == "holy" else .24 if stone in ("violet", "indigo") and seed % 2 else 0) for x, w, h, stone, seed in row)
+
+
+RIVER = ([(1068, 478), (1010, 494), (962, 512), (1010, 538), (1120, 556), (1150, 584), (1040, 616), (880, 650), (800, 700), (820, 760), (860, 810)],
+         [(1420, 810), (1360, 760), (1290, 712), (1330, 668), (1390, 622), (1370, 580), (1270, 548), (1120, 524), (1046, 510), (1070, 494), (1092, 480)])
+RIVER_TALL = ([(366, 524), (322, 540), (290, 562), (330, 590), (410, 612), (420, 642), (330, 684), (240, 740), (220, 820), (260, 920), (300, 1030)],
+              [(700, 1030), (620, 940), (520, 860), (470, 780), (500, 720), (560, 670), (550, 620), (480, 592), (390, 570), (350, 556), (366, 540), (392, 526)])
+
+
+def water(left, right):
+    d, (_, top), (_, low) = parts(left, right), left[0], left[-1]
+    return shape(d, "#4f9fb0", DEEP, fade("#1f6078", 0, low + 10, 0, top + 90, .95), fade(CREAM, 0, top - 8, 0, top + 100, .8), wide=4.5)
+
+
+def current(left, right, hills, x, y, t):
+    """The lines of the current between the hills at the time t, 0 to 1, on a sheet whose corner is x, y. They run on by one length in that time."""
+    back = [curve_at(right[::-1], i / (len(left) - 1)) for i in range(len(left))]
+    lines = [ink(curve([(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k) for a, b in zip(left, back)]), CREAM, w, f'stroke-dasharray="{long} {260 - long}" stroke-dashoffset="{f(shift - 260 * t)}"')
+             for k, w, long, shift in ((.08, 3, 236, 0), (.2, 2.4, 200, 90), (.32, 3, 230, 40), (.44, 2.4, 190, 150), (.56, 3, 236, 80), (.68, 2.4, 200, 10), (.8, 3, 226, 120), (.92, 2.6, 210, 50))]
+    first, second = hills
+    valley = curve(first) + curve(second, start="L") + f"L{second[-1][0]} 0L{first[0][0]} 0Z"
+    return put(-x, -y, inside(valley, inside(parts(left, right), *lines)))
+
+
+NEAR = [(-40, 520), (160, 486), (360, 474), (560, 500), (740, 560), (860, 640), (900, 730), (900, 830)]
+NEAR_RIGHT = [(1420, 830), (1430, 760), (1480, 690), (1610, 612), (1800, 540), (2020, 486), (2240, 470), (2440, 500)]
+
+
 def land():
     out = [
-        # the far ranges, then the holy mountain with its snow
-        range_([(-40, 300), (120, 240), (250, 268), (400, 196), (560, 250), (720, 210), (900, 262), (1120, 230), (1330, 258), (1500, 190), (1660, 236), (1830, 176), (2010, 238), (2200, 190), (2440, 262)],
-               "#b7cfca", "#6f9fa3", "#7fb0b2", 560, ((26, .25, 2.6, .5), (56, .4, 2.2, .3))),
-        crag(1290, 470, 620, 330, "#8fb3b4", "#2f5f69", "#3f7682", "#e6d6b2", seed=4), crag(860, 470, 560, 300, "#9bbcb9", "#2f5f69", "#4c838c", "#e6d6b2", seed=9),
-        crag(1070, 490, 760, 452, "#7ea9ad", DEEP, "#2d6370", "#e8d9b6", snow=True, seed=2),
-        # red cliffs on both sides of the valley
-        cliff(90, 530, 560, 230, "#c8693a", 3), cliff(470, 520, 470, 170, "#d47c45", 6), cliff(1740, 520, 430, 150, "#d98a50", 12), cliff(2080, 530, 520, 215, "#cb6d3b", 5), cliff(2400, 540, 400, 180, "#d47c45", 7),
-        # the steppe behind the river
-        range_([(-40, 470), (200, 446), (430, 470), (700, 448), (980, 482), (1240, 470), (1500, 452), (1800, 478), (2100, 450), (2440, 480)], "#b9b465", "#5d6a2f", OLIVE,
-               folds=((20, .5, 2.6, .5), (46, .8, 2.2, .4), (78, 1.2, 2, .3))),
-    ]
-    # the river comes down in bends and widens towards us
-    left = [(1068, 478), (1010, 494), (962, 512), (1010, 538), (1120, 556), (1150, 584), (1040, 616), (880, 650), (800, 700), (820, 760), (860, 810)]
-    right = [(1420, 810), (1360, 760), (1290, 712), (1330, 668), (1390, 622), (1370, 580), (1270, 548), (1120, 524), (1046, 510), (1070, 494), (1092, 480)]
-    water = parts(left, right)
-    flow = []
-    for t, w, o in ((.1, 3, .9), (.24, 2.4, .7), (.38, 3, .8), (.52, 2.4, .7), (.66, 3, .8), (.8, 2.4, .7), (.92, 3, .9)):
-        back = right[::-1]
-        line = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for a, b in zip(left, back)]
-        flow.append(ink(curve(line), CREAM, w, f'opacity="{o}"'))
-    out.append(shape(water, "#4f9fb0", DEEP, fade("#1f6078", 1100, 820, 1080, 560, .95), fade(CREAM, 1060, 470, 1080, 580, .8), wide=4.5) + inside(water, *flow))
-    # the hill of the ovoo on the left, the camels' hill on the right; the camels are a layer of their own
-    near = [(-40, 520), (160, 486), (360, 474), (560, 500), (740, 560), (860, 640), (900, 730), (900, 830), (-40, 830)]
-    d = curve(near[:-1]) + "L-40 830Z"
-    out.append(shape(d, "#8f9c48", PINE, fade(PINE, 300, 860, 420, 500, .9), fade("#d9c565", 420, 460, 400, 580, .8), wide=4.6))
-    out.append(inside(d, *(ink(curve([(x, y + k * 34 + (y - 474) * k * .1) for x, y in near[:7]]), PINE, 2.4, f'opacity="{.5 - k * .06}"') for k in range(1, 7))))
-    d2points = [(2440, 500), (2240, 470), (2020, 486), (1800, 540), (1610, 612), (1480, 690), (1430, 760), (1420, 830)]
-    d = curve(d2points) + "L2440 830Z"
-    out.append(shape(d, "#a39a48", PINE, fade(PINE, 1900, 960, 1960, 560, .75), fade("#e2bd62", 1980, 470, 1960, 600, .85), wide=4.6))
-    out.append(inside(d, *(ink(curve([(x, y + k * 36 + (y - 470) * k * .08) for x, y in d2points]), PINE, 2.4, f'opacity="{.5 - k * .06}"') for k in range(1, 7))))
-    out.append(put(520, 540, ovoo(), .78))
-    for i, (x, y, size) in enumerate(((700, 590, 32), (1470, 742, 26), (1392, 806, 40), (2230, 560, 30), (2330, 600, 38), (300, 560, 30), (120, 580, 36), (820, 650, 26))):
-        out.append(tuft(x, y, size, i))
+        mound([(1520, 520), (1690, 452), (1830, 388), (1960, 344), (2050, 338), (2150, 372), (2290, 436), (2460, 480)], 640, 1),
+        mound([(-60, 440), (60, 386), (170, 338), (250, 330), (350, 366), (480, 426), (620, 470), (780, 510)], 640, 2),
+        mound([(600, 520), (710, 474), (800, 428), (870, 412), (950, 436), (1030, 474), (1120, 520)], 600, 3, gold="#d9b558", creases=.8),
+        mound([(1040, 526), (1160, 478), (1290, 424), (1400, 392), (1480, 398), (1590, 442), (1720, 490), (1860, 530)], 640, 4, gold="#d9b558", creases=.9),
+        mound([(-40, 500), (300, 506), (700, 500), (1068, 480), (1400, 500), (1800, 510), (2440, 500)], 830, 5, gold="#b9b465", green="#7f9444", creases=0, wide=3),
+        water(*RIVER),
+        # the hill of the ovoo on the left, the hill of the camp on the right; who stands on them is a layer of its own
+        mound(NEAR, 830, 6, gold="#d6b14f", green="#7c9440", creases=0), mound(NEAR_RIGHT, 830, 7, gold="#d6b14f", green="#839440", creases=0),
+        put(520, 540, ovoo(), .78)]
+    out += [tuft(x, y, size, i) for i, (x, y, size) in enumerate(((700, 590, 32), (1470, 742, 26), (1392, 806, 40), (2230, 560, 30), (2330, 600, 38), (300, 560, 30), (120, 580, 36), (820, 650, 26)))]
     out += [feather_grass(x, 830, h, lean, i) for i, (x, h, lean) in enumerate(((2250, 200, 90), (2330, 260, 120), (80, 260, 100), (10, 200, 80)))]
     out += [tuft(2210, 830, 90, 21), tuft(2360, 830, 110, 22), tuft(60, 830, 100, 23)]
     return W, H, "".join(out)
 
 
+TALL = [(-40, 570), (60, 572), (180, 600), (256, 662), (284, 770), (286, 900), (280, 1040)]
+TALL_RIGHT = [(446, 1040), (432, 900), (440, 790), (480, 700), (580, 632), (700, 596), (800, 600)]
+
+
 def land_tall():
-    """The same valley for a phone held upright: the mountain above, the river below it."""
+    """The same valley for a phone held upright: the river comes straight towards us."""
     out = [
-        range_([(-40, 330), (90, 270), (210, 300), (380, 240), (560, 296), (680, 236), (800, 290)], "#b7cfca", "#6f9fa3", "#7fb0b2", 620, ((26, .25, 2.6, .5), (56, .4, 2.2, .3))),
-        crag(600, 520, 470, 330, "#8fb3b4", "#2f5f69", "#3f7682", "#e6d6b2", seed=4), crag(130, 520, 430, 280, "#9bbcb9", "#2f5f69", "#4c838c", "#e6d6b2", seed=9),
-        crag(360, 540, 640, 480, "#7ea9ad", DEEP, "#2d6370", "#e8d9b6", snow=True, seed=2),
-        cliff(-10, 560, 330, 170, "#c8693a", 3), cliff(790, 560, 330, 180, "#d47c45", 5),
-        range_([(-40, 520), (120, 500), (300, 528), (460, 520), (620, 502), (800, 524)], "#b9b465", "#5d6a2f", OLIVE, 1040, folds=((20, .5, 2.6, .5), (46, .8, 2.2, .4), (78, 1.2, 2, .3))),
-    ]
-    left = [(366, 524), (322, 540), (290, 562), (330, 590), (410, 612), (420, 642), (330, 684), (240, 740), (220, 820), (260, 920), (300, 1030)]
-    right = [(700, 1030), (620, 940), (520, 860), (470, 780), (500, 720), (560, 670), (550, 620), (480, 592), (390, 570), (350, 556), (366, 540), (392, 526)]
-    water = parts(left, right)
-    out.append(shape(water, "#4f9fb0", DEEP, fade("#1f6078", 460, 1040, 400, 620, .95), fade(CREAM, 360, 510, 380, 640, .8), wide=4.5))
-    back = [right[::-1][round(i * (len(right) - 1) / (len(left) - 1))] for i in range(len(left))]
-    out.append(inside(water, *(ink(curve([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for a, b in zip(left, back)]), CREAM, w, f'opacity="{o}"')
-                               for t, w, o in ((.12, 3, .9), (.3, 2.4, .7), (.48, 3, .8), (.66, 2.4, .7), (.84, 3, .9)))))
-    for top, fill, glow in (([(-40, 570), (60, 572), (180, 600), (256, 662), (284, 770), (286, 900), (280, 1040)], "#8f9c48", "#d9c565"),
-                            ([(800, 600), (700, 596), (580, 632), (480, 700), (440, 790), (432, 900), (446, 1040)], "#a39a48", "#e2bd62")):
-        edge = top[0][0]
-        d = curve(top) + f"L{edge} 1040Z"
-        out.append(shape(d, fill, PINE, fade(PINE, edge, 1160, edge, 640, .8), fade(glow, edge, 550, edge, 700, .8), wide=4.6))
-        out.append(inside(d, *(ink(curve([(x, y + k * 36) for x, y in top[:-1]]), PINE, 2.4, f'opacity="{.5 - k * .06}"') for k in range(1, 7))))
-    out += [put(150, 636, ovoo(), .52), tuft(190, 700, 30, 1), tuft(690, 640, 32, 4),
-            tuft(640, 1040, 90, 21), tuft(360, 1040, 60, 24)]
+        mound([(-200, 560), (-60, 500), (70, 470), (190, 492), (300, 536), (400, 570)], 700, 1, creases=.8), mound([(340, 570), (470, 510), (600, 470), (720, 486), (900, 540)], 700, 4, creases=.8),
+        mound([(-40, 548), (200, 552), (366, 526), (560, 550), (800, 546)], 1040, 5, gold="#b9b465", green="#7f9444", creases=0, wide=3), water(*RIVER_TALL),
+        mound(TALL, 1040, 6, gold="#d6b14f", green="#7c9440", creases=0), mound(TALL_RIGHT, 1040, 7, gold="#d6b14f", green="#839440", creases=0),
+        put(150, 636, ovoo(), .52), tuft(190, 700, 30, 1), tuft(690, 640, 32, 4), tuft(640, 1040, 90, 21), tuft(360, 1040, 60, 24)]
     return 760, 1000, "".join(out)
 
 
@@ -529,31 +579,6 @@ def cranes(t):
     return "".join(out)
 
 
-PASTEL = ("#f3b3c3", "#c8b4e6", "#b2dfc6", "#fbe0a0", "#a9d8f0", "#f7c9a8")
-
-
-def wind(seed):
-    """Streaks of wind: long strokes that thicken and thin, some rolled up at the end like the clouds."""
-    r, out = random.Random(seed), []
-    for n in range(5):
-        y, x, long, wave = 40 + n * 30 + r.uniform(-8, 8), r.uniform(20, 170), r.uniform(420, 640), r.uniform(10, 20)
-        middle = [(x + long * i / 7, y + wave * math.sin(i * .95 + seed + n)) for i in range(8)]
-        if n % 2:
-            ex, ey = middle[-1]
-            size = r.uniform(16, 24)
-            middle += [(px + ex - 4, py + ey - size) for px, py in spiral(0, 0, size, 1.1, math.pi / 2, -1)][1:]
-        up, low, last = [], [], len(middle) - 1
-        for i, (px, py) in enumerate(middle):
-            (ax, ay), (bx, by) = middle[max(0, i - 1)], middle[min(last, i + 1)]
-            size, half = math.hypot(bx - ax, by - ay) or 1, r.uniform(9, 12) / 2 * math.sin(math.pi * (i + .3) / (last + .6)) ** .6
-            up.append((px - (by - ay) / size * half, py + (bx - ax) / size * half))
-            low.append((px + (by - ay) / size * half, py - (bx - ax) / size * half))
-        d = curve(up) + curve(low[::-1], start="L") + "Z"
-        colour = PASTEL[(seed + n) % len(PASTEL)]
-        out.append(f'<path d="{d}" fill="{colour}" opacity=".9"/>' + grain(d, fade("#fffaf0", x, y, x + long, y, .9)))
-    return "".join(out)
-
-
 def snore():
     """One z."""
     d = "M8 9L30 7L10 34L33 32"
@@ -575,10 +600,11 @@ def spray():
 
 beats = lambda draw, many: [draw(i / many) for i in range(many)]
 LAYERS = {
-    "name": name, "sun": sun, "moon": moon, "stars": stars, "spray": spray,
+    "name": name, "flames": flames, "sun": sun, "moon": moon, "stars": stars, "spray": spray,
     "cloud-1": lambda: cloud(620, (2, 5), 1, -.1), "cloud-2": lambda: cloud(440, (1, 3), 2, .12), "cloud-3": lambda: cloud(560, (2, 4), 9, .1),
-    "cranes": lambda: (420, 190, beats(cranes, 8)), "land": land, "land-tall": land_tall,
-    "wind-1": lambda: (900, 200, wind(1)), "wind-2": lambda: (900, 200, wind(2)), "wind-3": lambda: (900, 200, wind(6)), "z": lambda: (42, 42, snore()),
+    "cranes": lambda: (420, 190, beats(cranes, 8)), "peaks": peaks, "land": land, "land-tall": land_tall,
+    "river": lambda: (660, 340, [current(*RIVER, (NEAR, NEAR_RIGHT), 780, 470, t / 8) for t in range(8)]), "river-tall": lambda: (500, 490, [current(*RIVER_TALL, (TALL, TALL_RIGHT), 210, 516, t / 8) for t in range(8)]),
+    "z": lambda: (42, 42, snore()),
     "khadag": lambda: (350, 230, [put(66, 336, khadag(t / 8)) for t in range(8)]),
     "lily-1": lambda: (420, 400, lilies(0)), "lily-2": lambda: (420, 400, lilies(1)), "lily-3": lambda: (420, 400, lilies(2)),
     "camel": lambda: (440, 350, put(12, 342, camel())), "camel-asleep": lambda: (560, 240, put(86, 230, camel(asleep=True))),
@@ -594,7 +620,8 @@ def paint(layers, names, sharp=None):
         chrome.ask("Emulation.setDefaultBackgroundColorOverride", color={"r": 0, "g": 0, "b": 0, "a": 0})
         for name in names or layers:
             width, height, body = layers[name]()
-            frames, scale = body if isinstance(body, list) else [body], sharp or (1.6 if width > 1000 else 2)
+            frames = body if isinstance(body, list) else [body]
+            scale = sharp or (1.3 if width * len(frames) > 3800 else 1.6 if width > 1000 else 2)
             chrome.ask("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=scale, mobile=False)
             sheets = []
             for frame in frames:
@@ -607,8 +634,11 @@ def paint(layers, names, sharp=None):
             target = ROOT / "desktop" / "art" / f"{name}.webp"
             image.save(target, quality=70, method=6)
             print(f"{target.relative_to(ROOT)}  {image.size}  {target.stat().st_size // 1024} KB")
-            if name == "land":                              # the two little monitors in Settings
-                image.resize((480, 160), Image.LANCZOS).save(target.with_name("land-small.webp"), quality=80, method=6)
+            if name == "land":                              # with the mountains, for the two little monitors in Settings
+                small = Image.new("RGBA", image.size)
+                small.alpha_composite(Image.open(target.with_name("peaks.webp")).convert("RGBA"))
+                small.alpha_composite(image)
+                small.resize((480, 160), Image.LANCZOS).save(target.with_name("land-small.webp"), quality=80, method=6)
     finally:
         chrome.close()
 

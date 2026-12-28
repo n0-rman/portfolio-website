@@ -32,7 +32,7 @@ export function game(win) {
   const count = el('b', ''), score = el('b', ''), lives = el('span', 'lives');
   const wanted = el('ul', 'wanted'), speech = make('p', {role: 'status'}), bubble = el('div', 'bubble', wanted, speech);
   const rack = el('div', 'rack'), goat = el('div', 'goat', el('i', 'coat'), rack, el('i', 'coat lip')), plate = el('div', 'plate');
-  const stage = el('div', 'stage', el('i', 'mood happy'), el('i', 'mood sad'), plate, goat, el('div', 'board', el('span', '', 'Order ', count), el('span', '', 'Score ', score), lives));
+  const stage = el('div', 'stage', el('i', 'folk'), plate, goat, el('div', 'board', el('span', '', 'Order ', count), el('span', '', 'Score ', score), lives));
   const picture = {
     Shape: name => draw(el('i', 'aaruul'), {Shape: name, Flavour: 'Aarts'}),
     Flavour: name => { const bowl = el('i', 'bowl'); bowl.style.backgroundPosition = cell(PARTS.Flavour.indexOf(name), 0, 3, 1); return bowl; },
@@ -94,7 +94,7 @@ export function game(win) {
   function move() {
     const way = stage.clientWidth * .35, step = reduced.matches ? 0 : Math.floor(at * way / stage.clientWidth * 72) % 8;
     goat.style.transform = `translateX(${at * way}px)`;
-    goat.style.setProperty('--step', cell(step % 4, step >> 2, 4, 2));
+    goat.style.setProperty('--step', cell(step, 0, 8, 1));
   }
   function tick(ms) {
     const passed = Math.min(.1, (ms - (last ?? ms)) / 1000);

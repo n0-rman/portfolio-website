@@ -282,12 +282,41 @@ def herd():
     return put(62, 62, cow("#a8522a", "#6a2c14", CREAM, 6), .62) + put(150, 54, cow("#5b3a2a", "#2f1a12", "#c98a4a", -8), .5) + put(212, 74, cow("#d9b27a", "#8e5f2f", "#f6ead0", 2), .7, flip=True)
 
 
+def horse(t, coat, dark, mane):
+    """A small Mongolian horse at full gallop, facing left, at the time t of a leap."""
+    rise, rock = 5 * sin(t), 5 * cos(t)
+    def leg(hip, phase, reach, fill):
+        a = t + phase
+        foot = (hip[0] + reach * cos(a) - 4, -2 - 15 * max(0, sin(a)))
+        return ink(curve(bent(hip, foot, 21, 1 if hip[0] > 0 else -1)), BROWN, 9.5) + ink(curve(bent(hip, foot, 21, 1 if hip[0] > 0 else -1)), fill, 5) + ink(f"M{foot[0]:.1f} {foot[1]:.1f}l-3 1", HAIR, 6)
+    chest, rump = (-24, -36 - rise), (26, -38 - rise)
+    body = curve([(-40, -52), (-22, -58), (4, -55), (28, -59), (42, -48), (38, -34), (18, -31), (-6, -28), (-30, -32), (-42, -42)], True)
+    neck = curve([(-22, -57), (-38, -74), (-50, -86), (-58, -88), (-76, -72), (-78, -65), (-70, -62), (-56, -68), (-48, -60), (-38, -42), (-24, -40)], True)
+    flying = lambda x, y, long, wide, drop: shape(parts([(x, y), (x + long * .4, y - 9 + rock * .6), (x + long, y - 3 + drop + rock)], [(x + long, y - 3 + drop + rock), (x + long * .5, y + wide * .7), (x - 2, y + wide)]), mane, HAIR, wide=2.4)
+    return (leg(chest, .12, 27, dark) + leg(rump, .62, 27, dark)
+            + put(0, -rise, flying(38, -56, 40, 10, 8) + shape(body, coat, BROWN, fade(dark, 0, -26, 0, -54, .85), wide=3.2) + shape(neck, coat, None, fade(dark, -26, -40, -46, -70, .6)) + ink(neck[:-1], BROWN, 3)
+                  + inside(body, grain(body, spot(coat, -26, -48, 14, 1)))
+                  + "".join(flying(x, y, 22, 11, 3) for x, y in ((-30, -66), (-38, -75), (-47, -85)))
+                  + shape("M-56-88L-55-97L-49-89Z", coat, BROWN, wide=2.4) + f'<circle cx="-64" cy="-78" r="2" fill="{HAIR}"/>', turn=rock * .7)
+            + leg(chest, 0, 30, coat) + leg(rump, .5, 30, coat))
+
+
+BAY, DUN, WHITE, BLACK, RED_ONE = ("#9a4f28", "#5e2a14", "#2a1b18"), ("#d9a85c", "#9a672c", "#4a2d1a"), ("#f3ead6", "#b3a88f", "#d8ccb0"), ("#4a3a38", "#241a1a", "#1c1412"), ("#c9652c", "#8a3514", "#6a2812")
+
+
+def gallop(t):
+    """Aduu: six horses and a foal, each at its own point of the leap."""
+    return "".join(put(x, y, horse(t + shift, *coat), size) for x, y, size, shift, coat in (
+        (150, 88, .74, .3, BLACK), (330, 86, .72, .7, DUN), (470, 90, .74, .15, RED_ONE), (80, 116, .9, 0, BAY), (250, 114, .88, .45, WHITE), (400, 118, .92, .85, BAY), (520, 122, .56, .55, DUN)))
+
+
 beats = lambda draw, many, *more: [put(80, 146, draw(i / many, *more)) for i in range(many)]
 walk = lambda who, *pails: (160, 156, [put(80, 146, walker(who, i / 8, *pails)) for i in range(8)])
 LAYERS = {
     "ger": lambda: (370, 210, [put(185, 194, ger(stage)) for stage in (1, 2, 3, 4)]),
     "lamp": lambda: (370, 210, put(185, 194, lamp())),
     "cart": lambda: (210, 110, put(44, 102, cart())), "posts": lambda: (430, 206, put(0, 16, horse_line())), "herd": lambda: (270, 90, herd()),
+    "gallop": lambda: (580, 130, [gallop(i / 8) for i in range(8)]),
     "lift": lambda: (210, 200, [put(132, 190, lifting(i / 8)) for i in range(8)]), "pull": lambda: (190, 156, [put(110, 146, pulling(i / 8)) for i in range(8)]),
     "carry": lambda: (160, 156, [put(80, 146, walker(GREY, i / 8, over=felt_roll(), arms=((-22, -66), (12, -70)))) for i in range(8)]),
     "scrub": lambda: (170, 116, [put(110, 108, scrubbing(i / 8)) for i in range(8)]), "hang": lambda: (160, 156, beats(hanging, 8)), "line": lambda: (250, 116, [put(0, 110, washing_line(i / 8)) for i in range(8)]),

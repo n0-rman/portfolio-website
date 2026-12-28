@@ -6,11 +6,11 @@ How things look is in `DESIGN.md`; this file says what gets built, in which orde
 ## What the audit found
 - **Stack:** plain HTML, CSS and JavaScript modules, no build step, no dependency in the browser. Python paints the pictures and serves the page. It stays that way.
 - **Good, and kept:** one list of programs (`APPS` in `desktop/apps.js`) that the desktop, the explorer and the start menu read; one window manager (`desktop/windows.js`) for every window; colours as tokens; 26 tests in a real browser.
-- **Numbers:** 3.0 MB at the first visit, 60 pictures a second with everything in the wallpaper moving, nothing loaded from another company.
+- **Numbers:** 3.3 MB at the first visit, 60 pictures a second with everything in the wallpaper moving, nothing loaded from another company.
 - **Weak spots:** windows could not be moved or sized without a mouse (phase 2); icons were reached only with Tab (phase 2); `apps.js` was becoming a place for everything (phase 2: each program gets a file of its own); the game holds rules and pictures in one file (phase 4: rules apart, so that they can be tested without a screen); the FX tool works only next to its Python server, so visitors of a public website cannot start it (see "Open").
 
 ## Rules for everything that follows
-- **The wallpaper is finished.** Its pictures are locked by a test (`test_the_wallpaper_is_not_touched`). Seasons, if they come, are a layer above it and off by default.
+- **The wallpaper is finished.** Its pictures are locked by a test (`test_the_wallpaper_is_not_touched`). Seasons, if they come, are a layer above it and off by default. On 28 December 2026 the owner had the mountains, mounds and wind redrawn; the new pictures are the locked ones now.
 - An icon appears on the desktop only when its program works. No "coming soon".
 - One way to each thing: what lies on the desktop is not in the start menu. The terminal and the ger are the two exceptions, because leading elsewhere is what they are for.
 - New programs load when they are opened, not at the start.

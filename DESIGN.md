@@ -5,7 +5,7 @@ Everything is drawn here: no Microsoft assets, no downloads, no copied picture.
 
 ## Rules
 - The print leads. Ink outline in a darker shade of its own colour, flat fill, sprayed grain for shade. Nothing is a perfect circle or a clean ruler line.
-- What is in it: the sun and the moon with faces, a holy mountain, red cliffs, a river, an ovoo with blue khadag scarves, Bactrian camels, red saraana lilies, cranes, the Seven Gods (Big Dipper), and a camp by the river: a ger, an uher tereg (ox cart), and an aduunii zogsool, posts on ground the horses have eaten bare.
+- What is in it: the sun and the moon with faces, a holy mountain among sharp peaks in violet, indigo, crimson, gold and bone, golden mounds with green feet and dark creases, a river, an ovoo with blue khadag scarves, Bactrian camels, red saraana lilies, cranes, the Seven Gods (Big Dipper), and a camp by the river: a ger, an uher tereg (ox cart), and an aduunii zogsool, posts on ground the horses have eaten bare.
 - It is lived in. By day men put up the ger, once per visit; then women wash, go milking, come back with full buckets, and children play, round and round. By night all sleep, the camels too, and the ger is lit.
 - XP keeps its shapes: blue taskbar, green start button, beveled windows. Its blues and greys are mixed from the print's colours; the start button has Luna's own green, with the hammer pattern pressed into it. No glass, pills or emoji.
 - Icons are from 2001, not from the print: seen a little from the side, lit from the top left, shaded, a thin dark edge, a soft shadow. Smooth, never pixels.
@@ -33,7 +33,8 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 - Arrow keys walk over icons and lists as they lie on the screen, Enter opens. The icon in a title bar holds the window menu: Move and Size with the arrows, Enter keeps, Escape puts back.
 
 ## Motion
-- Title bar zooms to its taskbar button in 200ms. Clouds and cranes drift, pastel streaks of wind pass, khadag and lilies move with them.
+- Title bar zooms to its taskbar button in 200ms. Clouds and cranes drift, the sun's flames turn, the river flows, a herd of horses gallops by, khadag and lilies wave.
+- The wind is small: a pastel breath appears somewhere in the sky, winds itself up in a spiral and is gone (`scene.js`). It is the only thing here that is not a painted picture.
 - Whoever works or walks is a film of eight frames, set in steps, so it looks printed and not animated by a computer.
 - Day to night: 600ms crossfade, the sun sinks and the moon rises. `prefers-reduced-motion`: instant and still.
 
@@ -42,7 +43,7 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 - Never the Windows sounds or their melodies: Microsoft does not allow the use of its product sounds without permission.
 
 ## The game: Grandma's Aaruul
-- The one place that is not a print: smooth rendered 3D and glossy buttons, like the casual games of 2009. The window around it stays ours.
+- The same print as the wallpaper: ink line, flat colour, sprayed shade. No 3D, no gloss, no gradients on its buttons; their edges are cut with a knife.
 - Colour is flavour: white aarts, blue blueberry, orange sea buckthorn. The four patterns follow real aaruul moulds.
 
 ## Date and time
@@ -50,7 +51,7 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 - Follows the visitor's computer. The address lookup (get.geojs.io) runs only after they tick the box, because it shows their IP address to another company.
 
 ## Files
-- `tools/paint.py` paints the land, `tools/camp.py` the camp and its people, `tools/ger.py` (with `ger.glsl`) renders the game; all into `desktop/art/` (needs Chrome, Pillow, only when a picture changes)
+- `tools/paint.py` paints the land, `tools/camp.py` the camp and its people, `tools/ger.py` the game; all into `desktop/art/` (needs Chrome, Pillow, only when a picture changes)
 - `desktop.html` page and wallpaper layers, `desktop/desktop.css` look, `art.js` icons and cursors
 - `scene.js` who is in the wallpaper and when, `windows.js` window manager, `apps.js` the one list of programs and the small ones, `projects.js` Projects and the FX tool's window, `main.js` icons, start menu, tray
 - `settings.js` theme and sound, `clock.js` tray clock and Date and Time, `game.js` the game, `progress.js` best scores

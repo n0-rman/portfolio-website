@@ -234,16 +234,35 @@ def test_contact_is_in_about_me(desk):
         ["LinkedIn", "https://www.linkedin.com/in/altanbagana-batmunkh-42a560449/", "_blank"]]
 
 
-PICTURES = "land land-tall land-small sun moon stars spray cloud-1 cloud-2 cloud-3 cranes khadag lily-1 lily-2 lily-3 " \
-    "camel camel-asleep camel-2 camel-2-asleep wind-1 wind-2 wind-3 z"
+PICTURES = "peaks land land-tall land-small river river-tall flames sun moon stars spray cloud-1 cloud-2 cloud-3 cranes khadag " \
+    "lily-1 lily-2 lily-3 camel camel-asleep camel-2 camel-2-asleep z"
 
 
 def test_the_wallpaper_is_not_touched():
     """The owner has called it finished. Whoever paints a layer again has to mean it, and change this number."""
     art = ROOT / "desktop" / "art"
     files = [art / f"{name}.webp" for name in PICTURES.split()] + sorted((art / "camp").glob("*.webp"))
-    assert len(files) == 40
-    assert hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:16] == "190247778d4aa926"
+    assert len(files) == 42
+    assert hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:16] == "2093cb74b0df84c8"
+
+
+def test_the_wind_winds_itself_up_and_starts_again_elsewhere(browser, site):  # noqa: F811
+    arrive(browser, site, calm=False)
+    assert browser.js("document.querySelectorAll('#scene .wind').length") == 6
+    browser.js("""window.places = () => [...document.querySelectorAll('#scene .wind')]
+            .map(w => [parseFloat(w.style.left), parseFloat(w.style.top)]);
+        window.before = places();
+        document.querySelectorAll('.wind path').forEach(p => p.getAnimations().forEach(a => a.finish()))""")
+    browser.until("places().length === 6 && places().every((p, i) => p[0] !== before[i][0])")
+    assert browser.js("places().every(([x, y]) => x >= 2 && x <= 86 && y >= 3 && y <= 34)")       # in the sky, not on the land
+    assert browser.errors() == []
+
+
+def test_nothing_moves_for_who_wants_no_motion(desk):
+    assert desk.js("document.getAnimations().length") == 0
+    drawn = """[...document.querySelectorAll('.wind path')].map(p => getComputedStyle(p))
+        .filter(p => parseFloat(p.strokeDashoffset) <= parseFloat(p.strokeDasharray)).length"""
+    assert desk.js(drawn) == 0                               # no half a wind that stands still in the sky
 
 
 KEYS = {"Enter": 13, "Escape": 27, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40}
