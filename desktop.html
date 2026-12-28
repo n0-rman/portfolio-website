@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Altanbagana Portfolio</title>
+<meta name="description" content="Altanbagana's portfolio, as a desktop.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23245edc' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23fff' d='M10 5h2v22h-2zM20 4h2v22h-2z'/%3E%3Cpath fill='%23ffd34d' d='M7 11h8v10H7z'/%3E%3Cpath fill='%237ddb6a' d='M17 8h8v12h-8z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="desktop/desktop.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('xp_theme')||'light'}catch{document.documentElement.dataset.theme='light'}</script>
+<script type="module" src="desktop/main.js"></script>
+</head>
+<body>
+<div id="scene" aria-hidden="true">
+  <div class="day"></div>
+  <div class="night"><canvas id="stars"></canvas></div>
+  <div id="clouds"></div>
+  <canvas id="ground"></canvas>
+  <canvas id="grass"></canvas>
+</div>
+<main id="desktop">
+  <h1 class="vh">Altanbagana, portfolio</h1>
+  <ul id="icons" aria-label="Desktop"></ul>
+  <section id="about" aria-labelledby="about-name" hidden></section>
+</main>
+<div id="windows"></div>
+<nav id="start" aria-label="Start menu" hidden></nav>
+<footer id="taskbar">
+  <button id="start-button" aria-haspopup="true" aria-expanded="false" aria-controls="start">start</button>
+  <div id="tasks" role="group" aria-label="Open windows"></div>
+  <div id="tray"><button id="tray-sound"></button><time id="clock"><span></span><span></span></time></div>
+</footer>
+<noscript><p>This desktop needs JavaScript. <a href="legal.html">Impressum and privacy</a></p></noscript>
+</body>
+</html>
