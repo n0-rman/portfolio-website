@@ -1,25 +1,28 @@
 /* The one list of programs. The desktop, the explorer and the start menu all read it, so they cannot drift apart. */
 import {cursors, icon} from './art.js';
+import {dateAndTime} from './clock.js';
+import {detailsForm, follow, say} from './details.js';
 import {game} from './game.js';
 import {phone, play, settings, taps} from './settings.js';
 import {make, message, openWindow} from './windows.js';
 
 export const APPS = {
   computer: {name: 'Computer', icon: 'computer', w: 640, h: 420, build: explorer},
-  fx: {name: 'FX Forecaster / Backtester', icon: 'fx', w: 1000, h: 680, build: project},
+  fx: {name: 'FX Forecaster / Backtester', icon: 'fx', w: 580, h: 460, build: project},
   cv: {name: 'CV_Altanbagana.pdf', icon: 'pdf', open: download},
-  mail: {name: 'Contact', icon: 'mail', w: 600, h: 430, build: mail},
   bin: {name: 'Recycle Bin', icon: 'bin', w: 420, h: 300, build: recycleBin},
   settings: {name: 'Settings', icon: 'settings', w: 400, build: control},
-  impressum: {name: 'Impressum', title: 'Impressum.txt - Notepad', icon: 'legal', w: 520, h: 380, build: win => notepad(win, IMPRESSUM)},
-  privacy: {name: 'Datenschutz', title: 'Datenschutz.txt - Notepad', icon: 'privacy', w: 620, h: 560, build: win => notepad(win, PRIVACY)},
+  impressum: {name: 'Impressum', title: 'Impressum.txt - Notepad', icon: 'legal', w: 520, h: 380, build: win => notepad(win, impressum)},
+  privacy: {name: 'Datenschutz', title: 'Datenschutz.txt - Notepad', icon: 'privacy', w: 620, h: 560, build: win => notepad(win, privacy)},
+  clock: {name: 'Date and Time', icon: 'clock', w: 440, build: dateAndTime},       /* behind the clock in the tray */
+  details: {name: 'My details', icon: 'about', w: 460, h: 620, build: detailsForm},   /* only on the owner's computer */
   /* only under All Programs, Games */
-  game: {name: 'Layer Shift', icon: 'cake', w: 600, h: 508, build: game},
+  game: {name: 'Grandma\u2019s Aaruul', icon: 'aaruul', w: 786, build: game},
   /* open from the start, at the top right; it has no icon and no menu entry because it is never gone */
   about: {name: 'About Me', icon: 'about', w: 290, x: (W, w) => W - w - 24, y: () => 22, pinned: true, quiet: true, build: aboutMe},
 };
 /* What lies on the desktop, in this order. */
-export const DESKTOP = ['computer', 'fx', 'cv', 'mail', 'bin'];
+export const DESKTOP = ['computer', 'fx', 'cv', 'bin'];
 
 export function launch(id) {
   const app = APPS[id];
@@ -61,28 +64,37 @@ function explorer(win) {
   show(PATH.length - 1);
 }
 
-/* ---------- about me ---------- */
+/* ---------- about me, and every way to reach me ---------- */
+const CONTACT = [
+  ['gmail', 'Gmail', 'mailto:baganappap@gmail.com'], ['instagram', 'Instagram', 'https://www.instagram.com/altabishee/'],
+  ['github', 'GitHub', 'https://github.com/n0-rman'], ['linkedin', 'LinkedIn', 'https://www.linkedin.com/in/altanbagana-batmunkh-42a560449/'],
+];
 function aboutMe(win) {
   win.body.classList.add('about');
   win.body.append(
     Object.assign(new Image(600, 800), {src: 'me.webp', alt: 'Pink lilies', draggable: false}),
     make('p', {textContent:
-      'Hello welcome and here is my portfolio, I am Altanbagana and I am interested in Economics, Programming / Development and AI. I am 18 and I would love to work with you!'}));
+      'Hello welcome and here is my portfolio, I am Altanbagana and I am interested in Economics, Programming / Development and AI. I am 18 and I would love to work with you!'}),
+    list('contact', CONTACT.map(([logo, name, href]) => make('a', {href, title: href.replace(/^mailto:|^https:\/\/(www\.)?/, ''), ...href.startsWith('http') && {target: '_blank', rel: 'noopener noreferrer'}}, icon(logo, 20), name))));
 }
 
-/* ---------- the FX project: what it is, what I did, stack, pictures, and the way into the tool ---------- */
+/* ---------- the FX project: the blue pane with the way into the tool, and beside it what it is ---------- */
+const group = (title, ...inside) => make('section', {className: 'group'}, make('h3', {textContent: title}), make('div', {}, ...inside));
 function project(win) {
   const part = (title, ...inside) => make('section', {}, make('h3', {textContent: title}), ...inside), text = t => make('p', {textContent: t});
   const shot = (file, label) => make('figure', {}, make('a', {href: 'desktop/' + file, target: '_blank', rel: 'noopener'},
     Object.assign(new Image(1200, 750), {src: 'desktop/' + file, alt: label, loading: 'lazy'})), make('figcaption', {textContent: label}));
-  win.body.append(make('article', {className: 'read project'},
-    make('header', {}, icon(APPS.fx.icon, 48), make('div', {}, make('h3', {textContent: APPS.fx.name}), text('Finance, AI')),
-      make('button', {className: 'btn go', textContent: 'Start', onclick: start})),
-    make('div', {},
+  const did = make('p');
+  const page = make('div', {className: 'split'},
+    make('aside', {className: 'pane'}, group('Open', make('button', {className: 'btn go', textContent: 'Start', onclick: start})),
+      group('Stack', list('', ['Python, with a local server', 'Kronos model, run with PyTorch', 'Backtester with a SQLite research log', 'Plain HTML, CSS and JavaScript, charts with Lightweight Charts'].map(text)))),
+    make('article', {className: 'read'},
+      make('header', {}, icon(APPS.fx.icon, 48), make('div', {}, make('h3', {textContent: APPS.fx.name}), text('Finance, AI'))),
       part('What it is', text('Upload price history, confirm the columns, then get a range forecast in 30-minute steps.')),
-      part('What I did', text('[Placeholder: what you built yourself, in your own words]')),
-      part('Stack', list('dots', ['Python, with a local server', 'Kronos model, run with PyTorch', 'Backtester with a SQLite research log', 'Plain HTML, CSS and JavaScript, charts with Lightweight Charts'].map(text)))),
-    make('div', {}, shot('forecaster.webp', 'Forecaster, on invented prices'), shot('backtester.webp', 'Backtester, on invented prices'))));
+      part('What I did', did),
+      part('Screenshots', shot('forecaster.webp', 'Forecaster, on invented prices'), shot('backtester.webp', 'Backtester, on invented prices'))));
+  win.body.append(page);
+  follow(win, () => did.replaceChildren(say('project', 'Placeholder: what you built yourself, in your own words')));
 }
 
 /* ---------- the two FX tools: forecast.html as it is, in the project's window. They need the Python server ---------- */
@@ -109,7 +121,9 @@ async function start() {
 }
 function frame(win) {
   const el = make('iframe', {src: 'forecast.html#/forecaster', title: APPS.fx.name}), page = win.body.firstChild;
+  const small = win.size(1180, 780);
   const back = () => {
+    win.size(...small);
     win.el.classList.remove('starting');
     win.body.classList.remove('fills');
     win.body.replaceChildren(page);
@@ -161,39 +175,28 @@ function download(app) {
   a.remove();
 }
 
-/* ---------- contact: a mail program that hands the message to the visitor's own ---------- */
-const EMAIL = 'baganappap@gmail.com', INSTAGRAM = 'instagram.com/altabishee';
-function mail(win) {
-  const row = (label, field) => make('label', {className: 'row'}, make('span', {textContent: label}), field);
-  const subject = make('input', {name: 'subject', autocomplete: 'off'}), words = make('textarea', {name: 'message', ariaLabel: 'Message'});
-  const send = () => { location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(words.value)}`; };
-  win.body.classList.add('mail');
-  win.body.append(make('form', {onsubmit: e => { e.preventDefault(); send(); }},
-    row('To:', make('input', {value: EMAIL, readOnly: true})), row('Subject:', subject), words,
-    make('p', {className: 'note', textContent: 'Send opens the message in your own mail program.'}),
-    make('div', {className: 'foot'}, make('button', {className: 'btn'}, icon('mail', 16), 'Send'),
-      make('a', {href: 'https://www.' + INSTAGRAM + '/', target: '_blank', rel: 'noopener noreferrer', textContent: INSTAGRAM}))));
-}
-
 /* ---------- the recycle bin ---------- */
 function recycleBin(win) {
   win.body.classList.add('bin');
-  win.body.append(make('p', {textContent: 'Nothing in here.'}));
+  win.body.append(make('p', {textContent: 'Full of scrapped ideas.'}));
 }
 
-/* ---------- impressum and privacy: two text files. [Brackets] are for the owner to fill in ---------- */
-const IMPRESSUM = [['Impressum', '[Your full name]\n[Street and house number]\n[Postcode and town]\n[Country]\n[Email address]']];
-const PRIVACY = [
-  ['Datenschutz / Privacy', 'Last updated: 28 December 2026.\nResponsible for this website: [your full name], [address], [email address].'],
+/* ---------- impressum and privacy: two text files. The owner fills in the [brackets] under My details ---------- */
+const address = () => [['street', 'Street and house number'], ['town', 'Postcode and town'], ['country', 'Country']].map(part => say(...part));
+const between = (parts, gap) => parts.flatMap((part, i) => i ? [gap, part] : [part]);
+const impressum = () => [['Impressum', ...between([say('name', 'Your full name'), ...address(), say('email', 'Email address')], '\n')]];
+const privacy = () => [
+  ['Datenschutz / Privacy', 'Last updated: 28 December 2026.\nResponsible for this website: ', ...between([say('name', 'your full name'), ...address(), say('email', 'email address')], ', '), '.'],
   ['The pages', 'This website sets no cookies, shows no advertising and does not track or count visitors. Scripts and pictures come from the website itself, so opening it contacts no other company.'],
   ['The forecaster and backtester', 'They run on the computer that started them and answer only that computer. Price files you choose are read by your browser and handed to the program on the same computer. Your price files, strategies, settings and results are stored there, in the folder \u201cruns\u201d, until you delete them. None of this is sent to me or to anyone else.\n\nPaper trading is a simulation. It has no connection to a broker and cannot place an order.'],
-  ['What your browser remembers', 'Until you close the tab, your browser remembers in its session storage that you accepted the terms of the forecaster (entry \u201cfx_tos\u201d), and which price file and which backtest you had open, so that both are there again after a reload (entries \u201cfx_data\u201d and \u201cfx_run\u201d).\n\nWhat you choose in Settings stays in its local storage until you delete it: light or dark (entry \u201cxp_theme\u201d) and sound on or off (entry \u201cxp_sound\u201d).\n\nThis is needed for functions you asked for (Section 25(2) no. 2 TDDDG).'],
+  ['What your browser remembers', 'Until you close the tab, your browser remembers in its session storage that you accepted the terms of the forecaster (entry \u201cfx_tos\u201d), and which price file and which backtest you had open, so that both are there again after a reload (entries \u201cfx_data\u201d and \u201cfx_run\u201d).\n\nWhat you choose in Settings stays in its local storage until you delete it: light or dark (entry \u201cxp_theme\u201d) and sound on or off (entry \u201cxp_sound\u201d). The same goes for what you set in Date and Time (entry \u201cxp_clock\u201d).\n\nThis is needed for functions you asked for (Section 25(2) no. 2 TDDDG).'],
+  ['Automatic time zone', 'The clock follows your own computer. If you switch on \u201cSet automatically from my internet address\u201d in Date and Time, your browser asks get.geojs.io, run by GeoJS, for the time zone of your IP address, at once and each time you open this desktop again. That company then sees your IP address and may be outside the EU. This happens only with your consent (Art. 6(1)(a) GDPR), which you withdraw by switching it off.'],
   ['Email', 'If you write to me, I use your address and your message only to answer you, and delete them when they are no longer needed (Art. 6(1)(b) and (f) GDPR).'],
   ['Links to other websites', 'Links lead to websites with their own privacy rules. They learn about your visit only when you click.'],
   ['Your rights', 'You can ask which personal data I hold about you, and ask me to correct, delete, restrict or hand it over. You can object to its use, and you can complain to a data protection authority, for example the one where you live.'],
 ];
-function notepad(win, parts) {
+function notepad(win, text) {
   win.body.classList.add('notepad');
   win.body.tabIndex = 0;
-  win.body.append(...parts.flatMap(([title, text]) => [make('h3', {textContent: title}), make('p', {textContent: text})]));
+  follow(win, () => win.body.replaceChildren(...text().flatMap(([title, ...words]) => [make('h3', {textContent: title}), make('p', {}, ...words)])));
 }

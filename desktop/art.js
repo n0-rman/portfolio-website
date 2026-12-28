@@ -42,8 +42,6 @@ const ICONS = {
     `<path fill="#f0b03a" opacity=".6" d="M24 23L38.3 8.5v20z"/>` + candle('teal', 7, 24, 10) + candle('rust', 13.5, 19, 9) + candle('teal', 20, 16, 9) + line('#7a210e', 'M25 22.5q6-1 11-7.5', 3.6) + line('#ef7a35', 'M25 22.5q6-1 11-7.5', 2) + solid('rust', 'M32.5 13.5l5.5-2-1 6z'),
   pdf: solid('paper', 'M9 3h19l10 10v31H9z') + solid('plastic', 'M28 3v8q0 2 2 2h8z') + line('#9fb0ac', 'M14 12h10M14 17h19M14 37h19M14 40.5h12', 1.3) + solid('rust', 'M4 21h29v12H4z') + gloss('M4.7 21.7h27.6v4.3H4.7z', .28) +
     '<text x="18.5" y="30.7" text-anchor="middle" fill="#fff" font-family="Tahoma,Verdana,sans-serif" font-size="10.5" font-weight="700">PDF</text>',
-  mail: `<g transform="rotate(-6 23 24)">` + solid('paper', 'M3 10h40v28H3z') + solid('plastic', 'M3 38l15-14h10l15 14z') + solid('paper', 'M3 10h40L25 26.5q-2 1.7-4 0z') + shade('M4 11.5L21 27.5q2 1.7 4 0L42 11.5 25 25.5q-2 1.7-4 0z', .16) +
-    solid('rust', disc(23, 26, 5.6), 'round') + line('#ffd9b8', 'M21 26a2.2 2.2 0 1 1 3.2 2', 1.4) + '</g>',
   bin: solid('steel', oval(23, 11, 16, 5)) + p('#24454f', oval(23, 11.3, 13.8, 3.7)) + `<g opacity=".88">` + solid('steel', 'M7 11.5l4.5 29q11.5 5 23 0l4.5-29q-3 4.5-16 4.5T7 11.5z', 'tube') + '</g>' + line('#ffffffb0', 'M12 17l3.2 22M18 18l1.4 23', 1.2) + line('#26353d55', 'M34 17l-3.2 22M28 18l-1.4 23', 1.2) +
     around(23, 29, 3, line('#1f3a0c', 'M-5.5-4.5A7 7 0 0 1 3-6.3', 5) + `<path fill="#1f3a0c" stroke="#1f3a0c" stroke-width="1.6" d="M2-10.5l6 5.5-7 2.5z"/>` + line('#83ae40', 'M-5.5-4.5A7 7 0 0 1 3-6.3', 3) + p('#83ae40', 'M2-10.5l6 5.5-7 2.5z')),
   settings: `<g fill-rule="evenodd">` + solid('steel', gear(18.5, 19.5, 17, 9)) + line('#ffffffa0', 'M9.5 17a9.5 9.5 0 0 1 11-7', 1.6) + solid('gold', gear(34, 34, 11, 8)) + line('#ffffffb0', 'M28.5 32a6 6 0 0 1 6.5-4', 1.3) + '</g>',
@@ -52,16 +50,29 @@ const ICONS = {
   privacy: solid('steel', 'M23 2.5q8 5 18 5Q43 34 23 45 3 34 5 7.5q10 0 18-5z') + solid('teal', 'M23 7q6.5 4 14 4.3Q38 32 23 40.5 8 32 9 11.3 16.5 11 23 7z') + gloss('M23 7.7q-6.5 3.9-13.4 4.2Q9 20 12 26q8-1 11-8z', .3) + solid('gold', 'M18.5 33l2.2-9.5a5.3 5.3 0 1 1 4.6 0L27.5 33z', 'round'),
   folder: solid('gold', 'M3 12q0-2 2-2h11.5q1 0 1.7.8l2.3 2.7H37q2 0 2 2V38H3z') + shade('M3 12q0-2 2-2h11.5q1 0 1.7.8l2.3 2.7H37q2 0 2 2V38H3z', .18) + solid('paper', 'M8 15l28-1.5V36H8z') + solid('gold', 'M2.5 39.5l5.5-19q.5-1.5 2-1.5h33q1.7 0 1.3 1.5l-5 17.5q-.5 1.5-2 1.5z') + gloss('M9 20.5h34l-.5 1.5h-34z', .6),
   games: solid('plastic', 'M4 34l6-6h26l6 6v8q0 2-2 2H6q-2 0-2-2z') + solid('plastic', 'M4 34l6-6h26l6 6z') + shade('M4.5 34.5h37V42q0 1.4-1.4 1.4H6q-1.5 0-1.5-1.4z', .14) + p('#26353d', oval(20, 31, 7.5, 2.8)) + solid('steel', 'M18.3 16h3.4v15q-1.7 1-3.4 0z', 'tube') + solid('rust', disc(20, 11.5, 8), 'round') + gloss(oval(17, 8.3, 2.8, 1.9), .75) + solid('gold', oval(34, 31, 3.4, 1.7)) + p('#83ae40', disc(9, 39, 1.3)),
-  cake: solid('gold', 'M4 20v16q0 7 19 7t19-7V20z', 'tube') + p('#a8391a', 'M4.7 29q2 5.5 18.3 5.5T41.3 29v4Q39 38.5 23 38.5T4.7 33z') + solid('paper', 'M4 17v6q2 4 5 1.5 2 5.5 6 2.5 3 5 7 1.5 4 3.5 7-1 4 3 6-2.5 4 3 7-2v-6z') + solid('paper', oval(23, 17, 19, 6.5)) + solid('rust', disc(23, 11, 5), 'round') + gloss(oval(21.3, 9, 1.7, 1.2), .8) + line('#3a611d', 'M23.5 6.5q1-3.5 6-3.8', 1.7),
+  aaruul: solid('paper', Array.from({length: 18}, (_, i) => { const a = i / 9 * Math.PI, b = a + Math.PI / 18, c = a + Math.PI / 9, at = (t, r) => `${(23 + r * Math.cos(t)).toFixed(1)} ${(23 + r * .92 * Math.sin(t)).toFixed(1)}`; return `${i ? '' : 'M' + at(a, 19)}Q${at(b, 22.5)} ${at(c, 19)}`; }).join('') + 'z', 'round') + line('#cdb784', oval(23, 22.5, 15.5, 14.2), 1.2) +
+    around(23, 22.5, 8, '<path fill="#8a4fae" stroke="#4d2470" stroke-width=".8" d="M0-3.5Q-5-8-.5-11.5 4-9 0-3.5z"/>') + solid('gold', disc(23, 22.5, 3.2), 'round'),
   error: solid('rust', disc(23, 23, 20), 'round') + gloss('M23 4.5q13 0 17 12.5-17 6-34 0Q10 4.5 23 4.5z', .24) + line('#430f05', 'M16 16.5l15 15M31 16.5l-15 15', 6) + line('#fff', 'M15.5 15.5l15 15M30.5 15.5l-15 15', 5),
   info: solid('paper', 'M23 3.5c12 0 20 7 20 16.5s-8 16.5-20 16.5q-2 0-4-.3L9 44l2-10.5C6 30.5 3 26 3 20 3 10.5 11 3.5 23 3.5z', 'round') + solid('sky', disc(23, 11.5, 3), 'round') + solid('sky', 'M20.3 17.5h5.4V30h-5.4z', 'tube'),
+  clock: solid('gold', disc(23, 23, 20), 'round') + solid('paper', disc(23, 23, 15.5), 'round') + line('#5f3208', 'M23 10v2.5M23 33.5V36M10 23h2.5M33.5 23H36', 2) + line('#164c84', 'M23 14v9l6.5 4', 2.8) + p('#d4552a', disc(23, 23, 1.8)),
   logo: around(23, 23, 11, solid('rust', 'M-5-10.5Q-3-17 2.5-22 2-16 5.5-10.5z')) + solid('gold', disc(23, 23, 12), 'round') + gloss(oval(19.5, 17.5, 5, 3), .5),
 };
 
+const picture = (svg, size) => Object.assign(new Image(size, size), {src: 'data:image/svg+xml,' + encodeURIComponent(svg), alt: '', draggable: false, className: 'icon'});
+
+/* The marks of the four places About Me links to, in their owners' own colours. */
+const LOGOS = {
+  gmail: '<path fill="#4285f4" d="M1.6 21h3.9v-9.3L0 7.6v11.8C0 20.3.7 21 1.6 21z"/><path fill="#34a853" d="M18.5 21h3.9c.9 0 1.6-.7 1.6-1.6V7.6l-5.5 4.1z"/><path fill="#ea4335" d="M5.5 11.7V4.6L12 9.5l6.5-4.9v7.1L12 16.6z"/><path fill="#fbbc04" d="M18.5 4.6v7.1L24 7.6V5.5c0-2-2.3-3.2-3.9-2z"/><path fill="#c5221f" d="M0 5.5v2.1l5.5 4.1V4.6L3.9 3.5C2.3 2.3 0 3.5 0 5.5z"/>',
+  instagram: '<defs><radialGradient id="i" cx=".3" cy="1.07" r="1.1"><stop stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".95" stop-color="#285aeb"/></radialGradient></defs><rect width="24" height="24" rx="6" fill="url(#i)"/><g fill="none" stroke="#fff" stroke-width="1.9"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.6"/><circle cx="12" cy="12" r="3.7"/></g><circle cx="16.7" cy="7.3" r="1.2" fill="#fff"/>',
+  github: '<circle cx="12" cy="12" r="11.5" fill="#fff"/><path fill="#1b1f23" transform="scale(1.5)" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>',
+  linkedin: '<rect width="24" height="24" rx="3" fill="#0a66c2"/><path fill="#fff" d="M20.4 20.4h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5zM5.3 7.4a2.1 2.1 0 1 1 0-4.1 2.1 2.1 0 0 1 0 4.1zM7.1 20.4H3.6V9h3.5z"/>',
+};
+
 export function icon(name, size = 40) {
+  if (LOGOS[name]) return picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${LOGOS[name]}</svg>`, size);
   const svg = ICONS[name], defs = Object.keys(MATERIALS).flatMap(tone => Object.keys(LIGHT).map(light => paint(svg, light, tone))).join('');
   const page = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" stroke-linejoin="round" stroke-linecap="round"><defs>${defs}<filter id="drop" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="1.5" dy="1.8" stdDeviation="1" flood-color="#1c0f06" flood-opacity=".5"/></filter></defs><g filter="url(#drop)">${svg}</g></svg>`;
-  return Object.assign(new Image(size, size), {src: 'data:image/svg+xml,' + encodeURIComponent(page), alt: '', draggable: false, className: 'icon'});
+  return picture(page, size);
 }
 
 /* ---------- cursors: [shape, x and y of the point that clicks, what stands in where pictures are refused] ---------- */

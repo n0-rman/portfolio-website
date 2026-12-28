@@ -66,6 +66,15 @@ export function openWindow(app) {
       max.ariaLabel = max.title = on ? 'Restore' : 'Maximize';
       win.focus();
     },
+    /* A new size around the same middle, as far as the screen allows; returns the old one. */
+    size(w, h) {
+      const old = [el.offsetWidth, el.offsetHeight], {w: W, h: H} = room(), wide = Math.min(w, W - 16), high = Math.min(h, H - 16);
+      if (el.classList.contains('maximized')) return old;
+      const x = el.offsetLeft + (old[0] - wide) / 2, y = el.offsetTop + (old[1] - high) / 2;
+      Object.assign(el.style, {width: wide + 'px', height: high + 'px'});
+      place(el, Math.max(0, Math.min(x, W - wide)), Math.max(0, Math.min(y, H - high)));
+      return old;
+    },
     close() {
       play('close');
       win.onclose?.();

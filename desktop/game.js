@@ -1,135 +1,144 @@
-/* Layer Shift: an order comes in, a cake rides the belt, and it has to match before it reaches the box.
-   Fifteen cakes end the shift, three wrong ones end the job. */
-import {play} from './settings.js';
+/* Grandma's Aaruul: grandma says which aaruul she wants, and it has to be right before the goat has carried it from the sack at the
+   door to the hoimor. Twelve orders fill her up, three wrong ones end the game. The pictures come from tools/ger.py. */
+import {play, reduced} from './settings.js';
 import {make} from './windows.js';
 
-const ORDERS = 15, LIVES = 3;
-/* The only thing that gets harder: seconds a cake needs to the box, for order 0, 1, 2 ... */
-const ride = n => 5 + 11 * .88 ** n;
+const ORDERS = 12, LIVES = 3;
+/* What gets harder: more pieces in one order, and less time for each. */
+const pieces = n => n < 4 ? 1 : n < 9 ? 2 : 3;
+const ride = n => (6 + 5.5 * pieces(n)) * .95 ** n;
 
+/* In the order of the picture sheets. */
 const PARTS = {
-  Shape: {Round: 'M16 0a34 14 0 1 0 68 0a34 14 0 1 0-68 0z', Square: 'M50-17L90 0 50 17 10 0z', Heart: 'M50 16C18 4 8-4 17-11c9-8 26-4 33 4 7-8 24-12 33-4 9 7-1 15-33 27z'},
-  Batter: {Vanilla: ['#f3cf80', '#cf9f48'], Cocoa: ['#83492a', '#58301a'], Pistachio: ['#b3cb74', '#839c45']},
-  Filling: {Cream: ['#fff8e6', '#e6d9b8'], Berry: ['#d23f62', '#9c2743'], Lemon: ['#ffe65c', '#dcb91d']},
-  Icing: {Sugar: ['#ffffff', '#cfd8ea'], Rose: ['#f8adc3', '#db7f9b'], Mint: ['#a8e6cf', '#6fbc9f']},
-  Topping: {
-    Cherry: '<path fill="none" stroke="#4a7a2a" stroke-width="2" d="M50-10q2-12 12-14"/><circle cx="50" cy="-6" r="8" fill="#c81f3a"/><circle cx="47" cy="-9" r="2.4" fill="#ffc3cc"/>',
-    Candle: '<path fill="#3f78e0" d="M47-20h6v20h-6z"/><path fill="#cfe0ff" d="M47-16l6-3v3l-6 3zM47-8l6-3v3l-6 3z"/><path fill="#ff9d2e" d="M50-34q7 8 0 13q-7-5 0-13z"/><path fill="#fff1a8" d="M50-28q3 4 0 6q-3-2 0-6z"/>',
-    Stars: [[34, -1], [50, -7], [66, -1], [50, 5]].map(([x, y], i) => `<path fill="${['#ffc928', '#e2574a', '#3f78e0', '#ffc928'][i]}" stroke="#0004" stroke-width=".6" d="M${x} ${y - 6}l2 4 4 .4-3 3 1 4-4-2-4 2 1-4-3-3 4-.4z"/>`).join(''),
-  },
+  Shape: ['Round', 'Pill', 'Huruud'],
+  Flavour: ['Aarts', 'Blueberry', 'Sea buckthorn'],
+  Pattern: ['Hammers', 'Sprig', 'Blossom', 'Whirl'],
 };
 const NAMES = Object.keys(PARTS), any = list => list[Math.floor(Math.random() * list.length)];
+const key = piece => NAMES.map(part => piece[part]).join(), whole = piece => NAMES.every(part => piece[part]);
 
-/* The shape is stacked in thin slices, one colour per layer, so every part shows as soon as it is picked. */
-function drawing(cake) {
-  const outline = PARTS.Shape[cake.Shape ?? 'Round'], slices = [];
-  let y = 0;
-  for (const [part, high] of [['Batter', 10], ['Filling', 4], ['Batter', 10], ['Icing', 5]]) {
-    if (!cake[part]) continue;
-    const [light, dark] = PARTS[part][cake[part]];
-    for (let i = 0; i < high; i++, y++) slices.push(`<path fill="${i === high - 1 ? light : dark}" d="${outline}" transform="translate(0 ${-y})"/>`);
-    slices.push(`<path fill="none" stroke="#fff" stroke-opacity=".5" d="${outline}" transform="translate(0 ${1 - y})"/>`);
-  }
-  const base = y ? '' : `<path fill="${cake.Shape ? '#fff' : 'none'}" stroke="#7b89a8" stroke-dasharray="4 3" d="${outline}"/>`;
-  return `<svg viewBox="0 0 100 92" aria-hidden="true"><ellipse cx="50" cy="70" rx="47" ry="18" fill="#8b9ab8"/><ellipse cx="50" cy="68" rx="47" ry="18" fill="#eef3fb"/>
-    <g transform="translate(0 66)">${base}${slices.join('')}${cake.Topping ? `<g transform="translate(0 ${-y})">${PARTS.Topping[cake.Topping]}</g>` : ''}</g></svg>`;
+/* One cell of a sheet as a background. */
+const cell = (x, y, columns, rows) => `${columns > 1 ? x / (columns - 1) * 100 : 0}% ${rows > 1 ? y / (rows - 1) * 100 : 0}%`;
+function draw(el, piece) {
+  const at = part => Math.max(0, PARTS[part].indexOf(piece[part]));
+  el.style.backgroundPosition = cell(piece.Pattern ? at('Pattern') + 1 : 0, at('Shape') * 3 + at('Flavour'), 5, 9);
+  el.classList.toggle('raw', !piece.Shape || !piece.Flavour);
+  return el;
 }
-
-/* Mitt, who checks the boxes: an oven glove with a cap. */
-const mitt = mood => `<svg viewBox="0 0 80 96" aria-hidden="true"><path fill="#b5361f" d="M14 40q0-24 24-24t24 24v14q14-10 16 2t-16 22v14H14z"/><path fill="#e2573a" d="M17 40q0-21 21-21t21 21v20q14-12 16-3t-16 19v13H17z"/>
-  <path fill="#ffe9c9" d="M14 78h48v16H14z"/><path stroke="#e2b37a" stroke-width="2" d="M14 84h48M14 89h48"/><path fill="#24407f" d="M14 22q2-18 24-18t24 18z"/><path fill="#16294f" d="M10 21h58v5H10z"/><path fill="#ffd34d" d="M33 9h10v9H33z"/>
-  <circle cx="29" cy="40" r="5" fill="#fff"/><circle cx="47" cy="40" r="5" fill="#fff"/><circle cx="30" cy="41" r="2.4"/><circle cx="46" cy="41" r="2.4"/>
-  <path fill="none" stroke="#5c1408" stroke-width="3" stroke-linecap="round" d="${{good: 'M28 54q10 10 20 0', bad: 'M28 60q10-10 20 0', calm: 'M30 56h16'}[mood]}"/></svg>`;
-const CARTON = '<svg viewBox="0 0 110 110" aria-hidden="true"><path fill="#a9743b" d="M8 40h94v64H8z"/><path fill="#c98f51" d="M8 40h94v10H8z"/><path fill="#e0b078" d="M8 40L0 22h94l8 18z"/><path fill="#7d5226" d="M14 28h76l5 12H15z"/><path fill="#fff" d="M35 62h40v24H35z"/><path fill="#e2573a" d="M55 81l-9-9q0-6 5-5l4 3 4-3q5-1 5 5z"/></svg>';
 
 export function game(win) {
   const el = (tag, className, ...inside) => make(tag, {className}, ...inside);
-  const score = el('b', ''), count = el('b', ''), lives = el('span', 'lives'), clerk = el('div', 'mitt'), speech = make('p', {className: 'speech', role: 'status'});
-  const picture = el('div', 'wanted'), wanted = el('ul', ''), belt = el('div', 'belt'), cake = el('div', 'cake'), carton = el('div', 'carton');
-  carton.innerHTML = CARTON;
-  const options = NAMES.map(part => Object.keys(PARTS[part]).map(name => make('button', {className: 'btn part', textContent: name, onclick: () => pick(part, name)})));
-  const boxIt = make('button', {className: 'btn send', textContent: 'Box it', onclick() { rush = true; boxIt.disabled = true; }});
+  const count = el('b', ''), score = el('b', ''), lives = el('span', 'lives');
+  const wanted = el('ul', 'wanted'), speech = make('p', {role: 'status'}), bubble = el('div', 'bubble', wanted, speech);
+  const rack = el('div', 'rack'), goat = el('div', 'goat', el('i', 'coat'), rack, el('i', 'coat lip')), plate = el('div', 'plate');
+  const stage = el('div', 'stage', el('i', 'mood happy'), el('i', 'mood sad'), plate, goat, el('div', 'board', el('span', '', 'Order ', count), el('span', '', 'Score ', score), lives));
+  const picture = {
+    Shape: name => draw(el('i', 'aaruul'), {Shape: name, Flavour: 'Aarts'}),
+    Flavour: name => { const bowl = el('i', 'bowl'); bowl.style.backgroundPosition = cell(PARTS.Flavour.indexOf(name), 0, 3, 1); return bowl; },
+    Pattern: name => draw(el('i', 'aaruul'), {Shape: 'Round', Flavour: 'Aarts', Pattern: name}),
+  };
+  const options = NAMES.map(part => PARTS[part].map(name => make('button', {className: 'part', onclick: () => pick(part, name)}, picture[part](name), el('span', '', name))));
+  const send = make('button', {className: 'send', textContent: 'Go!', onclick() { rush = true; play('goat'); paint(); }});
   const curtain = el('div', 'curtain');
   win.body.classList.add('game');
-  win.body.append(
-    el('div', 'board', el('span', '', 'Score ', score), el('span', '', 'Order ', count), lives),
-    el('div', 'office', el('div', 'ticket', picture, el('div', '', el('h3', '', 'Order'), wanted)), el('div', 'clerk', speech, clerk)),
-    el('div', 'hall', belt, cake, carton),
-    el('div', 'parts', ...NAMES.map((part, i) => { const row = el('div', 'choices', el('span', '', part), ...options[i]); row.role = 'group'; row.ariaLabel = part; return row; }), boxIt), curtain);
+  win.body.append(stage, bubble, el('div', 'panel', ...NAMES.map((part, i) => { const row = el('div', 'choices', el('h3', '', part), ...options[i]); row.role = 'group'; row.ariaLabel = part; return row; }), send), curtain);
 
-  let points, done, wrong, order, made, at, left, rush, state = 'closed', shown = true, last, frame, timer;
-  const say = (mood, words) => { clerk.innerHTML = mitt(mood); speech.textContent = words; };
+  let points, done, wrong, order, made, current, at, left, rush, state = 'closed', shown = true, last, frame, timer;
+
   function pick(part, name) {
     if (state !== 'riding' || rush) return;
-    made[part] = name;
+    made[current][part] = name;
     play('pick');
+    if (whole(made[current])) { const open = made.findIndex(piece => !whole(piece)); if (open >= 0) current = open; }
     paint();
   }
   function paint() {
-    cake.innerHTML = drawing(made);
-    NAMES.forEach((part, i) => options[i].forEach(b => b.setAttribute('aria-pressed', made[part] === b.textContent)));
-    boxIt.disabled = rush || NAMES.some(part => !made[part]);
+    const busy = rack.contains(document.activeElement);
+    rack.replaceChildren(...made.map((piece, i) => {
+      const button = draw(make('button', {className: 'aaruul', ariaLabel: `Aaruul ${i + 1} of ${made.length}: ${NAMES.map(part => piece[part]).filter(Boolean).join(', ') || 'empty'}`, onclick() { if (!rush) { current = i; paint(); } }}), piece);
+      button.classList.toggle('empty', !NAMES.some(part => piece[part]));
+      button.setAttribute('aria-pressed', i === current && made.length > 1);
+      return button;
+    }));
+    if (busy) rack.children[current].focus();
+    rack.dataset.many = made.length;
+    NAMES.forEach((part, i) => options[i].forEach((b, j) => b.setAttribute('aria-pressed', made[current][part] === PARTS[part][j])));
+    send.disabled = rush || state !== 'riding' || !made.every(whole);
   }
   function board() {
     score.textContent = points;
-    count.textContent = Math.min(done + 1, ORDERS) + ' of ' + ORDERS;
-    lives.textContent = 'Wrong cakes ';
-    lives.append(...Array.from({length: LIVES}, (_, i) => el('i', i < wrong ? 'lost' : '')));
-    lives.ariaLabel = `${wrong} of ${LIVES} wrong cakes`;
+    lives.replaceChildren(...Array.from({length: LIVES}, (_, i) => el('i', i < LIVES - wrong ? '' : 'lost')));
+    lives.role = 'img';
+    lives.ariaLabel = `${wrong} of ${LIVES} mistakes`;
   }
+  const feel = mood => { stage.dataset.mood = mood; };
+
   function next() {
-    const old = order && NAMES.map(part => order[part]).join();
-    do order = Object.fromEntries(NAMES.map(part => [part, any(Object.keys(PARTS[part]))])); while (NAMES.map(part => order[part]).join() === old);
-    made = {}; at = 0; left = 1; rush = false; state = 'riding'; last = undefined;
-    picture.innerHTML = drawing(order);
-    wanted.replaceChildren(...NAMES.map(part => el('li', '', order[part])));
-    say('calm', done ? 'Next one, please.' : 'Match the order before the cake reaches the box.');
+    const old = order?.map(key).join();
+    do order = Array.from({length: pieces(done)}, () => Object.fromEntries(NAMES.map(part => [part, any(PARTS[part])]))); while (order.map(key).join() === old);
+    made = order.map(() => ({}));
+    current = at = 0; left = 1; rush = false; state = 'riding';
+    wanted.replaceChildren(...order.map(piece => el('li', '', draw(el('i', 'aaruul'), piece), ...NAMES.map(part => el('span', '', piece[part])))));
+    wanted.dataset.many = order.length;
+    count.textContent = `${done + 1} of ${ORDERS}`;
+    speech.textContent = '';
+    plate.replaceChildren();
+    feel('calm');
     board();
     paint();
     move();
     run();
   }
+  /* From beside the sack to the table; the legs go with the ground. */
   function move() {
-    const way = belt.clientWidth - cake.clientWidth * .8;
-    cake.style.transform = `translateX(${at * way}px)`;
-    belt.style.backgroundPositionX = at * way + 'px';
+    const way = stage.clientWidth * .35, step = reduced.matches ? 0 : Math.floor(at * way / stage.clientWidth * 72) % 8;
+    goat.style.transform = `translateX(${at * way}px)`;
+    goat.style.setProperty('--step', cell(step % 4, step >> 2, 4, 2));
   }
-  function step(ms) {
+  function tick(ms) {
     const passed = Math.min(.1, (ms - (last ?? ms)) / 1000);
     last = ms;
     if (!rush) left = 1 - at;
-    at += passed / (rush ? .9 : ride(done));
+    at = Math.min(1, at + passed / (rush ? 1.1 : ride(done)));
     move();
-    if (at < 1) frame = requestAnimationFrame(step); else judge();
+    if (at < 1) frame = requestAnimationFrame(tick); else judge();
   }
-  const run = () => { cancelAnimationFrame(frame); last = undefined; if (state === 'riding' && shown) frame = requestAnimationFrame(step); };
+  const run = () => { cancelAnimationFrame(frame); last = undefined; if (state === 'riding' && shown) frame = requestAnimationFrame(tick); };
   function judge() {
     state = 'judged';
-    const off = NAMES.find(part => made[part] !== order[part]);
-    if (off) { wrong++; say('bad', `${off}: ${order[off]} was ordered, not ${made[off]?.toLowerCase() ?? 'nothing'}.`); }
-    else { points += 100 + Math.round(100 * left); say('good', 'Perfect. Off it goes.'); }
-    play(off ? 'bad' : 'good');
+    const i = order.findIndex((piece, i) => key(piece) !== key(made[i])), part = i >= 0 && NAMES.find(part => made[i][part] !== order[i][part]);
+    if (part) {
+      wrong++;
+      speech.textContent = `I asked for ${order[i][part].toLowerCase()}, not ${made[i][part]?.toLowerCase() ?? 'a plain one'}.`;
+    } else {
+      points += 100 * order.length + Math.round(100 * left);
+      speech.textContent = any(['Thank you, little goat!', 'Just how I like it.', 'Grandpa, come and taste!']);
+      plate.append(...made.map(piece => draw(el('i', 'aaruul'), piece)));
+      rack.replaceChildren();
+    }
+    feel(part ? 'sad' : 'happy');
+    play(part ? 'bad' : 'good');
     done++;
     board();
-    boxIt.disabled = true;
-    timer = setTimeout(() => wrong === LIVES ? end(false) : done === ORDERS ? end(true) : next(), off ? 1900 : 1000);
+    send.disabled = true;
+    timer = setTimeout(() => wrong === LIVES ? end(false) : done === ORDERS ? end(true) : next(), part ? 2400 : 1500);
   }
   function screen(title, words, label) {
     curtain.hidden = false;
-    const face = el('div', 'mitt'), go = make('button', {className: 'btn', textContent: label, onclick() { curtain.hidden = true; points = done = wrong = 0; order = null; next(); }});
-    face.innerHTML = mitt(state === 'lost' ? 'bad' : 'good');
-    curtain.replaceChildren(el('div', 'poster', face, el('h3', '', title), ...words.map(w => el('p', '', w)), go));
+    const go = make('button', {className: 'send', textContent: label, onclick() { curtain.hidden = true; points = done = wrong = 0; order = null; next(); }});
+    curtain.replaceChildren(el('div', 'poster', el('h3', '', title), el('div', 'taste', ...[0, 1, 2].map(i => draw(el('i', 'aaruul'), {Shape: PARTS.Shape[i], Flavour: PARTS.Flavour[i], Pattern: PARTS.Pattern[i + 1]}))), ...words.map(w => el('p', '', w)), go));
     if (state !== 'closed') go.focus();
   }
   function end(won) {
     state = won ? 'won' : 'lost';
-    won ? screen('Shift done', [`All ${ORDERS} orders are out, ${wrong ? `${done - wrong} of them right` : 'every one of them right'}.`, `Score: ${points}`], 'Play again')
-      : screen('You are fired', [`Three wrong cakes. ${done - wrong} went out right.`, `Score: ${points}`], 'Play again');
+    won ? screen('Everybody is full', [`${done - wrong} of ${ORDERS} orders were right.`, `Score: ${points}`], 'Play again')
+      : screen('The goat needs a rest', [`Three wrong orders. ${done - wrong} were right.`, `Score: ${points}`], 'Play again');
   }
   win.onshow = on => { if (on !== shown) { shown = on; run(); } };
   win.onclose = () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   points = done = wrong = 0;
+  count.textContent = `1 of ${ORDERS}`;
   board();
-  say('calm', '');
-  screen('Layer Shift', ['An order comes in. Pick shape, batter, filling, icing and topping before the cake reaches the box.', `${ORDERS} cakes end the shift. Three wrong ones end it early.`], 'Start the shift');
+  feel('calm');
+  screen('Grandma\u2019s Aaruul', ['Grandma says which aaruul she wants. Press the shape, stir in the flavour and stamp the pattern before the goat reaches her.', `${ORDERS} orders fill her up. Three mistakes end the game.`], 'Start');
 }

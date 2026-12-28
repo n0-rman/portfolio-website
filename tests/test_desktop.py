@@ -6,13 +6,15 @@ import pytest
 
 from tests.browser import CHROME, Chrome
 from tests.test_page import prices, site  # noqa: F401  (fixtures)
+from tools import details
 
 ROOT = Path(__file__).resolve().parent.parent
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 ICONS = "[...document.querySelectorAll('#icons .item')]"
 FX = "FX Forecaster / Backtester"
-DESKTOP = ["Computer", FX, "CV_Altanbagana.pdf", "Contact", "Recycle Bin"]
+GAME = "Grandma\u2019s Aaruul"
+DESKTOP = ["Computer", FX, "CV_Altanbagana.pdf", "Recycle Bin"]
 ABOUT = ("Hello welcome and here is my portfolio, I am Altanbagana and I am interested in Economics, Programming / Development "
          "and AI. I am 18 and I would love to work with you!")
 RECT = "(r => [r.x, r.y, r.width, r.height])({}.getBoundingClientRect())"
@@ -25,9 +27,16 @@ def browser():
     chrome.close()
 
 
-def arrive(browser, site, width=1440, height=900, phone=False):  # noqa: F811
+@pytest.fixture(autouse=True)
+def nothing_filled_in(monkeypatch, tmp_path):
+    """The owner's own details are neither shown to the tests nor written over by them."""
+    monkeypatch.setattr(details, "FILE", tmp_path / "details.json")
+    monkeypatch.setattr(details, "CV", tmp_path / "printed.pdf")
+
+
+def arrive(browser, site, width=1440, height=900, phone=False, calm=True):  # noqa: F811
     browser.resize(width, height, phone)
-    browser.calm()
+    browser.calm(calm)
     browser.open(site)                                      # any page of the site, to empty what an earlier test left
     browser.js("sessionStorage.clear(); localStorage.clear()")
     browser.open("about:blank")
@@ -153,15 +162,15 @@ def test_every_thing_is_reachable_from_one_place(desk):
     assert names(desk, "#icons .item") == DESKTOP
     click(desk, "document.querySelector('#start-button')")
     entries = names(desk, "#start .entry")
-    assert entries == ["Settings", "Impressum", "Datenschutz", "All Programs", "Games", "Layer Shift"]
+    assert entries == ["Settings", "Impressum", "Datenschutz", "My details", "All Programs", "Games", GAME]
     assert not set(entries) & set(DESKTOP) and "About Me" not in entries + DESKTOP
-    assert desk.js("document.querySelectorAll('#tray button').length") == 0
+    assert desk.js("document.querySelectorAll('#tray button').length") == 1
 
 
 def test_windows(desk):
     click(desk, icon(FX), 2)
     x, y, w, h = box(desk, FX)
-    assert (w, h) == (1000, 680)
+    assert (w, h) == (580, 460)
     drag(desk, x + 200, y + 12, 100, 60)                     # not over the icons
     assert box(desk, FX) == [x + 100, y + 60, w, h]
     x, y = x + 100, y + 60
@@ -173,15 +182,15 @@ def test_windows(desk):
     assert box(desk, FX) == [x - 20, y - 25, w + 60, h + 55]
     shape = box(desk, FX)
 
-    click(desk, icon("Contact"), 2)
-    assert titles(desk) == ["About Me", FX, "Contact"]
-    above = f"+{win('Contact')}.style.zIndex > +{win(FX)}.style.zIndex"
+    click(desk, icon("Recycle Bin"), 2)
+    assert titles(desk) == ["About Me", FX, "Recycle Bin"]
+    above = f"+{win('Recycle Bin')}.style.zIndex > +{win(FX)}.style.zIndex"
     assert desk.js(above)
     x, y, w, h = shape
     drag(desk, x + 4, y + h - 40, 0, 0)                      # a press on the one behind brings it to the front
     assert not desk.js(above)
     assert desk.js("[...document.querySelectorAll('.task')].map(b => [b.textContent, b.getAttribute('aria-pressed')])") == [
-        ["About Me", "false"], [FX, "true"], ["Contact", "false"]]
+        ["About Me", "false"], [FX, "true"], ["Recycle Bin", "false"]]
 
     click(desk, f"{win(FX)}.querySelector('.max')")
     assert box(desk, FX) == [0, 0, 1440, 870]                # everything but the taskbar
@@ -189,12 +198,12 @@ def test_windows(desk):
     assert box(desk, FX) == shape
     click(desk, f"{win(FX)}.querySelector('.min')")
     assert not shown(desk, FX)
-    assert desk.js(f"{win('Contact')}.classList.contains('active')")
+    assert desk.js(f"{win('Recycle Bin')}.classList.contains('active')")
     click(desk, task(FX))
     assert box(desk, FX) == shape
     click(desk, f"{win(FX)}.querySelector('.close')")
-    assert titles(desk) == ["About Me", "Contact"]
-    assert names(desk, ".task") == ["About Me", "Contact"]
+    assert titles(desk) == ["About Me", "Recycle Bin"]
+    assert names(desk, ".task") == ["About Me", "Recycle Bin"]
 
 
 def test_the_explorer_shows_the_desktop(desk):
@@ -211,18 +220,18 @@ def test_the_explorer_shows_the_desktop(desk):
     assert desk.js(f"[{files}[0].textContent, document.querySelector('.tools .btn').disabled]") == ["user", True]
 
 
-def test_the_recycle_bin_holds_nothing(desk):
+def test_the_recycle_bin_does_nothing(desk):
     click(desk, icon("Recycle Bin"), 2)
     body = f"{win('Recycle Bin')}.querySelector('.body')"
-    assert desk.js(f"[{body}.textContent, {body}.querySelectorAll('button, input, a').length]") == ["Nothing in here.", 0]
+    assert desk.js(f"[{body}.textContent, {body}.querySelectorAll('button, input, a').length]") == ["Full of scrapped ideas.", 0]
 
 
-def test_contact_is_a_message_and_one_row(desk):
-    click(desk, icon("Contact"), 2)
-    body = f"{win('Contact')}.querySelector('.body')"
-    assert desk.js(f"[...{body}.querySelectorAll('button, a')].map(e => e.textContent)") == ["Send", "instagram.com/altabishee"]
-    assert desk.js(f"[...{body}.querySelectorAll('input, textarea')].map(e => e.name)") == ["", "subject", "message"]
-    assert desk.js(f"{body}.querySelector('input').readOnly")
+def test_contact_is_in_about_me(desk):
+    links = "[...document.querySelectorAll('.about a')].map(a => [a.textContent, a.href.replace(/:.*@/, ':'), a.target])"
+    assert desk.js(links) == [
+        ["Gmail", "mailto:gmail.com", ""], ["Instagram", "https://www.instagram.com/altabishee/", "_blank"],
+        ["GitHub", "https://github.com/n0-rman", "_blank"],
+        ["LinkedIn", "https://www.linkedin.com/in/altanbagana-batmunkh-42a560449/", "_blank"]]
 
 
 def test_the_tip_goes_at_the_first_press(desk):
@@ -259,6 +268,130 @@ def test_the_tray_shows_the_visitors_time(desk):
         assert desk.js(shown) == desk.js(expected)
     finally:
         desk.ask("Emulation.setTimezoneOverride", timezoneId="")
+
+
+CLOCK = "[...document.querySelectorAll('#clock span')].map(s => s.textContent)"
+ZONE = "document.querySelector('.clock [aria-label=\"Time zone\"]')"
+
+
+def shows(page, at, zone):
+    """What the clock in the tray has to say at this moment in this zone."""
+    return page.js(f"""[new Date({at}).toLocaleTimeString([], {{hour: '2-digit', minute: '2-digit', timeZone: '{zone}'}}),
+        new Date({at}).toLocaleDateString([], {{timeZone: '{zone}'}})]""")
+
+
+def choose(page, field, value):
+    page.js(f"""{{
+        const el = [...document.querySelectorAll('.clock [aria-label]')].find(e => e.ariaLabel === {json.dumps(field)});
+        el.value = {json.dumps(value)};
+        for (const kind of ['input', 'change']) el.dispatchEvent(new Event(kind, {{bubbles: true}}));
+    }}""")
+
+
+def test_date_and_time_can_be_set(desk, site):  # noqa: F811
+    desk.ask("Emulation.setTimezoneOverride", timezoneId="Europe/Berlin")
+    try:
+        before = desk.js(CLOCK)
+        for answer in ("Cancel", "OK"):
+            click(desk, "document.querySelector('#clock')")
+            choose(desk, "Month", "2")
+            choose(desk, "Year", "2028")
+            assert desk.js("document.querySelectorAll('.days button').length") == 29             # a leap year
+            click(desk, "[...document.querySelectorAll('.days button')].find(b => b.textContent === '29')")
+            choose(desk, "Time", "07:45:00")
+            click(desk, button("Date and Time", answer))
+            assert titles(desk) == ["About Me"]
+            if answer == "Cancel":
+                assert desk.js(CLOCK)[1] == before[1] and desk.js("localStorage.length") == 0
+        expected = shows(desk, "'2028-02-29T07:45:00+01:00'", "Europe/Berlin")
+        assert desk.js(CLOCK) == expected
+        desk.open("about:blank")
+        desk.open(site.replace("forecast.html", "desktop.html"))
+        desk.until("document.querySelector('#clock span').textContent")
+        assert desk.js(CLOCK)[1] == expected[1]              # and it is kept
+    finally:
+        desk.ask("Emulation.setTimezoneOverride", timezoneId="")
+
+
+def test_the_time_zone_is_chosen_or_found_by_address(desk):
+    here = desk.js("Intl.DateTimeFormat().resolvedOptions().timeZone")
+    desk.js("""window.asked = []; window.answer = {timezone: 'Asia/Ulaanbaatar', city: 'Ulaanbaatar'};
+        window.fetch = async url => {
+            asked.push(url);
+            if (!answer) throw new TypeError('offline');
+            return {ok: true, json: async () => answer};
+        }; 1""")
+    click(desk, "document.querySelector('#clock')")
+    choose(desk, "Time zone", "Asia/Tokyo")
+    click(desk, button("Date and Time", "Apply"))
+    assert desk.js(CLOCK) == shows(desk, "Date.now()", "Asia/Tokyo")
+    assert desk.js("asked") == []                            # nobody is told the address before the box is ticked
+    box, note = "document.querySelector('.clock [type=checkbox]')", "document.querySelector('.clock .note').textContent"
+    click(desk, box)
+    desk.until(f"{note}.startsWith('Found Ulaanbaatar')")
+    assert desk.js(f"[asked.length, {ZONE}.disabled]") == [1, True]
+    click(desk, button("Date and Time", "Apply"))
+    assert desk.js(CLOCK) == shows(desk, "Date.now()", "Asia/Ulaanbaatar")
+    click(desk, box)                                         # off again: the zone can be chosen
+    choose(desk, "Time zone", "Asia/Tokyo")
+    click(desk, button("Date and Time", "Apply"))
+    assert desk.js(CLOCK) == shows(desk, "Date.now()", "Asia/Tokyo")
+    desk.js("answer = null")
+    click(desk, box)
+    desk.until(f"{note}.startsWith('The address could not')")
+    assert desk.js(f"[{box}.checked, {ZONE}.value]") == [False, here]
+
+
+def test_my_details_fill_the_placeholders(desk, site):  # noqa: F811
+    menu(desk, "Impressum")
+    page = win("Impressum.txt - Notepad")
+    click(desk, f"[...{page}.querySelectorAll('.blank')].find(b => b.textContent === '[Street and house number]')")
+                                        # a placeholder leads to its field
+    at = "[document.querySelector('.win.active h2').textContent, document.activeElement.name]"
+    assert desk.js(at) == ["My details", "street"]
+    mine = {"name": "Test Person", "street": "Example Street 1", "project": "I built <b>it</b>.", "languages": "Mongolian"}
+    desk.js(f"""for (const [name, value] of Object.entries({json.dumps(mine)}))
+        document.querySelector(`.details [name=${{name}}]`).value = value""")
+    click(desk, button("My details", "Save"))
+    desk.until("document.querySelector('.details .note').textContent.startsWith('Saved, and the CV is printed.')", 30)
+    assert json.loads(details.FILE.read_text()) == mine
+    assert details.CV.read_bytes().startswith(b"%PDF")
+    assert "Example Street 1" in desk.js(f"{page}.textContent")          # at once, in the open window
+    desk.open("about:blank")
+    desk.open(site.replace("forecast.html", "desktop.html"))
+    desk.until("document.querySelector('#clock span').textContent")
+    click(desk, icon(FX), 2)
+    assert "I built <b>it</b>." in desk.js(f"{win(FX)}.textContent")                         # as text, not as HTML
+    reply = desk.js("""fetch('api/details', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name: 'x'.repeat(3001)})}).then(async r => [r.status, (await r.json()).error])""")
+    assert reply[0] == 400 and "3000 letters" in reply[1]
+    assert json.loads(details.FILE.read_text())["name"] == "Test Person"
+    assert [e for e in desk.errors() if "400" not in e] == []
+
+
+FASTER = """if (location.pathname.endsWith('desktop.html')) {
+    const real = setTimeout; window.setTimeout = (act, ms, ...more) => real(act, ms >= 15000 ? ms / 50 : ms, ...more); }"""
+
+
+def test_the_ger_is_built_once_and_then_the_day_goes_round(browser, site):  # noqa: F811
+    script = browser.ask("Page.addScriptToEvaluateOnNewDocument", source=FASTER)["identifier"]
+    try:
+        arrive(browser, site, calm=False)
+        browser.js("""window.seen = [document.querySelector('.act.on').className];
+            window.now = () => document.querySelector('.act.on')?.className;
+            new MutationObserver(() => now() && now() !== seen.at(-1) && seen.push(now()))
+                .observe(document.querySelector('.day'), {subtree: true, attributeFilter: ['class']})""")
+        browser.until("seen.length > 8")
+        order = [name.split()[1] for name in browser.js("seen")][:9]
+        assert order == ["build", "wash", "go", "back", "play", "wash", "go", "back", "play"]
+        browser.js("import('./desktop/settings.js').then(m => { m.settings.dark = true; })")
+        assert browser.js("document.querySelectorAll('.act.on').length") == 0                   # at night everybody sleeps
+        browser.js("import('./desktop/settings.js').then(m => { m.settings.dark = false; })")
+        assert browser.js("now()") == "act wash on"
+        assert browser.js("[...document.querySelectorAll('#scene img')].every(i => i.complete && i.naturalWidth > 0)")
+        assert browser.errors() == []
+    finally:
+        browser.ask("Page.removeScriptToEvaluateOnNewDocument", identifier=script)
 
 
 def test_the_cv_downloads(desk, tmp_path):
@@ -367,20 +500,10 @@ def test_a_server_that_stops_later_is_noticed(desk):
     assert [e for e in desk.errors() if "ERR_INTERNET_DISCONNECTED" not in e] == []
 
 
-def play(page, right):
-    """One cake: the order as it stands on the ticket, or with another topping."""
-    page.until("!document.querySelector('.part[aria-pressed=true]') && document.querySelector('.curtain').hidden")
-    page.js(f"""[...document.querySelectorAll('.ticket li')].forEach((li, i) => {{
-        const row = [...document.querySelectorAll('.choices')[i].querySelectorAll('button')];
-        const wanted = row.find(b => b.textContent === li.textContent);
-        ({json.dumps(right)} || i < 4 ? wanted : row.find(b => b !== wanted)).click();
-    }}); document.querySelector('.send').click()""")
-
-
 def test_sound_is_off_until_it_is_asked_for(desk):
     desk.js("""window.made = 0;
         { const Real = AudioContext; window.AudioContext = class extends Real { constructor() { super(); made++; } } }""")
-    click(desk, icon("Contact"), 2)
+    click(desk, icon("Recycle Bin"), 2)
     menu(desk, "Settings")
     assert desk.js("made") == 0
     click(desk, "[...document.querySelectorAll('.choice')].find(c => c.textContent === 'On')")
@@ -390,8 +513,8 @@ def test_sound_is_off_until_it_is_asked_for(desk):
 def test_every_sound_is_heard_and_none_is_too_loud(desk):
     calls = [call for file in (ROOT / "desktop").glob("*.js") for call in re.findall(r"\bplay\(([^)]*)\)", file.read_text())]
     sounds = sorted({name for call in calls for name in re.findall(r"'(\w+)'", call)})
-    assert len(sounds) == 10
-    click(desk, icon("Contact"))                            # a page is silent until it is touched
+    assert len(sounds) == 11
+    click(desk, icon("Recycle Bin"))                            # a page is silent until it is touched
     for name in sounds:
         loudest = desk.js(f"""(async () => {{
             let room;
@@ -405,25 +528,52 @@ def test_every_sound_is_heard_and_none_is_too_loud(desk):
         assert .03 < loudest < .9, name
 
 
+PRESS = "[...document.querySelectorAll('.part')].find(b => b.textContent === {}).click()"
+
+
+def serve(page, wrong=False):
+    """One order as grandma says it, or with another pattern on the last piece."""
+    page.until("document.querySelector('.stage').dataset.mood === 'calm' && document.querySelector('.curtain').hidden")
+    pieces = page.js("""[...document.querySelectorAll('.wanted li')].map(li =>
+        [...li.querySelectorAll('span')].map(s => s.textContent))""")
+    if wrong:
+        pieces[-1][2] = "Whirl" if pieces[-1][2] != "Whirl" else "Sprig"
+    for piece in pieces:
+        for part in piece:
+            page.js(PRESS.format(json.dumps(part)))
+    page.js("document.querySelector('.panel .send').click()")
+    page.until("document.querySelector('.stage').dataset.mood !== 'calm'")
+    return page.js("document.querySelector('.stage').dataset.mood")
+
+
 def test_the_game_from_start_to_win_and_lose(desk):
-    assert "Layer Shift" not in names(desk, "#icons .item")
+    assert GAME not in names(desk, "#icons .item")
     click(desk, "document.querySelector('#start-button')")
-    for name in ("All Programs", "Games", "Layer Shift"):    # the way a mouse goes: over an entry, then a click
-        entry = f"[...document.querySelectorAll('#start .entry')].find(b => b.textContent === '{name}')"
+    for name in ("All Programs", "Games", GAME):             # the way a mouse goes: over an entry, then a click
+        entry = f"[...document.querySelectorAll('#start .entry')].find(b => b.textContent === {json.dumps(name)})"
         mouse(desk, "Moved", *middle(desk, entry))
         time.sleep(.4)
         click(desk, entry)
+    desk.js("""{ const wait = setTimeout, frame = requestAnimationFrame;
+        window.setTimeout = (act, ms, ...more) => wait(act, ms / 10, ...more);
+        window.requestAnimationFrame = act => frame(ms => act(ms * 20)); }""")
     poster = "document.querySelector('.curtain:not([hidden]) .poster')"
     desk.js(f"{poster}.querySelector('button').click()")
-    for _ in range(15):
-        play(desk, True)
-    desk.until(f"{poster}?.textContent.includes('Shift done')", 10)
-    assert desk.js("+document.querySelector('.board b').textContent") > 1500
+    goat = "document.querySelector('.goat').style.transform"
+    click(desk, f"{win(GAME)}.querySelector('.min')")
+    time.sleep(.1)
+    stopped = desk.js(goat)
+    time.sleep(.2)
+    assert desk.js(goat) == stopped                          # she waits while the window is away
+    click(desk, task(GAME))
+    assert [serve(desk) for _ in range(12)] == ["happy"] * 12
+    desk.until(f"{poster}?.textContent.includes('Everybody is full')", 10)
+    assert desk.js("+document.querySelectorAll('.board b')[1].textContent") > 2300
     desk.js(f"{poster}.querySelector('button').click()")
-    assert desk.js("document.querySelector('.board b').textContent") == "0"
-    for _ in range(3):
-        play(desk, False)
-    desk.until(f"{poster}?.textContent.includes('You are fired')", 10)
+    assert desk.js("document.querySelectorAll('.board b')[1].textContent") == "0"
+    desk.until("document.querySelector('.stage').dataset.mood === 'sad'", 30)      # nothing made in time is a mistake too
+    assert [serve(desk, wrong=True) for _ in range(2)] == ["sad"] * 2
+    desk.until(f"{poster}?.textContent.includes('The goat needs a rest')", 10)
 
 
 def test_on_a_phone(phone):
@@ -433,12 +583,12 @@ def test_on_a_phone(phone):
     assert phone.js("document.querySelector('.about img').getBoundingClientRect().right <= "
                     "document.querySelector('.about p').getBoundingClientRect().left")
     assert names(phone, "#icons .item") == DESKTOP
-    tap(phone, icon("Contact"))
-    phone.until(win("Contact"))
-    assert box(phone, "Contact") == [4, 4, 382, 792]
+    tap(phone, icon("Recycle Bin"))
+    phone.until(win("Recycle Bin"))
+    assert box(phone, "Recycle Bin") == [4, 4, 382, 792]
     assert phone.js(RECT.format("document.querySelector('#taskbar')")) == [0, 800, 390, 44]
     assert phone.js("document.documentElement.scrollWidth") == 390
-    phone.js(f"{win('Contact')}.querySelector('.close').click()")
+    phone.js(f"{win('Recycle Bin')}.querySelector('.close').click()")
     small = """[...document.querySelectorAll('button, input, .foot a')].filter(e => e.checkVisibility() &&
         e.getBoundingClientRect().height < 36).map(e => e.textContent || e.name)"""
     wide = "[...document.querySelectorAll('.body, .read, .files')].filter(e => e.scrollWidth > e.clientWidth + 1).length"

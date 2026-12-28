@@ -27,6 +27,7 @@ import pandas as pd
 from fast_kronos import load_kronos, predict_paths
 from terminal.api import Api
 from terminal.data import future_times
+from tools import details
 
 ROOT = Path(__file__).resolve().parent
 MODEL_ID = os.environ.get("FX_MODEL", "NeoQuasar/Kronos-base")
@@ -157,6 +158,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path, _, query = self.path.partition("?")
+        if path == "/desktop/details.json":
+            return self.reply(200, details.read())
         if not path.startswith("/api/"):
             return super().do_GET()
         self.answer(lambda: api.handle("GET", path, dict(parse_qsl(query))))
@@ -169,6 +172,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(415, {"error": "Requests must be JSON."})
         if path == "/api/forecast":
             return self.answer(lambda: (200, forecast(self.body())))
+        if path == "/api/details":
+            return self.answer(lambda: details.save(self.body()))
         self.answer(lambda: api.handle("POST", path, self.body()))
 
 

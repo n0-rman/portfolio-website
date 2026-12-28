@@ -1,7 +1,10 @@
 /* The shell: icons, start menu, taskbar and tray. */
 import {icon} from './art.js';
 import {APPS, DESKTOP, launch, program} from './apps.js';
+import {tray} from './clock.js';
+import {mine} from './details.js';
 import {phone, play, taps} from './settings.js';
+import './scene.js';
 import {make, openWindow, unfocus} from './windows.js';
 
 const $ = s => document.querySelector(s);
@@ -33,7 +36,7 @@ function buildStart() {
   const programs = flyout('All Programs', 'folder', [flyout('Games', 'games', [entry('game')])]);
   start.replaceChildren(
     make('header', {}, Object.assign(new Image(40, 48), {src: 'me.webp', alt: ''}), make('b', {textContent: 'Altanbagana'})),
-    make('ul', {}, ...lines([...['settings', 'impressum', 'privacy'].map(entry), programs])),
+    make('ul', {}, ...lines([...['settings', 'impressum', 'privacy', ...mine ? ['details'] : []].map(entry), programs])),
     make('p', {textContent: '\u00a9 2026 Altanbagana. All rights reserved.'}));
 }
 function openStart() { buildStart(); start.hidden = false; startButton.ariaExpanded = 'true'; }
@@ -45,17 +48,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !start.hidden) { cl
 start.addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('#start, #start-button')) closeStart(); });
 
 /* ---------- tray ---------- */
-const [hours, date] = $('#clock').children;
-function tick() {
-  const now = new Date(), time = now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
-  if (hours.textContent === time) return;
-  hours.textContent = time;
-  date.textContent = now.toLocaleDateString();
-  $('#clock').dateTime = now.toISOString();
-  $('#clock').title = now.toLocaleDateString([], {dateStyle: 'full'});
-}
-tick();
-setInterval(tick, 1000);
+tray($('#clock'));
+$('#clock').onclick = () => launch('clock');
 
 /* one hint for the mouse; a finger needs none */
 if (!taps.matches && !phone.matches) setTimeout(() => {
@@ -66,6 +60,9 @@ if (!taps.matches && !phone.matches) setTimeout(() => {
   addEventListener('pointerdown', () => tip.remove(), {capture: true, once: true});
   setTimeout(() => tip.remove(), 9000);
 }, 1500);
+
+/* a [placeholder] was pressed: to its field */
+document.addEventListener('fill-in', e => launch('details').field(e.detail));
 
 /* ---------- as the desk was left ---------- */
 openWindow({id: 'about', ...APPS.about});

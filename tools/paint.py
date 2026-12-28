@@ -104,13 +104,12 @@ def picture(width, height, body):
         <feComposite in="SourceAlpha" in2="noise" operator="arithmetic" k2="2.6" k3="2.2" k4="-2.05" result="dots"/>
         <feComponentTransfer in="SourceGraphic" result="solid"><feFuncA type="linear" slope="60"/></feComponentTransfer>
         <feComposite in="solid" in2="dots" operator="in"/></filter>
-      <filter id="hand" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <filter id="hand" filterUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}" color-interpolation-filters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="2" seed="3" result="slow"/>
         <feDisplacementMap in="SourceGraphic" in2="slow" scale="10" xChannelSelector="R" yChannelSelector="G" result="moved"/>
         <feTurbulence type="fractalNoise" baseFrequency=".28" numOctaves="2" seed="5" result="quick"/>
         <feDisplacementMap in="moved" in2="quick" scale="2.6" xChannelSelector="G" yChannelSelector="R"/></filter>
       {"".join(defs)}</defs><g{'' if 'id="plain"' in body else ' filter="url(#hand)"'}>{body}</g></svg>"""
-    defs.clear()
     return page
 
 
@@ -285,18 +284,32 @@ def ribbon(points, wide, fill, line, shade):
 
 
 def ovoo():
-    """The cairn on the pass: everybody who goes by adds a stone and ties a blue scarf."""
+    """The cairn on the pass: everybody who goes by adds a stone and ties a blue scarf (see khadag)."""
     r, out = random.Random(3), []
     for x, y in ((-34, -262), (-13, -292), (12, -300), (36, -270)):
         out.append(ink(curve([(x * .2, -120), (x * .6, -200), (x, y)]), BROWN, 6) + ink(curve([(x * .85, y + 40), (x * 1.25, y + 18)]), BROWN, 4))
     for i in range(8):
         y = -128 - i * 19
         out.append(f'<path d="M-20 {y}L20 {y - 5}" stroke="{[SKY, OCHRE, CREAM, FLAME][i % 4]}" stroke-width="7" stroke-linecap="round"/>')
-    for points, colour in [
-        ([(12, -282), (60, -300), (108, -276), (156, -292), (206, -262), (246, -270)], SKY), ([(-12, -270), (34, -258), (80, -238), (122, -248), (168, -214)], "#5fa8cf"),
-        ([(34, -250), (76, -222), (112, -214), (150, -184), (190, -186)], SKY), ([(-30, -240), (6, -214), (36, -190), (74, -176), (96, -146)], CREAM)]:
-        out.append(ribbon(points, 24, colour, "#174a70" if colour != CREAM else SLATE, "#174a70" if colour != CREAM else TEAL))
-    stones = ["#c9c4b2", "#a7aca6", "#d8c9a4", "#8f9a9a", "#bda98a"]
+    return "".join(out) + cairn(r)
+
+
+SCARVES = [([(12, -282), (60, -300), (108, -276), (156, -292), (206, -262), (246, -270)], SKY), ([(-12, -270), (34, -258), (80, -238), (122, -248), (168, -214)], "#5fa8cf"),
+           ([(34, -250), (76, -222), (112, -214), (150, -184), (190, -186)], SKY), ([(-30, -240), (6, -214), (36, -190), (74, -176), (96, -146)], CREAM)]
+
+
+def khadag(t):
+    """The scarves on the ovoo at the time t of a wave, 0 to 1."""
+    out = []
+    for n, (points, colour) in enumerate(SCARVES):
+        dark = SLATE if colour == CREAM else "#174a70"
+        waving = [(x, y + 5.5 * i * math.sin(math.tau * (t - i * .22 + n * .3))) for i, (x, y) in enumerate(points)]
+        out.append(ribbon(waving, 24, colour, dark, TEAL if colour == CREAM else dark))
+    return "".join(out)
+
+
+def cairn(r):
+    out, stones = [], ["#c9c4b2", "#a7aca6", "#d8c9a4", "#8f9a9a", "#bda98a"]
     for row in range(7):
         many, y = 9 - row, -row * 21
         for i in range(many):
@@ -455,17 +468,13 @@ def land():
     out.append(inside(d, *(ink(curve([(x, y + k * 34 + (y - 474) * k * .1) for x, y in near[:7]]), PINE, 2.4, f'opacity="{.5 - k * .06}"') for k in range(1, 7))))
     d2points = [(2440, 500), (2240, 470), (2020, 486), (1800, 540), (1610, 612), (1480, 690), (1430, 760), (1420, 830)]
     d = curve(d2points) + "L2440 830Z"
-    out.append(shape(d, "#a39a48", PINE, fade(PINE, 1900, 880, 1960, 520, .9), fade("#e2bd62", 1980, 470, 1960, 600, .85), wide=4.6))
+    out.append(shape(d, "#a39a48", PINE, fade(PINE, 1900, 960, 1960, 560, .75), fade("#e2bd62", 1980, 470, 1960, 600, .85), wide=4.6))
     out.append(inside(d, *(ink(curve([(x, y + k * 36 + (y - 470) * k * .08) for x, y in d2points]), PINE, 2.4, f'opacity="{.5 - k * .06}"') for k in range(1, 7))))
-    out.append(put(640, 548, ovoo(), .78))
-    for i, (x, y, size) in enumerate(((760, 610, 34), (1480, 730, 30), (2130, 560, 30), (2260, 590, 38), (300, 560, 30), (120, 580, 36))):
+    out.append(put(520, 540, ovoo(), .78))
+    for i, (x, y, size) in enumerate(((700, 590, 32), (1470, 742, 26), (1392, 806, 40), (2230, 560, 30), (2330, 600, 38), (300, 560, 30), (120, 580, 36), (820, 650, 26))):
         out.append(tuft(x, y, size, i))
-    # lilies in front
-    out += [stem([(470, 830), (478, 700), (440, 590), (452, 520), (500, 500)]), stem([(560, 830), (556, 740), (590, 660), (640, 634)], 8), stem([(400, 830), (396, 740), (366, 664), (342, 650)], 8),
-            leaf(476, 760, 170, -36), leaf(474, 700, 160, -150, fill=OLIVE), leaf(462, 640, 120, -28, fill=OLIVE), leaf(556, 780, 150, -20), leaf(396, 780, 150, -160), leaf(380, 700, 90, -60, fill=OLIVE), leaf(478, 800, 190, -100, .16),
-            put(506, 540, lily(-6), 1.12), put(654, 668, lily(-12), .92), put(334, 686, bud(24), 1.05)]
-    out += [feather_grass(x, 830, h, lean, i) for i, (x, h, lean) in enumerate(((2130, 230, 90), (2210, 290, 120), (1392, 130, 60), (80, 260, 100), (10, 200, 80)))]
-    out += [tuft(2080, 830, 90, 21), tuft(2290, 830, 110, 22), tuft(60, 830, 100, 23), tuft(1360, 826, 60, 24)]
+    out += [feather_grass(x, 830, h, lean, i) for i, (x, h, lean) in enumerate(((2250, 200, 90), (2330, 260, 120), (80, 260, 100), (10, 200, 80)))]
+    out += [tuft(2210, 830, 90, 21), tuft(2360, 830, 110, 22), tuft(60, 830, 100, 23)]
     return W, H, "".join(out)
 
 
@@ -489,33 +498,66 @@ def land_tall():
                             ([(800, 600), (700, 596), (580, 632), (480, 700), (440, 790), (432, 900), (446, 1040)], "#a39a48", "#e2bd62")):
         edge = top[0][0]
         d = curve(top) + f"L{edge} 1040Z"
-        out.append(shape(d, fill, PINE, fade(PINE, edge, 1040, edge, 600, .9), fade(glow, edge, 550, edge, 700, .8), wide=4.6))
+        out.append(shape(d, fill, PINE, fade(PINE, edge, 1160, edge, 640, .8), fade(glow, edge, 550, edge, 700, .8), wide=4.6))
         out.append(inside(d, *(ink(curve([(x, y + k * 36) for x, y in top[:-1]]), PINE, 2.4, f'opacity="{.5 - k * .06}"') for k in range(1, 7))))
-    out += [put(145, 636, ovoo(), .52), tuft(190, 700, 30, 1), tuft(690, 640, 32, 4), tuft(560, 790, 34, 5),
-            stem([(150, 1040), (156, 940), (120, 850), (150, 800)]), stem([(70, 1040), (66, 980), (30, 930)], 8), leaf(156, 980, 150, -36), leaf(152, 930, 130, -150, fill=OLIVE), leaf(70, 1020, 140, -30, fill=OLIVE),
-            put(156, 836, lily(-6), .98), feather_grass(560, 1040, 230, 70, 2), tuft(640, 1040, 90, 21), tuft(360, 1040, 60, 24)]
+    out += [put(150, 636, ovoo(), .52), tuft(190, 700, 30, 1), tuft(690, 640, 32, 4),
+            tuft(640, 1040, 90, 21), tuft(360, 1040, 60, 24)]
     return 760, 1000, "".join(out)
 
 
-def camels(asleep=False):
-    """On the sheet of the land, so that they need no placing: awake by day, asleep by night."""
-    return W, H, put(1928, 548, camel(OCHRE, FLAME, saddle=False, asleep=asleep), .46) + put(1592 if asleep else 1520, 722 if asleep else 716, camel(asleep=asleep))
+def lilies(n):
+    """Saraana, the red lilies in front: three plants, so that the wind can bend each on its own."""
+    return (
+        stem([(200, 420), (208, 290), (170, 180), (182, 110), (230, 90)]) + leaf(206, 350, 170, -36) + leaf(204, 290, 160, -150, fill=OLIVE) + leaf(192, 230, 120, -28, fill=OLIVE)
+        + leaf(208, 390, 190, -100, .16) + put(236, 130, lily(-6), 1.12),
+        stem([(140, 420), (136, 330), (170, 250), (220, 224)], 8) + leaf(136, 370, 150, -20) + leaf(138, 400, 120, -165, fill=OLIVE) + put(234, 258, lily(-12), .92),
+        stem([(180, 420), (176, 330), (146, 254), (122, 240)], 8) + leaf(176, 370, 140, -160) + leaf(160, 290, 90, -60, fill=OLIVE) + put(114, 276, bud(24), 1.05),
+    )[n]
 
 
-def camel_tall(asleep=False):
-    return 760, 1000, put(490, 800, camel(asleep=True), .58) if asleep else put(388, 728, camel(), .74)
-
-
-def cranes():
-    """Demoiselle cranes on their way south."""
+def cranes(t):
+    """Demoiselle cranes on their way south, at the time t of a wing beat."""
     out = []
-    for x, y, size in ((60, 120, 1.0), (170, 66, .84), (268, 112, .74), (330, 40, .62)):
+    for n, (x, y, size) in enumerate(((60, 120, 1.0), (170, 66, .84), (268, 112, .74), (330, 40, .62))):
+        beat = math.cos(math.tau * (t + n * .23))
+        up, rise = .3 + .7 * beat, 5 * beat
         body = parts([(-52, 6), (-30, 0), (-6, -4), (14, 2), (34, 12), (54, 8)], [(54, 8), (34, 18), (10, 16), (-8, 6), (-30, 5), (-52, 6)])
-        wing = parts([(-4, 0), (4, -34), (30, -56), (62, -62)], [(62, -62), (48, -48), (56, -44), (40, -34), (46, -28), (30, -18), (22, 6)])
-        far = parts([(-2, 0), (-14, -28), (-10, -56), (4, -72)], [(4, -72), (8, -50), (14, -26), (14, 4)])
-        out.append(put(x, y, shape(far, "#8fa4a4", PINE, wide=3) + shape(body, "#dfe3d8", PINE, fade(SLATE, 54, 10, 0, 0, .9), wide=3) + shape(wing, "#f6efdc", PINE, fade(SLATE, 62, -56, 10, -10, .95), wide=3)
-                       + ink("M54 12L84 20M52 14L80 25", PINE, 2.4) + ink("M-52 6L-66 9", RUST, 3), size))
-    return 420, 170, "".join(out)
+        wing = parts([(-4, 0), (4, -34 * up), (30, -56 * up), (62, -62 * up)], [(62, -62 * up), (48, -48 * up), (56, -44 * up), (40, -34 * up), (46, -28 * up), (30, -18 * up), (22, 6)])
+        far = parts([(-2, 0), (-14, -28 * up), (-10, -56 * up), (4, -72 * up)], [(4, -72 * up), (8, -50 * up), (14, -26 * up), (14, 4)])
+        out.append(put(x, y + rise, shape(far, "#8fa4a4", PINE, wide=3) + shape(body, "#dfe3d8", PINE, fade(SLATE, 54, 10, 0, 0, .9), wide=3)
+                       + shape(wing, "#f6efdc", PINE, fade(SLATE, 62, -56 * up, 10, -10 * up, .95), wide=3) + ink("M54 12L84 20M52 14L80 25", PINE, 2.4) + ink("M-52 6L-66 9", RUST, 3), size))
+    return "".join(out)
+
+
+PASTEL = ("#f3b3c3", "#c8b4e6", "#b2dfc6", "#fbe0a0", "#a9d8f0", "#f7c9a8")
+
+
+def wind(seed):
+    """Streaks of wind: long strokes that thicken and thin, some rolled up at the end like the clouds."""
+    r, out = random.Random(seed), []
+    for n in range(5):
+        y, x, long, wave = 40 + n * 30 + r.uniform(-8, 8), r.uniform(20, 170), r.uniform(420, 640), r.uniform(10, 20)
+        middle = [(x + long * i / 7, y + wave * math.sin(i * .95 + seed + n)) for i in range(8)]
+        if n % 2:
+            ex, ey = middle[-1]
+            size = r.uniform(16, 24)
+            middle += [(px + ex - 4, py + ey - size) for px, py in spiral(0, 0, size, 1.1, math.pi / 2, -1)][1:]
+        up, low, last = [], [], len(middle) - 1
+        for i, (px, py) in enumerate(middle):
+            (ax, ay), (bx, by) = middle[max(0, i - 1)], middle[min(last, i + 1)]
+            size, half = math.hypot(bx - ax, by - ay) or 1, r.uniform(9, 12) / 2 * math.sin(math.pi * (i + .3) / (last + .6)) ** .6
+            up.append((px - (by - ay) / size * half, py + (bx - ax) / size * half))
+            low.append((px + (by - ay) / size * half, py - (bx - ax) / size * half))
+        d = curve(up) + curve(low[::-1], start="L") + "Z"
+        colour = PASTEL[(seed + n) % len(PASTEL)]
+        out.append(f'<path d="{d}" fill="{colour}" opacity=".9"/>' + grain(d, fade("#fffaf0", x, y, x + long, y, .9)))
+    return "".join(out)
+
+
+def snore():
+    """One z."""
+    d = "M8 9L30 7L10 34L33 32"
+    return ink(d, "#22356e", 11) + ink(d, CREAM, 6)
 
 
 def spray():
@@ -525,34 +567,45 @@ def spray():
     return side, side, f'<g id="plain">{dots}</g>'
 
 
+beats = lambda draw, many: [draw(i / many) for i in range(many)]
 LAYERS = {
     "sun": sun, "moon": moon, "stars": stars, "spray": spray,
     "cloud-1": lambda: cloud(620, (2, 5), 1, -.1), "cloud-2": lambda: cloud(440, (1, 3), 2, .12), "cloud-3": lambda: cloud(560, (2, 4), 9, .1),
-    "cranes": cranes, "camels": camels, "camels-asleep": lambda: camels(True), "land": land,
-    "camels-tall": camel_tall, "camels-asleep-tall": lambda: camel_tall(True), "land-tall": land_tall,
+    "cranes": lambda: (420, 190, beats(cranes, 8)), "land": land, "land-tall": land_tall,
+    "wind-1": lambda: (900, 200, wind(1)), "wind-2": lambda: (900, 200, wind(2)), "wind-3": lambda: (900, 200, wind(6)), "z": lambda: (42, 42, snore()),
+    "khadag": lambda: (350, 230, [put(66, 336, khadag(t / 8)) for t in range(8)]),
+    "lily-1": lambda: (420, 400, lilies(0)), "lily-2": lambda: (420, 400, lilies(1)), "lily-3": lambda: (420, 400, lilies(2)),
+    "camel": lambda: (440, 350, put(12, 342, camel())), "camel-asleep": lambda: (560, 240, put(86, 230, camel(asleep=True))),
+    "camel-2": lambda: (440, 350, put(12, 342, camel(OCHRE, FLAME, saddle=False))), "camel-2-asleep": lambda: (560, 240, put(86, 230, camel(OCHRE, FLAME, saddle=False, asleep=True))),
 }
 
 
-def main(names):
+def paint(layers, names, sharp=None):
+    """Every layer is (width, height, picture), or a list of pictures: the frames of a movement, which are set side by side. Each frame
+    is drawn on a sheet of its own, so that the trembling of the lines is the same in all of them."""
     chrome = Chrome()
     try:
         chrome.ask("Emulation.setDefaultBackgroundColorOverride", color={"r": 0, "g": 0, "b": 0, "a": 0})
-        for name in names or LAYERS:
-            width, height, body = LAYERS[name]()
-            chrome.ask("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=2 if width < 1000 else 1.6, mobile=False)
-            chrome.js(f"document.documentElement.innerHTML = '<body style=\"margin:0\"></body>'; document.body.innerHTML = {picture(width, height, body)!r}; 1")
-            shot = chrome.ask("Page.captureScreenshot", format="png")["data"]
+        for name in names or layers:
+            width, height, body = layers[name]()
+            frames, scale = body if isinstance(body, list) else [body], sharp or (1.6 if width > 1000 else 2)
+            chrome.ask("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=scale, mobile=False)
+            sheets = []
+            for frame in frames:
+                chrome.js(f"document.documentElement.innerHTML = '<body style=\"margin:0\"></body>'; document.body.innerHTML = {picture(width, height, frame)!r}; 1")
+                sheets.append(Image.open(BytesIO(b64decode(chrome.ask("Page.captureScreenshot", format="png")["data"]))).convert("RGBA"))
+            defs.clear()
+            image = Image.new("RGBA", (sheets[0].width * len(sheets), sheets[0].height))
+            for i, sheet in enumerate(sheets):
+                image.paste(sheet, (i * sheet.width, 0))
             target = ROOT / "desktop" / "art" / f"{name}.webp"
-            target.parent.mkdir(exist_ok=True)
-            image = Image.open(BytesIO(b64decode(shot)))
             image.save(target, quality=70, method=6)
-            print(f"{target.relative_to(ROOT)}  {target.stat().st_size // 1024} KB")
+            print(f"{target.relative_to(ROOT)}  {image.size}  {target.stat().st_size // 1024} KB")
             if name == "land":                              # the two little monitors in Settings
-                image.alpha_composite(Image.open(target.with_name("camels.webp")))
                 image.resize((480, 160), Image.LANCZOS).save(target.with_name("land-small.webp"), quality=80, method=6)
     finally:
         chrome.close()
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    paint(LAYERS, sys.argv[1:])

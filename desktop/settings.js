@@ -1,7 +1,7 @@
 /* What Settings can change. Kept in this browser, so a reload finds it again. */
 
-const kept = key => { try { return localStorage.getItem(key); } catch { return null; } };
-const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage is switched off */ } };
+export const kept = key => { try { return localStorage.getItem(key); } catch { return null; } };
+export const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage is switched off */ } };
 
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 export const phone = matchMedia('(max-width: 767px)');
@@ -10,66 +10,76 @@ export const taps = matchMedia('(pointer: coarse)');
 
 export const settings = {
   get dark() { return document.documentElement.dataset.theme === 'dark'; },
-  set dark(on) { keep('xp_theme', document.documentElement.dataset.theme = on ? 'dark' : 'light'); },
+  set dark(on) { keep('xp_theme', document.documentElement.dataset.theme = on ? 'dark' : 'light'); document.dispatchEvent(new Event('theme')); },
   sound: kept('xp_sound') === 'on',
   setSound(on) { this.sound = on; keep('xp_sound', on ? 'on' : 'off'); },
 };
 
-/* Sounds are made on the spot, with what the system sounds of 2001 were made of: a struck bell, a piano, a soft pad, a rush of
-   air and a room around them. The notes are our own, from the five of Mongolian song (D E F# A B); none is taken from Windows.
-   [instrument, note in Hz (for a rush: from, to), start, length, loudness] */
-const D3 = 146.8, A3 = 220, B3 = 246.9, D4 = 293.7, E4 = 329.6, FS4 = 370, A4 = 440, D5 = 587.3, FS5 = 740, A5 = 880, B5 = 987.8, D6 = 1174.7;
+/* Sounds are made on the spot, in the manner of the system sounds of 2009: soft glass that swells instead of being struck, two or
+   three notes close together, wide in the room and gone after half a second. The notes are our own, from the five of Mongolian
+   song (D E F# A B); none is taken from Windows. [instrument, note in Hz (for a rush: from, to), start, length, loudness] */
+const D3 = 146.8, A3 = 220, B3 = 246.9, D4 = 293.7, E4 = 329.6, FS4 = 370, A4 = 440, D5 = 587.3, E5 = 659.3, FS5 = 740, A5 = 880, B5 = 987.8, D6 = 1174.7;
 const SOUNDS = {
-  welcome: [['pad', D3, 0, 3.2, .1], ['pad', A3, .1, 3, .08], ['pad', FS4, .3, 2.8, .05], ['bell', A4, .1, 1.6, .14], ['bell', D5, .34, 1.6, .15], ['bell', B5, .62, 1.6, .13], ['bell', A5, .98, 1.6, .12], ['bell', FS5, 1.34, 2.4, .15], ['piano', D4, 1.34, 2.4, .13]],
-  open: [['rush', [500, 1900], 0, .16, .4], ['bell', A5, .08, .5, .08]], close: [['rush', [1700, 450], 0, .16, .4], ['bell', D5, .07, .5, .08]],
-  minimize: [['rush', [2600, 420], 0, .24, .8]], restore: [['rush', [420, 2600], 0, .24, .8]],
-  error: [['piano', D3, 0, 1.3, .2], ['piano', A3, 0, 1.2, .12], ['piano', B3, 0, 1.1, .11], ['piano', E4, .01, 1, .07]],
-  tip: [['bell', B5, 0, .45, .14], ['bell', D6, .09, .7, .13]],
-  good: [['piano', D5, 0, .9, .16], ['piano', FS5, .09, .9, .15], ['bell', A5, .18, 1.2, .14]],
-  bad: [['piano', E4, 0, .8, .2], ['piano', B3, .16, 1.1, .2]],
-  pick: [['rush', [3200, 1800], 0, .035, .3]],
+  welcome: [['pad', D3, 0, 3.4, .09], ['pad', A3, .1, 3.2, .07], ['pad', E4, .4, 2.8, .04], ['glass', A4, .1, 1.49, .13], ['glass', D5, .36, 1.49, .14], ['glass', B5, .66, 1.49, .1], ['glass', A5, 1.02, 1.61, .1], ['glass', FS5, 1.4, 2.3, .13], ['glass', D4, 1.4, 2.3, .12]],
+  open: [['glass', FS5, 0, .85, .09], ['glass', B5, .07, .94, .07]], close: [['glass', B5, 0, .68, .07], ['glass', FS5, .07, .85, .08]],
+  minimize: [['rush', [2400, 500], 0, .3, .5], ['glass', A4, .05, .59, .04]], restore: [['rush', [500, 2400], 0, .3, .5], ['glass', E5, .08, .59, .04]],
+  error: [['wood', D3, 0, .5, .4], ['glass', B3, 0, 1.19, .22], ['glass', FS4, .03, 1.19, .14]],
+  tip: [['glass', D6, 0, .68, .12], ['glass', A5, .09, 1.02, .13]],
+  good: [['glass', D5, 0, 1.02, .15], ['glass', FS5, .08, 1.02, .13], ['glass', B5, .16, 1.36, .13]],
+  bad: [['wood', E4, 0, .4, .2], ['glass', E4, 0, .85, .15], ['wood', B3, .15, .5, .22], ['glass', B3, .15, 1.19, .17]],
+  pick: [['wood', A5, 0, .09, .16], ['rush', [3000, 1600], 0, .03, .25]],
+  goat: [['bleat', 430, 0, .6, .7]],
 };
 let audio, out, hiss;
 function tuneUp() {
   audio = new AudioContext();
-  const long = audio.sampleRate * 1.5, room = audio.createBuffer(2, long, audio.sampleRate), echo = audio.createConvolver(), wet = audio.createGain();
+  const long = audio.sampleRate * .9, room = audio.createBuffer(2, long, audio.sampleRate), echo = audio.createConvolver(), wet = audio.createGain();
   for (const side of [0, 1]) {
     const air = room.getChannelData(side);
-    for (let i = 0; i < long; i++) air[i] = (Math.random() * 2 - 1) * (1 - i / long) ** 4;
+    for (let i = 0; i < long; i++) air[i] = (Math.random() * 2 - 1) * (1 - i / long) ** 3;
   }
   hiss = room;
   echo.buffer = room;
-  wet.gain.value = .35;
+  wet.gain.value = .3;
   out = audio.createGain();
   out.connect(audio.destination);
   out.connect(echo).connect(wet).connect(audio.destination);
 }
-/* One voice that swells for `rise` seconds and has died away after `length`. */
-function voice(source, t, length, loud, rise = .004) {
+/* One voice that swells for `rise` seconds and has died away after `length`; `side` from -1, left, to 1, right. */
+function voice(source, t, length, loud, rise, side = 0) {
   const level = audio.createGain();
   level.gain.setValueAtTime(.0001, t);
   level.gain.exponentialRampToValueAtTime(loud, t + rise);
   level.gain.exponentialRampToValueAtTime(.0001, t + length);
-  source.connect(level).connect(out);
+  source.connect(level).connect(new StereoPannerNode(audio, {pan: side})).connect(out);
 }
-function tone(type, frequency, t, length, loud, rise) {
+function tone(type, frequency, t, length, loud, rise, side) {
   const sound = new OscillatorNode(audio, {type, frequency});
-  voice(sound, t, length, loud, rise);
+  voice(sound, t, length, loud, rise, side);
   sound.start(t);
   sound.stop(t + length);
 }
-const struck = overtones => (note, t, length, loud) => overtones.forEach(([times, part, lasts]) => tone('sine', note * times, t, length * lasts, loud * part));
-/* Overtones as [times the note, loudness, how much of the length it lasts]. */
+/* The same note a little apart in pitch and time at both ears: that is what makes a sound wide. */
+const wide = (type, note, t, length, loud, rise) => [-1, 1].forEach(side => tone(type, note * (1 + side * .0015), t + (side + 1) * .007, length, loud, rise, side * .9));
+function air(source, [from, to], t, length, loud, rise, Q) {
+  const band = new BiquadFilterNode(audio, {type: 'bandpass', Q, frequency: from});
+  band.frequency.setValueAtTime(from, t);
+  band.frequency.exponentialRampToValueAtTime(to, t + length);
+  voice(source.connect(band), t, length, loud, rise);
+  source.start(t);
+  source.stop(t + length);
+}
 const INSTRUMENTS = {
-  bell: struck([[1, 1, 1], [2, .34, .6], [3.01, .2, .4], [5.43, .08, .2]]),
-  piano: struck([[1, 1, 1], [2.002, .5, .7], [3.006, .26, .5], [4.013, .13, .35], [5.02, .07, .25]]),
-  pad(note, t, length, loud) { for (const off of [.997, 1.003]) tone('triangle', note * off, t, length, loud, length * .3); },
-  rush([from, to], t, length, loud) {
-    const wind = new AudioBufferSourceNode(audio, {buffer: hiss}), band = new BiquadFilterNode(audio, {type: 'bandpass', Q: 1.4, frequency: from});
-    band.frequency.setValueAtTime(from, t);
-    band.frequency.exponentialRampToValueAtTime(to, t + length);
-    voice(wind.connect(band), t, length, loud, length * .3);
-    wind.start(t, 0, length);
+  glass(note, t, length, loud) { [[1, 1, 1], [2, .07, .6], [3, .035, .4]].forEach(([times, part, lasts]) => wide('sine', note * times, t, length * lasts, loud * part, .045)); },
+  wood(note, t, length, loud) { tone('sine', note, t, length, loud, .004); tone('sine', note * 3.9, t, length * .25, loud * .15, .003); },
+  pad(note, t, length, loud) { wide('triangle', note, t, length, loud, length * .35); },
+  rush(way, t, length, loud) { air(new AudioBufferSourceNode(audio, {buffer: hiss}), way, t, length, loud, length * .35, 1.2); },
+  bleat(note, t, length, loud) {
+    const throat = new OscillatorNode(audio, {type: 'sawtooth', frequency: note}), shake = new OscillatorNode(audio, {frequency: 13}), depth = new GainNode(audio, {gain: note * .07});
+    shake.connect(depth).connect(throat.frequency);
+    shake.start(t);
+    shake.stop(t + length);
+    air(throat, [900, 1500], t, length, loud, .05, 2);
   },
 };
 

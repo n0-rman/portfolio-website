@@ -20,5 +20,8 @@ me.JPG
 runs/
 cache/
 
+# The owner's address and CV texts, written by the window "My details"
+desktop/details.json
+
 # Never commit keys
 .env*
