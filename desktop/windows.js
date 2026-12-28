@@ -38,14 +38,15 @@ export function openWindow(app) {
   const sizable = !app.dialog && !app.pinned;
   const max = sizable && button('max', 'Maximize', () => win.maximize());
   const close = !app.pinned && button('close', 'Close', () => win.close());
-  const bar = make('header', {className: 'title'}, icon(app.icon, 16), heading, ...[min, max, close].filter(Boolean));
+  const menu = make('button', {className: 'system', ariaLabel: 'Window menu', title: 'Window menu', onclick: () => windowMenu(win, menu)}, icon(app.icon, 16));
+  const bar = make('header', {className: 'title'}, menu, heading, ...[min, max, close].filter(Boolean));
   const body = make('div', {className: 'body'});
   const el = make('section', {className: 'win' + (app.dialog ? ' dialog' : app.pinned ? ' pinned' : ''), tabIndex: -1}, bar, body);
   el.setAttribute('role', app.dialog ? 'alertdialog' : 'dialog');
   el.setAttribute('aria-labelledby', heading.id);
 
   const win = {
-    id: app.id, el, body, minimized: false, onclose: null,
+    id: app.id, el, body, minimized: false, onclose: null, sizable, pinned: app.pinned, dialog: app.dialog,
     focus() {
       if (win.minimized) { win.minimized = false; el.classList.remove('minimized'); zoom(win.task, el); play('restore'); }
       if (!el.classList.contains('active')) el.style.zIndex = ++top;
@@ -65,15 +66,6 @@ export function openWindow(app) {
       const on = el.classList.toggle('maximized');
       max.ariaLabel = max.title = on ? 'Restore' : 'Maximize';
       win.focus();
-    },
-    /* A new size around the same middle, as far as the screen allows; returns the old one. */
-    size(w, h) {
-      const old = [el.offsetWidth, el.offsetHeight], {w: W, h: H} = room(), wide = Math.min(w, W - 16), high = Math.min(h, H - 16);
-      if (el.classList.contains('maximized')) return old;
-      const x = el.offsetLeft + (old[0] - wide) / 2, y = el.offsetTop + (old[1] - high) / 2;
-      Object.assign(el.style, {width: wide + 'px', height: high + 'px'});
-      place(el, Math.max(0, Math.min(x, W - wide)), Math.max(0, Math.min(y, H - high)));
-      return old;
     },
     close() {
       play('close');
@@ -102,6 +94,7 @@ export function openWindow(app) {
       el.append(edge);
     }
   }
+  bar.oncontextmenu = e => { e.preventDefault(); windowMenu(win, menu); };
   bar.onpointerdown = e => { if (!e.target.closest('button') && !el.classList.contains('maximized')) drag(e, el); };
   el.addEventListener('pointerdown', () => el.classList.contains('active') || win.focus());
   if (app.dialog) el.onkeydown = e => { if (e.key === 'Escape') win.close(); };
@@ -148,6 +141,59 @@ function resize(e, win, way) {
     if (way.includes('s')) style.height = Math.max(MIN_H, h + dy) + 'px';
     if (way.includes('w')) { const now = Math.max(MIN_W, w - dx); style.width = now + 'px'; style.left = x + w - now + 'px'; }
     if (way.includes('n')) { const now = Math.min(Math.max(MIN_H, h - dy), y + h); style.height = now + 'px'; style.top = y + h - now + 'px'; }
+  });
+}
+
+/* The menu behind the icon in the title bar, or a right click on it. Move and Size are for people without a mouse. */
+function windowMenu(win, button) {
+  const big = win.el.classList.contains('maximized'), still = phone.matches && !win.dialog;
+  const entry = (label, act, off) => make('button', {className: 'entry', textContent: label, disabled: !!off, onclick() { menu.remove(); act(); }});
+  const menu = make('div', {className: 'window-menu', popover: 'auto'},
+    ...win.sizable && !still ? [entry('Restore', win.maximize, !big)] : [], ...still ? [] : [entry('Move', () => steer(win, false), big)],
+    ...win.sizable && !still ? [entry('Size', () => steer(win, true), big)] : [], ...win.dialog ? [] : [entry('Minimize', win.minimize)],
+    ...win.sizable && !still ? [entry('Maximize', win.maximize, big)] : [], ...win.pinned ? [] : [entry('Close', win.close)]);
+  const {left, bottom} = button.getBoundingClientRect();
+  Object.assign(menu.style, {left: left + 'px', top: bottom + 4 + 'px'});
+  menu.ontoggle = e => { if (e.newState === 'closed') menu.remove(); };
+  roam(menu, '.entry');
+  document.body.append(menu);
+  menu.showPopover();
+  menu.querySelector('.entry:not(:disabled)').focus();
+}
+
+/* Arrow keys move the window or its lower right corner. Enter keeps it, Escape puts it back. */
+function steer(win, sizing) {
+  const {el} = win, {offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h} = el, step = 16;
+  const said = make('p', {className: 'vh', role: 'status', textContent: `Arrow keys ${sizing ? 'change the size of' : 'move'} the window. Enter keeps it, Escape puts it back.`});
+  const put = (x, y, w, h) => { if (sizing) Object.assign(el.style, {width: Math.max(MIN_W, w) + 'px', height: Math.max(MIN_H, h) + 'px'}); else place(el, x, y); };
+  const end = () => { el.classList.remove('steering'); said.remove(); el.removeEventListener('keydown', key, true); el.removeEventListener('focusout', end); };
+  const key = e => {
+    const way = ARROWS[e.key];
+    if (way) put(el.offsetLeft + way[0] * step, el.offsetTop + way[1] * step, el.offsetWidth + way[0] * step, el.offsetHeight + way[1] * step);
+    else if (e.key === 'Escape') { put(x, y, w, h); end(); } else if (e.key === 'Enter') end(); else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  el.focus({preventScroll: true});
+  el.classList.add('steering');
+  el.append(said);
+  el.addEventListener('keydown', key, true);
+  el.addEventListener('focusout', end);
+}
+
+const ARROWS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+/* Inside `box`, arrow keys go to the nearest `what` in that direction, as they lie on the screen. */
+export function roam(box, what) {
+  box.addEventListener('keydown', e => {
+    const way = ARROWS[e.key], from = way && e.target.closest(what);
+    if (!from) return;
+    const middle = el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [x, y] = middle(from);
+    const next = [...box.querySelectorAll(what)].filter(el => el !== from && !el.disabled).map(el => {
+      const [dx, dy] = middle(el).map((v, i) => v - [x, y][i]), ahead = dx * way[0] + dy * way[1];
+      return {el, ahead, far: ahead + 3 * Math.abs(dx * way[1] + dy * way[0])};
+    }).filter(to => to.ahead > 4).sort((a, b) => a.far - b.far)[0];
+    e.preventDefault();
+    next?.el.focus();
   });
 }
 

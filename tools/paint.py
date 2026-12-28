@@ -560,6 +560,12 @@ def snore():
     return ink(d, "#22356e", 11) + ink(d, CREAM, 6)
 
 
+def name():
+    """Altanbagana in Mongolian script, which runs from top to bottom: "altan" and "bagan-a", golden pillar. A mask for the start menu."""
+    return 48, 206, ('<g id="plain"><text transform="translate(15 4) rotate(90)" font-family="Noto Sans Mongolian" font-size="37">'
+                     '\u1820\u182f\u1832\u1820\u1828 \u182a\u1820\u182d\u1820\u1828\u180e\u1820</text></g>')
+
+
 def spray():
     """A tile of fine dots; the sky is sprayed on with it, dense at the top. It has to meet itself, so it is not drawn by hand."""
     side = 320
@@ -569,7 +575,7 @@ def spray():
 
 beats = lambda draw, many: [draw(i / many) for i in range(many)]
 LAYERS = {
-    "sun": sun, "moon": moon, "stars": stars, "spray": spray,
+    "name": name, "sun": sun, "moon": moon, "stars": stars, "spray": spray,
     "cloud-1": lambda: cloud(620, (2, 5), 1, -.1), "cloud-2": lambda: cloud(440, (1, 3), 2, .12), "cloud-3": lambda: cloud(560, (2, 4), 9, .1),
     "cranes": lambda: (420, 190, beats(cranes, 8)), "land": land, "land-tall": land_tall,
     "wind-1": lambda: (900, 200, wind(1)), "wind-2": lambda: (900, 200, wind(2)), "wind-3": lambda: (900, 200, wind(6)), "z": lambda: (42, 42, snore()),

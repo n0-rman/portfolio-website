@@ -1,5 +1,6 @@
 /* Grandma's Aaruul: grandma says which aaruul she wants, and it has to be right before the goat has carried it from the sack at the
    door to the hoimor. Twelve orders fill her up, three wrong ones end the game. The pictures come from tools/ger.py. */
+import {best, score as record} from './progress.js';
 import {play, reduced} from './settings.js';
 import {make} from './windows.js';
 
@@ -131,8 +132,9 @@ export function game(win) {
   }
   function end(won) {
     state = won ? 'won' : 'lost';
-    won ? screen('Everybody is full', [`${done - wrong} of ${ORDERS} orders were right.`, `Score: ${points}`], 'Play again')
-      : screen('The goat needs a rest', [`Three wrong orders. ${done - wrong} were right.`, `Score: ${points}`], 'Play again');
+    const said = record('aaruul', points) ? `Score: ${points}. Your best so far!` : `Score: ${points}. Your best: ${best('aaruul')}.`;
+    won ? screen('Everybody is full', [`${done - wrong} of ${ORDERS} orders were right.`, said], 'Play again')
+      : screen('The goat needs a rest', [`Three wrong orders. ${done - wrong} were right.`, said], 'Play again');
   }
   win.onshow = on => { if (on !== shown) { shown = on; run(); } };
   win.onclose = () => { cancelAnimationFrame(frame); clearTimeout(timer); };

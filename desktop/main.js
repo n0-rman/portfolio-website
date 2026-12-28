@@ -5,11 +5,12 @@ import {tray} from './clock.js';
 import {mine} from './details.js';
 import {phone, play, taps} from './settings.js';
 import './scene.js';
-import {make, openWindow, unfocus} from './windows.js';
+import {make, openWindow, roam, unfocus} from './windows.js';
 
 const $ = s => document.querySelector(s);
 
 $('#icons').append(...DESKTOP.map(id => make('li', {}, program(id))));
+roam($('#icons'), '.item');
 $('#desktop').onpointerdown = e => {
   if (e.target.closest('button')) return;
   unfocus();
@@ -18,25 +19,16 @@ $('#desktop').onpointerdown = e => {
 
 /* ---------- start menu ---------- */
 const start = $('#start'), startButton = $('#start-button');
+roam(start, '.entry');
 startButton.prepend(icon('logo', 22));
 
 const entry = id => make('button', {className: 'entry', onclick() { closeStart(); launch(id); }}, icon(APPS[id].icon, 16), APPS[id].name);
-const lines = els => els.map(el => make('li', {}, el));
-function flyout(name, picture, inside) {
-  const menu = make('ul', {className: 'fly', hidden: true}, ...lines(inside));
-  const open = on => { menu.hidden = !on; button.ariaExpanded = on; };
-  const button = make('button', {className: 'entry more', ariaExpanded: 'false', onclick: e => open(e.pointerType === 'mouse' || menu.hidden)}, icon(picture, 16), name);
-  const both = make('div', {className: 'branch'}, button, menu);
-  both.onpointerenter = e => { if (e.pointerType === 'mouse') setTimeout(() => both.matches(':hover') && open(true), 250); };
-  both.onpointerleave = e => { if (e.pointerType === 'mouse') open(false); };
-  return both;
-}
 /* Only what does not lie on the desktop. */
 function buildStart() {
-  const programs = flyout('All Programs', 'folder', [flyout('Games', 'games', [entry('game')])]);
   start.replaceChildren(
     make('header', {}, Object.assign(new Image(40, 48), {src: 'me.webp', alt: ''}), make('b', {textContent: 'Altanbagana'})),
-    make('ul', {}, ...lines([...['settings', 'impressum', 'privacy', ...mine ? ['details'] : []].map(entry), programs])),
+    make('i', {className: 'strip'}),
+    make('ul', {}, ...['settings', 'impressum', 'privacy', ...mine ? ['details'] : []].map(id => make('li', {}, entry(id)))),
     make('p', {textContent: '\u00a9 2026 Altanbagana. All rights reserved.'}));
 }
 function openStart() { buildStart(); start.hidden = false; startButton.ariaExpanded = 'true'; }

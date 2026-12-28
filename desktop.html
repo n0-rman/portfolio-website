@@ -7,7 +7,7 @@
 <meta name="description" content="Altanbagana's portfolio, as a desktop.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23dc7024' stroke='%235a2413' stroke-width='1.6' stroke-linejoin='round' d='M16 1l4 6 7-2-1 7 5 4-5 4 1 7-7-2-4 6-4-6-7 2 1-7-5-4 5-4-1-7 7 2z'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f8c659' stroke='%235a2413' stroke-width='1.6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="desktop/desktop.css">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('xp_theme')||'light'}catch{document.documentElement.dataset.theme='light'}</script>
+<script>try{let t=localStorage.getItem('xp_theme')||'light',h=new Date().getHours();document.documentElement.dataset.theme=t==='clock'?h<6||h>=20?'dark':'light':t}catch{document.documentElement.dataset.theme='light'}</script>
 <script type="module" src="desktop/main.js"></script>
 </head>
 <body>

@@ -8,9 +8,20 @@ export const phone = matchMedia('(max-width: 767px)');
 /* A finger opens with one tap, a mouse with a double click. */
 export const taps = matchMedia('(pointer: coarse)');
 
+let look = kept('xp_theme') ?? 'light';
 export const settings = {
+  /* light, dark, or by the clock: then clock.js calls `turn` */
+  get look() { return look; },
+  set look(name) {
+    keep('xp_theme', look = name);
+    name === 'clock' ? document.dispatchEvent(new Event('clock')) : this.turn(name === 'dark');
+  },
   get dark() { return document.documentElement.dataset.theme === 'dark'; },
-  set dark(on) { keep('xp_theme', document.documentElement.dataset.theme = on ? 'dark' : 'light'); document.dispatchEvent(new Event('theme')); },
+  turn(dark) {
+    if (dark === this.dark) return;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.dispatchEvent(new Event('theme'));
+  },
   sound: kept('xp_sound') === 'on',
   setSound(on) { this.sound = on; keep('xp_sound', on ? 'on' : 'off'); },
 };

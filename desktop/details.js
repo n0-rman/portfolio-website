@@ -19,7 +19,7 @@ export function follow(win, draw) {
 const LONG = true;
 const FORM = {
   'Impressum and Datenschutz': [['name', 'Full name'], ['street', 'Street and house number'], ['town', 'Postcode and town'], ['country', 'Country'], ['email', 'Email address']],
-  'FX Forecaster / Backtester': [['project', 'What I did, in your own words', LONG]],
+  'Projects': [['project', 'FX Forecaster / Backtester: what I did, in your own words', LONG], ['desktop_project', 'This desktop: what I did, in your own words', LONG]],
   'CV': [['surname', 'Surname'], ['phone', 'Phone number (or leave it empty)'], ['lives', 'Town and country you live in'], ['cv_project', 'What you did in the project, and from when to when', LONG],
     ['education', 'Education: school, place, from - to, exam', LONG], ['experience', 'Experience: job, internship or volunteer work, place, from - to', LONG], ['skills', 'Skills: languages and tools you want to be asked about', LONG], ['languages', 'Languages, one per line: language, level', LONG]],
 };

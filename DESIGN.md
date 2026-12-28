@@ -9,7 +9,8 @@ Everything is drawn here: no Microsoft assets, no downloads, no copied picture.
 - It is lived in. By day men put up the ger, once per visit; then women wash, go milking, come back with full buckets, and children play, round and round. By night all sleep, the camels too, and the ger is lit.
 - XP keeps its shapes: blue taskbar, green start button, beveled windows. Its blues and greys are mixed from the print's colours; the start button has Luna's own green, with the hammer pattern pressed into it. No glass, pills or emoji.
 - Icons are from 2001, not from the print: seen a little from the side, lit from the top left, shaded, a thin dark edge, a soft shadow. Smooth, never pixels.
-- One way to each thing. What lies on the desktop is not in the start menu; contact is in About Me and nowhere else. The explorer shows the same desktop, because that is what an explorer does.
+- The print is finished: its pictures are locked by a test. Seasons or weather, if they come, are a layer above it.
+- One way to each thing. What lies on the desktop is not in the start menu; contact is in About Me and nowhere else. Projects leads to the FX tool, Games to the games. The explorer shows the same desktop, because that is what an explorer does.
 - About Me is a window that is always there: it can be minimized, never closed. Nothing else opens by itself.
 - The FX tool keeps its own white design in both themes; only the window around it is ours.
 - Facts and texts come from the old site, word for word. What is missing is a visible [placeholder]; the owner fills it in under start > My details, which exists only on their own computer.
@@ -19,6 +20,7 @@ paper `#fbf3df` · ochre `#e9a63a` · flame `#dc7024` · rust `#b8461f` · brown
 
 ## Type
 - Interface: Tahoma 11px (13px on phones). Reading text in windows: Tahoma 13px/1.5.
+- The owner's name in Mongolian script runs down the edge of the start menu, once. It is a picture (`art/name.webp`), so no font has to load.
 - Window titles, start menu name: Trebuchet MS bold 13px. Notepad and code: Lucida Console / Menlo 12px.
 
 ## Shell tokens
@@ -26,6 +28,9 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 - Raised: 1px `--hi` top/left, 1px `--lo` bottom/right. Sunken: the same, swapped.
 - Window: 3px frame, top corners 7px, bottom corners square. Title bar 28px (40px on phones).
 - Taskbar 30px at the bottom (44px on phones). Icons run down from the top left. About sits top right.
+
+## Keyboard
+- Arrow keys walk over icons and lists as they lie on the screen, Enter opens. The icon in a title bar holds the window menu: Move and Size with the arrows, Enter keeps, Escape puts back.
 
 ## Motion
 - Title bar zooms to its taskbar button in 200ms. Clouds and cranes drift, pastel streaks of wind pass, khadag and lilies move with them.
@@ -41,11 +46,13 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 - Colour is flavour: white aarts, blue blueberry, orange sea buckthorn. The four patterns follow real aaruul moulds.
 
 ## Date and time
+- Settings can leave day and night to the clock: night from 20 to 6.
 - Follows the visitor's computer. The address lookup (get.geojs.io) runs only after they tick the box, because it shows their IP address to another company.
 
 ## Files
 - `tools/paint.py` paints the land, `tools/camp.py` the camp and its people, `tools/ger.py` (with `ger.glsl`) renders the game; all into `desktop/art/` (needs Chrome, Pillow, only when a picture changes)
 - `desktop.html` page and wallpaper layers, `desktop/desktop.css` look, `art.js` icons and cursors
-- `scene.js` who is in the wallpaper and when, `windows.js` window manager, `apps.js` the one list of programs and what is in them, `main.js` icons, start menu, tray
-- `settings.js` theme and sound, `clock.js` tray clock and Date and Time, `game.js` the game
+- `scene.js` who is in the wallpaper and when, `windows.js` window manager, `apps.js` the one list of programs and the small ones, `projects.js` Projects and the FX tool's window, `main.js` icons, start menu, tray
+- `settings.js` theme and sound, `clock.js` tray clock and Date and Time, `game.js` the game, `progress.js` best scores
+- `docs/steppe_plan.md` what gets built next, and what is still needed for it
 - `details.js` and `tools/details.py` what the owner fills in: `desktop/details.json` (never in Git), printed through `docs/cv.html` into the PDF
