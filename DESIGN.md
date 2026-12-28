@@ -43,4 +43,4 @@ Everything is drawn here: no Microsoft assets, no downloads.
 ## Files
 - `desktop.html` page, `desktop/desktop.css` look, `art.js` icons and cursors, `scene.js` wallpaper
 - `windows.js` window manager, `apps.js` the one list of programs and what is in them, `main.js` icons, start menu, tray
-- `settings.js` theme and sound, `game.js` Layer Shift, `cv.html` source of the PDF
+- `settings.js` theme and sound, `game.js` Layer Shift; `docs/cv.html` source of the PDF

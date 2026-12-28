@@ -14,8 +14,8 @@ SECRETS = {
     "home folder path": r"(/Users/|/home/|\\Users\\)[A-Za-z]\w*",
     "email address": r"[\w.+-]+@[\w-]+\.[a-z]{2,}",
 }
-# The contact address belongs on these two pages: German law requires it in the imprint.
-CONTACT_PAGES = {"index.html", "legal.html"}
+# The contact address belongs here: German law requires it in the imprint, and the desktop shows it under Contact and in the CV.
+CONTACT_PAGES = {"index.html", "legal.html", "desktop/apps.js", "docs/cv.html"}
 PRIVATE_FILES = r"(^|/)(data|runs|cache|weights|\.venv)/|\.(csv|db|sqlite\d?|npz|safetensors|env|pem|key)$|(^|/)\.env"
 
 

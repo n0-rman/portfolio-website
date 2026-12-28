@@ -96,7 +96,7 @@ export function openWindow(app) {
   layer.append(el);
   app.build(win);
   const x = app.x?.(W, w) ?? (W - w) / 2 - 40 + step, y = app.y?.(H, el.offsetHeight) ?? (H - el.offsetHeight) / 3 - 30 + step;
-  place(el, x, y);
+  place(el, Math.max(0, Math.min(x, W - w)), Math.min(y, H - el.offsetHeight));
   win.focus();
   if (!app.quiet) play(app.dialog ? 'error' : 'open');
   return win;

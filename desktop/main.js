@@ -2,13 +2,14 @@
 import './scene.js';
 import {icon} from './art.js';
 import {APPS, DESKTOP, launch, program} from './apps.js';
-import {make, unfocus} from './windows.js';
+import {phone, play, settings, taps} from './settings.js';
+import {make, openWindow, unfocus} from './windows.js';
 
 const $ = s => document.querySelector(s);
 
 $('#icons').append(...DESKTOP.map(id => make('li', {}, program(id))));
 $('#desktop').onpointerdown = e => {
-  if (e.target.closest('button, a, #about')) return;
+  if (e.target.closest('button')) return;
   unfocus();
   document.querySelectorAll('.item.on').forEach(el => el.classList.remove('on'));
 };
@@ -46,3 +47,36 @@ addEventListener('pointerdown', e => { if (!start.hidden && !e.target.closest('#
 addEventListener('blur', closeStart);                   /* a click into one of the tools' frames */
 addEventListener('keydown', e => { if (e.key === 'Escape' && !start.hidden) { closeStart(); startButton.focus(); } });
 start.addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('#start, #start-button')) closeStart(); });
+
+/* ---------- tray ---------- */
+const sound = $('#tray-sound'), [hours, date] = $('#clock').children;
+sound.onclick = () => { settings.setSound(!settings.sound); play('good'); };
+function showSound() {
+  sound.replaceChildren(icon(settings.sound ? 'loud' : 'silent', 16));
+  sound.ariaLabel = sound.title = settings.sound ? 'Sound is on' : 'Sound is off';
+}
+addEventListener('settings', showSound);
+showSound();
+function tick() {
+  const now = new Date(), time = now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  if (hours.textContent === time) return;
+  hours.textContent = time;
+  date.textContent = now.toLocaleDateString();
+  $('#clock').dateTime = now.toISOString();
+  $('#clock').title = now.toLocaleDateString([], {dateStyle: 'full'});
+}
+tick();
+setInterval(tick, 1000);
+
+/* one hint for the mouse; a finger needs none */
+if (!taps.matches && !phone.matches) setTimeout(() => {
+  const tip = make('aside', {id: 'tip', role: 'status'}, icon('info', 16), make('p', {textContent: 'Double-click an icon to open it. Everything else is under start.'}),
+    make('button', {ariaLabel: 'Close tip', textContent: '\u00d7', onclick: () => tip.remove()}));
+  document.body.append(tip);
+  play('tip');
+  setTimeout(() => tip.remove(), 9000);
+}, 1500);
+
+/* ---------- as the desk was left: the gadget, and on a big screen the project beside it ---------- */
+$('#about').hidden = false;
+if (!phone.matches) openWindow({id: 'project', ...APPS.project, quiet: true});

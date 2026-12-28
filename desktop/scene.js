@@ -17,6 +17,9 @@ function price(t) {                                     /* Catmull-Rom through L
   return b + f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))) / 2;
 }
 
+/* A narrow screen shows a part of the line, so the hills keep their shape. */
+const view = (w, h) => { const span = Math.min(1, w / h / 1.1), from = (1 - span) * .72; return {at: x => from + x / w * span, x: t => (t - from) / span * w}; };
+
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgb = (c, alpha = 1) => `rgb(${c.join(' ')} / ${alpha})`;
 const SUN = [240, 222, 120], SHADE = [28, 74, 40];
@@ -35,8 +38,8 @@ function drawGround(w, h) {
   const pen = fit(ground, w, h);
   seed = 7;
   /* t runs from the ridge (0) to the viewer (1): the line calms down on the way, and the land gets a roll of its own */
-  const n = FIELDS.length, middle = .53 * h, reach = .6 * h, field = k => (k / n) ** 1.3;
-  const edge = (x, t) => middle + reach * t + (h * (1 - price(x / w)) - middle) * (1 - t) ** 1.25 + Math.sin(x / w * 6.5 + t * 7) * h * .05 * t * (1.25 - t);
+  const n = FIELDS.length, part = view(w, h), middle = .53 * h, reach = .6 * h, field = k => (k / n) ** 1.3;
+  const edge = (x, t) => middle + reach * t + (h * (1 - price(Math.min(1, Math.max(0, part.at(x))))) - middle) * (1 - t) ** 1.25 + Math.sin(part.at(x) * 6.5 + t * 7) * h * .05 * t * (1.25 - t);
   const trace = (t, back) => { for (let i = 0; i <= w; i += 6) pen.lineTo(back ? w - i : i, edge(back ? w - i : i, t)); pen.lineTo(back ? 0 : w, edge(back ? 0 : w, t)); };
 
   /* far hills, pale with distance */
@@ -99,7 +102,7 @@ function drawGround(w, h) {
   /* poplars: a wick and a body, like candles */
   const unit = Math.max(.75, Math.min(1.3, h / 900));
   for (const [at, t, tall] of [[.285, 0, 26], [.30, .01, 40], [.317, .02, 31], [.655, .03, 34], [.67, .035, 50], [.686, .045, 38], [.703, .05, 58], [.93, .02, 30], [.945, .025, 42]]) {
-    const x = at * w, y = edge(x, t), size = tall * unit, wide = size * .2;
+    const x = part.x(at), y = edge(x, t), size = tall * unit, wide = size * .2;
     pen.fillStyle = rgb(SHADE, .3);
     pen.beginPath();
     pen.moveTo(x, y);
