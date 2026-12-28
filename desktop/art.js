@@ -1,4 +1,4 @@
-/* Icons, drawn here as hard-edged shapes on a 32 px grid and turned into real pixels once, at the start. */
+/* Icons and cursors, drawn here as hard-edged shapes on a 32 px grid and turned into real pixels once, at the start. */
 
 const p = (fill, d) => `<path fill="${fill}" d="${d}"/>`;
 const box = (fill, x, y, w, h) => p(fill, `M${x} ${y}h${w}v${h}h${-w}z`);
@@ -56,3 +56,27 @@ await Promise.all(Object.entries(ICONS).map(async ([name, svg]) => { pictures[na
 export function icon(name, size = 32) {
   return Object.assign(new Image(size, size), {src: pictures[name], alt: '', draggable: false, className: 'icon'});
 }
+
+/* ---------- cursors: [shape, x and y of the point that clicks, what stands in where pictures are refused] ---------- */
+const shape = d => `<path fill="#fff" stroke="#000" d="${d}"/>`;
+const ARROW = 'M1.5 1.5v17l4-4 3 7 3-1-3-7h6z', ways = 'M3.5 16.5l5-5v3h15v-3l5 5-5 5v-3h-15v3z';
+const turned = (angle, inside) => `<g transform="rotate(${angle} 16.5 16.5)">${inside}</g>`;
+const glass = shape('M8.5 7.5h15v3l-6 6 6 6v3h-15v-3l6-6-6-6z') + p('#e0a32e', 'M11 11h10l-5 5zM10 25v-2l6-4 6 4v2z') + shape('M6.5 3.5h19v4h-19zM6.5 25.5h19v4h-19z') + p('#5b8be8', 'M8 5h16v1H8zM8 27h16v1H8z');
+const CURSORS = {
+  arrow: [shape(ARROW), 1, 1, 'default'],
+  hand: [shape('M9.5 3.5l1-1h2l1 1v8h1l1-1h1l1 1v1l1-1h1l1 1v1l1-1h1l1 1v9l-2 4v3h-10v-3l-7-9v-2l2-1 3 3z') + line('#000', 'M13.5 11v5M17.5 12v4M21.5 13v3'), 11, 2, 'pointer'],
+  wait: [glass, 16, 16, 'wait'],
+  working: [shape(ARROW) + `<g transform="translate(14 13) scale(.56)">${glass}</g>`, 1, 1, 'progress'],
+  beam: [line('#fff', 'M11 6.5h11M11 26.5h11M16.5 7v19', 3) + line('#000', 'M12 6.5h3M18 6.5h3M12 26.5h3M18 26.5h3M16.5 7v19'), 16, 16, 'text'],
+  move: [shape('M16.5 2.5l5 5h-3v7h7v-3l5 5-5 5v-3h-7v7h3l-5 5-5-5h3v-7h-7v3l-5-5 5-5v3h7v-7h-3z'), 16, 16, 'move'],
+  ew: [shape(ways), 16, 16, 'ew-resize'], ns: [turned(90, shape(ways)), 16, 16, 'ns-resize'],
+  nwse: [turned(45, shape(ways)), 16, 16, 'nwse-resize'], nesw: [turned(-45, shape(ways)), 16, 16, 'nesw-resize'],
+  no: [`<circle cx="16" cy="16" r="10" fill="none" stroke="#fff" stroke-width="6"/><path stroke="#fff" stroke-width="6" d="M9 9l14 14"/><circle cx="16" cy="16" r="10" fill="none" stroke="#c22b1f" stroke-width="3"/><path stroke="#c22b1f" stroke-width="3" d="M9 9l14 14"/>`, 16, 16, 'not-allowed'],
+};
+const sharp = CSS.supports('cursor', 'image-set(url("a.png") 1x) 0 0, auto');
+/* Custom properties --arrow, --hand and so on, for any page that wants to use them. */
+export const cursors = ':root{' + (await Promise.all(Object.entries(CURSORS).map(async ([name, [svg, x, y, native]]) => {
+  const one = await pixels(svg), picture = sharp ? `image-set(url("${one}") 1x,url("${await pixels(svg, 32, 2)}") 2x)` : `url("${one}")`;
+  return `--${name}:${picture} ${x} ${y},${native}`;
+}))).join(';') + '}';
+document.head.append(Object.assign(document.createElement('style'), {textContent: cursors}));

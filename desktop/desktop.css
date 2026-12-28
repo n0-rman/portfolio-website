@@ -244,5 +244,19 @@ legend{padding:0 4px;color:var(--group-ink)}
 #tip{position:fixed;right:10px;bottom:calc(var(--taskbar) + 12px);z-index:6;display:flex;align-items:flex-start;gap:8px;width:250px;padding:9px;border:1px solid var(--ink);border-radius:6px;background:var(--tip)}
 #tip p{flex:1}#tip button{min-width:24px;height:24px;margin:-4px -4px 0 0;text-align:center;font-size:15px}
 #tip::after{content:"";position:absolute;right:30px;bottom:-6px;width:10px;height:10px;border:solid var(--ink);border-width:0 1px 1px 0;background:var(--tip);transform:rotate(45deg)}
-.waiting,.waiting *{cursor:progress}
+.starting iframe{visibility:hidden}
+
+/* cursors: a finger has none */
+@media(hover:hover) and (pointer:fine){
+  html{cursor:var(--arrow)}
+  a[href],.jump{cursor:var(--hand)}
+  :is(input:not([type=radio]),textarea,.read :is(p,h3,li,figcaption),.notepad,.address,.message p){cursor:var(--beam)}
+  .read a[href]{cursor:var(--hand)}
+  :disabled{cursor:var(--no)}
+  .n,.s{cursor:var(--ns)}.w,.e{cursor:var(--ew)}.nw,.se{cursor:var(--nwse)}.ne,.sw{cursor:var(--nesw)}
+  #about{cursor:var(--move)}#about button{cursor:var(--arrow)}
+  .dragging .title{cursor:var(--move)}
+  .starting .body{cursor:var(--wait)}
+  .waiting,.waiting *{cursor:var(--working)}
+}
 @media(max-width:767px){#icons{right:8px;bottom:auto;flex-flow:row wrap;justify-content:space-between}}

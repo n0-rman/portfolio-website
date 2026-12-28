@@ -1,5 +1,5 @@
 /* The one list of programs. The desktop, the explorer and the start menu all read it, so they cannot drift apart. */
-import {icon} from './art.js';
+import {cursors, icon} from './art.js';
 import {note, phone, play, reduced, settings, taps} from './settings.js';
 import {drag, make, message, openWindow} from './windows.js';
 
@@ -105,6 +105,10 @@ function unreachable(app) {
     'On that computer, start it in the project folder with ".venv/bin/python server.py".'],
     buttons: [['Try again', () => launch(app.id)], ['Cancel']]});
 }
+/* Only the cursors reach into the tools. The chart sets its own cross. */
+const CURSORS_INSIDE = cursors + `@media(hover:hover) and (pointer:fine){html{cursor:var(--arrow)}
+  :is(a,button,select,summary,label,.drop,tr[tabindex]){cursor:var(--hand)!important}:is(input:not([type=checkbox]),textarea){cursor:var(--beam)!important}
+  :disabled{cursor:var(--no)!important}.desk-busy *{cursor:var(--working)!important}}`;
 async function tool(app) {
   document.body.classList.add('waiting');
   const there = await fetch('api/setup').then(r => r.ok && r.json()).catch(() => null);
@@ -119,6 +123,7 @@ function frame(win, app) {
   el.onload = () => {
     const inside = el.contentWindow, page = el.contentDocument, ask = inside.fetch;
     let lost = false;
+    page.head.append(make('style', {textContent: CURSORS_INSIDE}));
     win.el.classList.remove('starting');
     page.addEventListener('pointerdown', () => win.focus());
     page.addEventListener('click', e => {               /* its links back to the old pages belong to the desktop now */
@@ -127,10 +132,14 @@ function frame(win, app) {
       e.preventDefault();
       to === './' ? win.close() : launch(to.endsWith('privacy') ? 'privacy' : 'impressum');
     }, true);
-    inside.fetch = (...what) => ask(...what).then(reply => { lost = false; return reply; }, e => {
-      if (e.name !== 'AbortError' && !lost) { lost = true; unreachable(app); }
-      throw e;
-    });
+    inside.fetch = (...what) => {
+      const forecast = String(what[0]).endsWith('/forecast');
+      if (forecast) page.body.classList.add('desk-busy');
+      return ask(...what).then(reply => { lost = false; return reply; }, e => {
+        if (e.name !== 'AbortError' && !lost) { lost = true; unreachable(app); }
+        throw e;
+      }).finally(() => { if (forecast) page.body.classList.remove('desk-busy'); });
+    };
   };
 }
 
