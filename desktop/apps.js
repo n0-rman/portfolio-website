@@ -1,5 +1,6 @@
 /* The one list of programs. The desktop, the explorer and the start menu all read it, so they cannot drift apart. */
 import {cursors, icon} from './art.js';
+import {game} from './game.js';
 import {note, phone, play, reduced, settings, taps} from './settings.js';
 import {drag, make, message, openWindow} from './windows.js';
 
@@ -15,6 +16,8 @@ export const APPS = {
   settings: {name: 'Settings', icon: 'settings', w: 400, build: control},
   impressum: {name: 'Impressum', title: 'Impressum.txt - Notepad', icon: 'legal', w: 520, h: 380, build: win => notepad(win, IMPRESSUM)},
   privacy: {name: 'Datenschutz', title: 'Datenschutz.txt - Notepad', icon: 'privacy', w: 620, h: 560, build: win => notepad(win, PRIVACY)},
+  /* only under All Programs, Games */
+  game: {name: 'Layer Shift', icon: 'cake', w: 600, h: 508, build: game},
 };
 /* What lies on the desktop, in this order. */
 export const DESKTOP = ['computer', 'about', 'project', 'forecaster', 'backtester', 'cv', 'mail', 'interests'];
@@ -26,7 +29,7 @@ export function launch(id) {
 
 /* An icon with its name: a mouse opens it with a double click, a finger with a tap, the keyboard with Enter. */
 function item(name, picture, open) {
-  const el = make('button', {className: 'item'}, icon(picture, 32), make('span', {}, ...name.split(/(?<=_)/).flatMap(part => [part, make('wbr')])));
+  const el = make('button', {className: 'item'}, icon(picture, 32), make('span', {}, ...name.split(/(?<=_)|(?=\.)/).flatMap(part => [part, make('wbr')])));
   const direct = e => !e.detail || e.pointerType === 'touch' || taps.matches || phone.matches;
   el.onclick = e => {
     document.querySelectorAll('.item.on').forEach(other => other.classList.remove('on'));

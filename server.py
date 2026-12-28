@@ -39,7 +39,8 @@ LOOKBACK = min(100, MAX_CONTEXT)       # bars of history the model reads; more p
 MIN_BARS, MAX_STEPS, MAX_BODY = 64, 480, 40_000_000
 LOW_Q, HIGH_Q = 10, 90
 HOSTS = {"localhost", "127.0.0.1"}
-PUBLIC = {"index.html", "desktop.html", "desktop", "forecast.html", "legal.html", "terminal.css", "js", "me.webp", "fonts", "vendor"}
+PUBLIC = {"index.html", "desktop.html", "desktop", "forecast.html", "legal.html", "terminal.css", "js", "me.webp", "fonts",
+          "vendor"}
 
 kronos = api = None                    # (model, tokenizer) and the rest of /api/, both made in main()
 LOCK = threading.Lock()                # one forecast at a time

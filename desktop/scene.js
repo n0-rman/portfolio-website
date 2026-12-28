@@ -43,7 +43,7 @@ function drawGround(w, h) {
   const trace = (t, back) => { for (let i = 0; i <= w; i += 6) pen.lineTo(back ? w - i : i, edge(back ? w - i : i, t)); pen.lineTo(back ? 0 : w, edge(back ? 0 : w, t)); };
 
   /* far hills, pale with distance */
-  for (const [level, swing, colour] of [[.36, .022, [150, 182, 176]], [.325, .03, [126, 166, 128]]]) {
+  for (const [level, swing, colour] of [[.36, .022, [142, 184, 158]], [.325, .03, [118, 166, 112]]]) {
     pen.fillStyle = rgb(colour);
     pen.beginPath();
     pen.moveTo(0, h);

@@ -23,21 +23,20 @@ const lines = els => els.map(el => make('li', {}, el));
 function flyout(name, picture, inside) {
   const menu = make('ul', {className: 'fly', hidden: true}, ...lines(inside));
   const open = on => { menu.hidden = !on; button.ariaExpanded = on; };
-  const button = make('button', {className: 'entry more', ariaExpanded: 'false', ariaHasPopup: 'true', onclick: () => open(menu.hidden)}, icon(picture, 16), name);
+  const button = make('button', {className: 'entry more', ariaExpanded: 'false', onclick: e => open(e.pointerType === 'mouse' || menu.hidden)}, icon(picture, 16), name);
   const both = make('div', {className: 'branch'}, button, menu);
   both.onpointerenter = e => { if (e.pointerType === 'mouse') setTimeout(() => both.matches(':hover') && open(true), 250); };
   both.onpointerleave = e => { if (e.pointerType === 'mouse') open(false); };
   return both;
 }
 function buildStart() {
-  const has = ids => ids.filter(id => APPS[id]);
-  const games = has(['game']).map(id => entry(id)), all = has(['project', 'forecaster', 'backtester', 'cv', 'mail', 'interests', 'computer', 'settings']).map(id => entry(id));
+  const entries = (ids, size) => ids.map(id => entry(id, size));
+  const programs = flyout('All Programs', 'folder', [flyout('Games', 'games', entries(['game'])), ...entries([...DESKTOP, 'settings'])]);
   start.replaceChildren(
     make('header', {}, Object.assign(new Image(40, 48), {src: 'me.webp', alt: ''}), make('b', {textContent: 'Altanbagana'})),
     make('div', {className: 'columns'},
-      make('ul', {}, ...lines([...has(['project', 'forecaster', 'backtester', 'mail', 'interests', 'cv']).map(id => entry(id, 32)),
-        flyout('All Programs', 'folder', [...games.length ? [flyout('Games', 'games', games)] : [], ...all])])),
-      make('ul', {}, ...lines(has(['about', 'computer', 'settings', 'impressum', 'privacy']).map(id => entry(id))))),
+      make('ul', {}, ...lines([...entries(['project', 'forecaster', 'backtester', 'mail', 'interests', 'cv'], 32), programs])),
+      make('ul', {}, ...lines(entries(['about', 'computer', 'settings', 'impressum', 'privacy'])))),
     make('p', {textContent: '\u00a9 2026 Altanbagana. All rights reserved.'}));
 }
 function openStart() { buildStart(); start.hidden = false; startButton.ariaExpanded = 'true'; }
