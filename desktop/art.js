@@ -1,42 +1,67 @@
-/* Icons in the style of the wallpaper, and hard-edged XP cursors. */
+/* Icons as they were around 2001, and hard-edged XP cursors. */
 
 const p = (fill, d) => `<path fill="${fill}" d="${d}"/>`;
 const line = (colour, d, wide = 1) => `<path fill="none" stroke="${colour}" stroke-width="${wide}" d="${d}"/>`;
 
-/* The print's colours (tools/paint.py): flat fill, a darker shade, and an ink line of the same family. */
-const PAPER = '#fbf3df', OCHRE = '#e9a63a', FLAME = '#dc7024', RUST = '#b8461f', BROWN = '#5a2413', LEAF = '#7d9440', PINE = '#1f4a38', TEAL = '#3f8f99', DEEP = '#17404c', SKY = '#2b77b0', NIGHT = '#22356e';
-const inked = (colour, fill, d, shade = '') => p(fill, d) + shade + line(colour, d, 2.4);
+/* Every icon is seen a little from the side, lit from the top left, with a thin dark edge and a soft shadow.
+   The materials are the print's colours (tools/paint.py): light, middle, dark, edge. */
+const MATERIALS = {
+  gold: ['#fff2b4', '#f0b03a', '#ab6412', '#5f3208'], paper: ['#fff', '#fbf3df', '#d5c294', '#6f5c36'], plastic: ['#fffaea', '#e3d5b0', '#a28d5e', '#54421f'],
+  sky: ['#d2f0fb', '#4a9ed4', '#164c84', '#0c2c50'], rust: ['#ffbc92', '#d4552a', '#7a210e', '#430f05'], leaf: ['#e6f5b0', '#83ae40', '#3a611d', '#1f3a0c'],
+  teal: ['#c9f0ea', '#439da6', '#134853', '#0a2b33'], steel: ['#fff', '#b7c6cc', '#586d77', '#26353d'], skin: ['#ffe4c3', '#efb47e', '#b46e3a', '#5a2413'],
+};
+/* `flat` runs across, as light does on a flat side; `round` sits at the top left, as on a ball; `tube` goes light to dark sideways. */
+const LIGHT = {
+  flat: ['linear', 'x2="1" y2="1"', [0, .45, 1]], round: ['radial', 'cx=".36" cy=".3" r=".75"', [0, .45, 1]], tube: ['linear', 'x2="1"', [.12, .5, 1]],
+};
+const paint = (svg, name, tone) => {
+  const [kind, where, at] = LIGHT[name], id = `${name}-${tone}`;
+  return svg.includes(`#${id})`) ? `<${kind}Gradient id="${id}" ${where}>${at.map((o, i) => `<stop offset="${o}" stop-color="${MATERIALS[tone][i]}"/>`).join('')}</${kind}Gradient>` : '';
+};
+const solid = (tone, d, light = 'flat') => `<path fill="url(#${light}-${tone})" stroke="${MATERIALS[tone][3]}" stroke-width="1.3" d="${d}"/>`;
+const shade = (d, strength = .28) => `<path opacity="${strength}" d="${d}"/>`;
+const gloss = (d, strength = .5) => `<path fill="#fff" opacity="${strength}" d="${d}"/>`;
 const disc = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
-const flames = (x, y, r, long, many) => Array.from({length: many}, (_, i) => `<path transform="rotate(${i * 360 / many} ${x} ${y})" d="M${x - r * .42} ${y - r * .9}q${r * .1} ${-long * .7} ${r * .62} ${-long}q${-r * .1} ${long * .6} ${r * .22} ${long}z"/>`).join('');
-const candle = (fill, dark, x, y, h) => line(dark, `M${x + 3} ${y - 4}v${h + 8}`, 2) + `<path fill="${fill}" stroke="${dark}" stroke-width="2" d="M${x} ${y}h6v${h}h-6z"/>`;
+const oval = (x, y, a, b) => `M${x - a} ${y}a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0z`;
+const around = (x, y, many, what) => Array.from({length: many}, (_, i) => `<g transform="translate(${x} ${y}) rotate(${i * 360 / many})">${what}</g>`).join('');
+function gear(x, y, r, teeth) {
+  const at = (turn, far) => `${(x + far * Math.sin(turn)).toFixed(1)} ${(y - far * Math.cos(turn)).toFixed(1)}`, step = Math.PI / teeth;
+  return 'M' + Array.from({length: teeth}, (_, i) => [[-.62, .76], [-.4, 1], [.4, 1], [.62, .76]].map(([a, far]) => at((2 * i + a) * step, r * far)).join('L')).join('L') + 'z' + disc(x, y, r * .3);
+}
+const candle = (tone, x, y, h) => line(MATERIALS[tone][3], `M${x + 2.5} ${y - 4}v${h + 8}`, 1.4) + solid(tone, `M${x} ${y}h5v${h}h-5z`, 'tube');
 
 const ICONS = {
-  computer: inked(BROWN, FLAME, 'M5 8q0-3 3-3h32q3 0 3 3v23q0 3-3 3H8q-3 0-3-3z', p(RUST, 'M5 28h38v3q0 3-3 3H8q-3 0-3-3z')) + p('#8fc3c2', 'M10 10h28v18H10z') + p(OCHRE, disc(29, 16, 4)) +
-    p(LEAF, 'M10 25q8-8 15-2.5t13-3.5v9H10z') + line(DEEP, 'M10 10h28v18H10z', 2) + inked(BROWN, OCHRE, 'M19 34h10l2 6H17z') + inked(BROWN, FLAME, 'M10 40h28v4H10z'),
-  about: inked(DEEP, SKY, 'M6 45q1-13 12-15h12q11 2 12 15z', p('#1c557f', 'M27 30h3q11 2 12 15h-9z') + line(OCHRE, 'M20 31q8 3 9 14', 2.4)) + inked(BROWN, '#efbd8a', 'M15 19q0 14 9 14t9-14z') +
-    inked(BROWN, RUST, 'M11 20q2-9 13-9t13 9q-13 5-26 0z', p(OCHRE, 'M12 20q12 4 24 0l-1-3q-11 4-22 0z')) + line(BROWN, 'M20 25v1M28 25v1', 2.4) + inked(BROWN, FLAME, disc(24, 7, 3)),
-  fx: inked(DEEP, PAPER, 'M4 6h40v36H4z', p('#e6d8b4', 'M4 36h40v6H4z') + p('#efc26b', 'M27 24L43 12v23z')) + candle(TEAL, DEEP, 9, 22, 9) + candle(RUST, BROWN, 17, 17, 8) + line(FLAME, 'M26 24q8-1 17-6', 2.6) + line(DEEP, 'M4 6h40v36H4z', 2.4),
-  pdf: inked(DEEP, PAPER, 'M9 4h21l9 9v31H9z', p('#e6d8b4', 'M32 13h7v31h-7z')) + inked(DEEP, '#cfe0d8', 'M30 4v9h9z') + line(TEAL, 'M14 13h10M14 19h18M14 25h18', 2.4) + inked(BROWN, RUST, 'M22 30h12v10H22z') + line(PAPER, 'M25 35h6', 2),
-  mail: inked(BROWN, PAPER, 'M4 11h40v28H4z', p('#e9d5a4', 'M4 39l16-15h8l16 15z')) + inked(BROWN, PAPER, 'M4 11h40L24 28z') + inked(BROWN, RUST, disc(24, 26, 5.5)) + line(OCHRE, 'M22 26a2 2 0 1 1 3 2', 1.8),
-  bin: inked(BROWN, OCHRE, 'M8 16l5 26q11 4 22 0l5-26z', p('#c9822b', 'M30 18h10l-5 24-8 2z') + line(BROWN, 'M16 21l3 22M24 22v22M32 21l-3 22M10 27q14 5 28 0M12 35q12 5 24 0', 1.6)) +
-    inked(BROWN, BROWN, 'M8 15a16 6 0 1 0 32 0a16 6 0 1 0-32 0z') + p('#8a4a22', 'M12 17a13 4 0 0 0 24 0q-12-5-24 0z') + line(OCHRE, 'M8 15a16 6 0 1 0 32 0a16 6 0 1 0-32 0z', 1.4),
-  settings: `<g fill="${FLAME}" stroke="${BROWN}" stroke-width="1.6"><clipPath id="c"><path d="M0 0h24v48H0z"/></clipPath><g clip-path="url(#c)">${flames(24, 24, 13, 9, 12)}</g></g>` +
-    p(OCHRE, 'M24 10a14 14 0 0 0 0 28z') + p(NIGHT, 'M24 10a14 14 0 0 1 0 28z') + line(BROWN, 'M24 10a14 14 0 0 0 0 28', 2.4) + line('#7fb3d6', 'M24 10a14 14 0 0 1 0 28z', 2.4) + p(PAPER, 'M33 17a7.5 7.5 0 1 0 0 14a9 9 0 0 1 0-14z') +
-    line('#7fb3d6', 'M41 14v5M38.5 16.5h5M41 30v4M39 32h4', 1.8),
-  legal: inked(BROWN, PAPER, 'M10 9h28v30H10z', p('#e6d8b4', 'M31 9h7v30h-7z')) + line(TEAL, 'M15 17h18M15 23h18M15 29h11', 2.4) + inked(BROWN, FLAME, 'M6 5h36v6H6z') + inked(BROWN, FLAME, 'M6 37h36v6H6z'),
-  privacy: inked(DEEP, TEAL, 'M24 4q8 5 17 5q2 25-17 35Q5 34 7 9q9 0 17-5z', p('#2a6b78', 'M24 4q8 5 17 5q2 25-17 35z')) + inked(BROWN, OCHRE, 'M20 31l2-9a5 5 0 1 1 4 0l2 9z'),
-  folder: inked(BROWN, FLAME, 'M4 10h15l4 5h21v25H4z') + inked(BROWN, OCHRE, 'M4 19h40v21H4z', p('#d18a2a', 'M4 34h40v6H4z')),
-  drive: inked(BROWN, FLAME, 'M5 13h38v26H5z', p(RUST, 'M5 32h38v7H5z')) + inked(BROWN, OCHRE, 'M8 7h32l3 8H5z') + line(OCHRE, 'M10 20h28v14H10z', 2) + inked(BROWN, TEAL, 'M24 20l6 7-6 7-6-7z') + inked(BROWN, BROWN, 'M9 39h5v4H9zM34 39h5v4h-5z'),
-  games: inked(DEEP, TEAL, 'M12 14h24q8 2 9 20q-1 8-7 3l-6-6H16l-6 6q-6 5-7-3q1-18 9-20z', p('#2a6b78', 'M4 30q0 11 6 7l6-6h16l6 6q6 4 6-7l-9-4H13z')) + line(PAPER, 'M15 18v8M11 22h8', 3) + inked(BROWN, OCHRE, disc(31, 24, 2.6)) + inked(BROWN, FLAME, disc(36, 19, 2.6)),
-  cake: inked(BROWN, OCHRE, 'M7 22h34v20H7z', p(RUST, 'M7 30h34v5H7z')) + inked(BROWN, PAPER, 'M7 17h34v9q-4 5-7 0q-3 7-7 0q-4 5-7 0q-3 7-7 0q-3 4-6 0z') + inked(BROWN, RUST, disc(24, 11, 5)) + line(PINE, 'M24 7q1-4 6-4', 2.4),
-  error: inked(BROWN, RUST, disc(24, 24, 19), p('#94331a', 'M41 16a19 19 0 0 1-32 20q24 4 32-20z')) + line(PAPER, 'M16 16l16 16M32 16L16 32', 5),
-  info: inked(DEEP, PAPER, 'M24 5c12 0 20 7 20 16s-8 16-20 16l-9 7 1-9C8 32 4 27 4 21 4 12 12 5 24 5z') + p(SKY, disc(24, 13, 2.8)) + line(SKY, 'M24 19v11', 5),
-  logo: `<g fill="${FLAME}" stroke="${BROWN}" stroke-width="1.8">${flames(24, 24, 12, 13, 10)}</g>` + inked(BROWN, '#f8c659', disc(24, 24, 11)),
+  computer: solid('plastic', 'M35 5l7 4v18l-7 5z') + shade('M35 5l7 4v18l-7 5z') + solid('plastic', 'M4 6q0-2 2-2h28q2 0 2 2v24q0 2-2 2H6q-2 0-2-2z') + solid('sky', 'M8 8.5q0-1 1-1h22q1 0 1 1v18q0 1-1 1H9q-1 0-1-1z') +
+    solid('gold', disc(25.5, 13.5, 3), 'round') + p('#6f9a35', 'M8.7 22q6-6 11-2t11.7-3v9q0 .8-.8.8H9.5q-.8 0-.8-.8z') + gloss('M8.7 8.2h15Q14 13 11 26.8H8.7z', .38) + p('#83ae40', disc(32, 29.8, .9)) +
+    solid('plastic', 'M15 32h10l3 4H12z') + solid('plastic', 'M2 37.5l5-3h36l-3 3z') + solid('plastic', 'M40 37.5l3-3v6l-3 3.5z') + shade('M40 37.5l3-3v6l-3 3.5z') + solid('plastic', 'M2 37.5h38V44H2z') +
+    line('#54421f', 'M20 40.7h15', 1.6) + p('#83ae40', disc(6.5, 40.7, 1.2)),
+  about: solid('sky', 'M4 43q0-13 12-16h14q12 3 12 16z') + shade('M31 27.5q10 4 10.4 15h-8z', .2) + line('#f0b03a', 'M19 28q8 4 9 14.5', 2.6) + solid('skin', 'M14 18q-1 14 9 14t9-14z', 'round') +
+    p('#5a2413', disc(19.5, 23, 1.2) + disc(26.5, 23, 1.2)) + line('#5a2413', 'M20 27.5q3 2 6 0', 1.2) + solid('rust', 'M11 18Q13 9 23 9t12 9z', 'round') + solid('gold', 'M9.5 19q0-3 3-3h21q3 0 3 3t-3 2.5h-21q-3 0-3-2.5z') +
+    solid('gold', disc(23, 6.8, 2.6), 'round'),
+  fx: solid('plastic', 'M39 4l4 2.5v31L39 39z') + shade('M39 4l4 2.5v31L39 39z') + solid('paper', 'M3 8l36-4v35L3 44z') + line('#c9d8d2', 'M4 17l34-3.5M4 26l34-3.5M4 35l34-3.5M12 8v34M21 7v34M30 6v34', .8) +
+    `<path fill="#f0b03a" opacity=".6" d="M24 23L38.3 8.5v20z"/>` + candle('teal', 7, 24, 10) + candle('rust', 13.5, 19, 9) + candle('teal', 20, 16, 9) + line('#7a210e', 'M25 22.5q6-1 11-7.5', 3.6) + line('#ef7a35', 'M25 22.5q6-1 11-7.5', 2) + solid('rust', 'M32.5 13.5l5.5-2-1 6z'),
+  pdf: solid('paper', 'M9 3h19l10 10v31H9z') + solid('plastic', 'M28 3v8q0 2 2 2h8z') + line('#9fb0ac', 'M14 12h10M14 17h19M14 37h19M14 40.5h12', 1.3) + solid('rust', 'M4 21h29v12H4z') + gloss('M4.7 21.7h27.6v4.3H4.7z', .28) +
+    '<text x="18.5" y="30.7" text-anchor="middle" fill="#fff" font-family="Tahoma,Verdana,sans-serif" font-size="10.5" font-weight="700">PDF</text>',
+  mail: `<g transform="rotate(-6 23 24)">` + solid('paper', 'M3 10h40v28H3z') + solid('plastic', 'M3 38l15-14h10l15 14z') + solid('paper', 'M3 10h40L25 26.5q-2 1.7-4 0z') + shade('M4 11.5L21 27.5q2 1.7 4 0L42 11.5 25 25.5q-2 1.7-4 0z', .16) +
+    solid('rust', disc(23, 26, 5.6), 'round') + line('#ffd9b8', 'M21 26a2.2 2.2 0 1 1 3.2 2', 1.4) + '</g>',
+  bin: solid('steel', oval(23, 11, 16, 5)) + p('#24454f', oval(23, 11.3, 13.8, 3.7)) + `<g opacity=".88">` + solid('steel', 'M7 11.5l4.5 29q11.5 5 23 0l4.5-29q-3 4.5-16 4.5T7 11.5z', 'tube') + '</g>' + line('#ffffffb0', 'M12 17l3.2 22M18 18l1.4 23', 1.2) + line('#26353d55', 'M34 17l-3.2 22M28 18l-1.4 23', 1.2) +
+    around(23, 29, 3, line('#1f3a0c', 'M-5.5-4.5A7 7 0 0 1 3-6.3', 5) + `<path fill="#1f3a0c" stroke="#1f3a0c" stroke-width="1.6" d="M2-10.5l6 5.5-7 2.5z"/>` + line('#83ae40', 'M-5.5-4.5A7 7 0 0 1 3-6.3', 3) + p('#83ae40', 'M2-10.5l6 5.5-7 2.5z')),
+  settings: `<g fill-rule="evenodd">` + solid('steel', gear(18.5, 19.5, 17, 9)) + line('#ffffffa0', 'M9.5 17a9.5 9.5 0 0 1 11-7', 1.6) + solid('gold', gear(34, 34, 11, 8)) + line('#ffffffb0', 'M28.5 32a6 6 0 0 1 6.5-4', 1.3) + '</g>',
+  legal: solid('paper', 'M10 8h27v31H10z') + line('#8a7a58', 'M15 15h17M15 19.5h17M15 24h17M15 28.5h9', 1.4) + solid('plastic', 'M7 3.5h32a3.7 3.7 0 0 1 0 7.4H7a3.7 3.7 0 0 1 0-7.4z') + gloss('M7 4.7h31v1.8H7z', .7) +
+    solid('plastic', 'M7 36.5h32a3.7 3.7 0 0 1 0 7.4H7a3.7 3.7 0 0 1 0-7.4z') + gloss('M7 37.7h31v1.8H7z', .7) + solid('rust', 'M27 31l-2 9 4-2 4 2-2-9z') + solid('rust', disc(29, 29, 4.3), 'round'),
+  privacy: solid('steel', 'M23 2.5q8 5 18 5Q43 34 23 45 3 34 5 7.5q10 0 18-5z') + solid('teal', 'M23 7q6.5 4 14 4.3Q38 32 23 40.5 8 32 9 11.3 16.5 11 23 7z') + gloss('M23 7.7q-6.5 3.9-13.4 4.2Q9 20 12 26q8-1 11-8z', .3) + solid('gold', 'M18.5 33l2.2-9.5a5.3 5.3 0 1 1 4.6 0L27.5 33z', 'round'),
+  folder: solid('gold', 'M3 12q0-2 2-2h11.5q1 0 1.7.8l2.3 2.7H37q2 0 2 2V38H3z') + shade('M3 12q0-2 2-2h11.5q1 0 1.7.8l2.3 2.7H37q2 0 2 2V38H3z', .18) + solid('paper', 'M8 15l28-1.5V36H8z') + solid('gold', 'M2.5 39.5l5.5-19q.5-1.5 2-1.5h33q1.7 0 1.3 1.5l-5 17.5q-.5 1.5-2 1.5z') + gloss('M9 20.5h34l-.5 1.5h-34z', .6),
+  games: solid('plastic', 'M4 34l6-6h26l6 6v8q0 2-2 2H6q-2 0-2-2z') + solid('plastic', 'M4 34l6-6h26l6 6z') + shade('M4.5 34.5h37V42q0 1.4-1.4 1.4H6q-1.5 0-1.5-1.4z', .14) + p('#26353d', oval(20, 31, 7.5, 2.8)) + solid('steel', 'M18.3 16h3.4v15q-1.7 1-3.4 0z', 'tube') + solid('rust', disc(20, 11.5, 8), 'round') + gloss(oval(17, 8.3, 2.8, 1.9), .75) + solid('gold', oval(34, 31, 3.4, 1.7)) + p('#83ae40', disc(9, 39, 1.3)),
+  cake: solid('gold', 'M4 20v16q0 7 19 7t19-7V20z', 'tube') + p('#a8391a', 'M4.7 29q2 5.5 18.3 5.5T41.3 29v4Q39 38.5 23 38.5T4.7 33z') + solid('paper', 'M4 17v6q2 4 5 1.5 2 5.5 6 2.5 3 5 7 1.5 4 3.5 7-1 4 3 6-2.5 4 3 7-2v-6z') + solid('paper', oval(23, 17, 19, 6.5)) + solid('rust', disc(23, 11, 5), 'round') + gloss(oval(21.3, 9, 1.7, 1.2), .8) + line('#3a611d', 'M23.5 6.5q1-3.5 6-3.8', 1.7),
+  error: solid('rust', disc(23, 23, 20), 'round') + gloss('M23 4.5q13 0 17 12.5-17 6-34 0Q10 4.5 23 4.5z', .24) + line('#430f05', 'M16 16.5l15 15M31 16.5l-15 15', 6) + line('#fff', 'M15.5 15.5l15 15M30.5 15.5l-15 15', 5),
+  info: solid('paper', 'M23 3.5c12 0 20 7 20 16.5s-8 16.5-20 16.5q-2 0-4-.3L9 44l2-10.5C6 30.5 3 26 3 20 3 10.5 11 3.5 23 3.5z', 'round') + solid('sky', disc(23, 11.5, 3), 'round') + solid('sky', 'M20.3 17.5h5.4V30h-5.4z', 'tube'),
+  logo: around(23, 23, 11, solid('rust', 'M-5-10.5Q-3-17 2.5-22 2-16 5.5-10.5z')) + solid('gold', disc(23, 23, 12), 'round') + gloss(oval(19.5, 17.5, 5, 3), .5),
 };
 
 export function icon(name, size = 40) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" stroke-linejoin="round" stroke-linecap="round">${ICONS[name]}</svg>`;
-  return Object.assign(new Image(size, size), {src: 'data:image/svg+xml,' + encodeURIComponent(svg), alt: '', draggable: false, className: 'icon'});
+  const svg = ICONS[name], defs = Object.keys(MATERIALS).flatMap(tone => Object.keys(LIGHT).map(light => paint(svg, light, tone))).join('');
+  const page = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" stroke-linejoin="round" stroke-linecap="round"><defs>${defs}<filter id="drop" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="1.5" dy="1.8" stdDeviation="1" flood-color="#1c0f06" flood-opacity=".5"/></filter></defs><g filter="url(#drop)">${svg}</g></svg>`;
+  return Object.assign(new Image(size, size), {src: 'data:image/svg+xml,' + encodeURIComponent(page), alt: '', draggable: false, className: 'icon'});
 }
 
 /* ---------- cursors: [shape, x and y of the point that clicks, what stands in where pictures are refused] ---------- */

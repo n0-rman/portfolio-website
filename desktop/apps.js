@@ -149,7 +149,7 @@ function control(win) {
   win.body.classList.add('control');
   win.body.append(
     box('Appearance', choice('theme', 'Light', !settings.dark, () => { settings.dark = false; }, monitor('noon')), choice('theme', 'Dark', settings.dark, () => { settings.dark = true; }, monitor('midnight'))),
-    box('Sound', choice('sound', 'Off', !settings.sound, () => settings.setSound(false)), choice('sound', 'On', settings.sound, () => { settings.setSound(true); play('good'); })),
+    box('Sound', choice('sound', 'Off', !settings.sound, () => settings.setSound(false)), choice('sound', 'On', settings.sound, () => { settings.setSound(true); play('welcome'); })),
     make('div', {className: 'buttons'}, make('button', {className: 'btn', textContent: 'OK', onclick: () => win.close()})));
 }
 

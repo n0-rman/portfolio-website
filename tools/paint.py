@@ -307,48 +307,69 @@ def ovoo():
     return "".join(out)
 
 
-def camel(coat=FLAME, dark=RUST, line=BROWN, saddle=True):
-    """Two humps, facing left; the feet stand on y = 0."""
+def camel(coat=FLAME, dark=RUST, line=BROWN, saddle=True, asleep=False):
+    """Two humps, facing left, on y = 0: standing, or lying on folded legs with the neck along the ground, as camels sleep."""
+    down = 94 if asleep else 0
     def leg(points, colour, shade):
         d = parts(*points)
         ys = [y for part in points for _, y in part]
         return shape(d, colour, None, fade(shade, 0, max(ys), 0, min(ys), .8)) + ink(d[:-1], line, 4)
-    out = [leg([[(168, -140), (178, -100), (172, -62), (180, -14), (174, 0)], [(174, 0), (204, 0)], [(204, 0), (200, -20), (198, -62), (210, -104), (214, -140)]], dark, line),
+    out = [] if asleep else [leg([[(168, -140), (178, -100), (172, -62), (180, -14), (174, 0)], [(174, 0), (204, 0)], [(204, 0), (200, -20), (198, -62), (210, -104), (214, -140)]], dark, line),
            leg([[(312, -150), (300, -112), (314, -72), (298, -16), (290, 0)], [(290, 0), (320, 0)], [(320, 0), (324, -18), (340, -72), (344, -110), (352, -150)]], dark, line)]
-    tail = parts([(372, -198), (392, -178), (396, -140), (392, -108), (400, -84), (390, -58)], [(390, -58), (380, -84), (380, -110), (380, -144), (370, -170), (362, -178)])
+    tail = (parts([(380, -96), (408, -74), (416, -40), (438, -14), (466, -4)], [(466, -4), (434, 4), (402, -4), (388, -40), (372, -76)]) if asleep else
+            parts([(372, -198), (392, -178), (396, -140), (392, -108), (400, -84), (390, -58)], [(390, -58), (380, -84), (380, -110), (380, -144), (370, -170), (362, -178)]))
     out.append(shape(tail, dark, line, wide=3.6))
     body = [(24, -262), (14, -252), (16, -240), (30, -234), (52, -234), (66, -222), (70, -196), (78, -166), (96, -140), (122, -122), (152, -112), (200, -108),
             (250, -112), (296, -122), (330, -118), (362, -132), (378, -168), (376, -204), (356, -226), (334, -240), (326, -270), (310, -302), (290, -312),
             (270, -292), (258, -258), (240, -238), (222, -242), (212, -270), (196, -304), (176, -314), (158, -292), (150, -258), (138, -228), (124, -214),
             (112, -224), (106, -250), (100, -278), (86, -296), (64, -300), (44, -286)]
+    if asleep:
+        body = [(-66, -26), (-76, -16), (-74, -4), (-60, 2), (-38, 2), (-10, 0), (30, 2), (80, 3), (140, 3), (200, 4), (260, 4), (330, 3), (376, 0), (398, -24), (402, -66), (388, -102),
+                (362, -128), (336, -146), (326, -176), (310, -208), (290, -218), (270, -198), (258, -164), (240, -144), (222, -148), (212, -176), (196, -210), (176, -220), (158, -198),
+                (148, -164), (134, -134), (112, -108), (84, -84), (54, -64), (28, -50), (10, -48), (-4, -60), (-26, -64), (-46, -50)]
     d = curve(body, True)
-    out.append(shape(d, coat, None, fade(dark, 200, -96, 210, -210, .95), fade(OCHRE, 180, -320, 190, -250, .9), fade(OCHRE, 292, -318, 298, -250, .9), fade(dark, 120, -190, 70, -230, .6)))
+    out.append(shape(d, coat, None, fade(dark, 200, -96 + down, 210, -210 + down, .95), fade(OCHRE, 180, -320 + down, 190, -250 + down, .9), fade(OCHRE, 292, -318 + down, 298, -250 + down, .9),
+                     spot(coat, -30, -38, 66, 1) if asleep else fade(dark, 120, -190, 70, -230, .6)))
     # wool: under the neck, on the crown, on the humps
-    for x, y, tx, ty, w in ((60, -226, 44, -168, 9), (66, -206, 50, -140, 10), (72, -186, 58, -116, 11), (82, -164, 74, -92, 12), (98, -144, 94, -76, 12), (116, -130, 116, -70, 12), (134, -122, 140, -76, 11)):
+    wool = ((20, -14, -4, 6, 8), (38, -18, 16, 8, 9), (56, -22, 38, 9, 10), (76, -26, 60, 10, 11), (96, -30, 84, 10, 11)) if asleep else (
+        (60, -226, 44, -168, 9), (66, -206, 50, -140, 10), (72, -186, 58, -116, 11), (82, -164, 74, -92, 12), (98, -144, 94, -76, 12), (116, -130, 116, -70, 12), (134, -122, 140, -76, 11))
+    for x, y, tx, ty, w in wool:
         mx, my = (x + tx) / 2 - 5, (y + ty) / 2
         out.append(shape(parts([(x - w * .4, y - 6), (mx - w * .5, my), (tx, ty)], [(tx, ty), (mx + w * 1.3, my + 4), (x + w * 1.8, y + 4)]), dark, line, fade(line, tx, ty, x, y, .8), wide=3))
     out.append(ink(d, line, 4.6))
     for x, lean in ((182, -1), (292, 1)):
         for i in range(4):
             a = (i - 1.5) * 13
-            out.append(shape(parts([(x + a - 8, -296 + abs(a) * .7), (x + a + lean * 4, -330 + abs(a))], [(x + a + lean * 4, -330 + abs(a)), (x + a + 8, -296 + abs(a) * .7), (x + a - 8, -296 + abs(a) * .7)]), dark, line, wide=2.8))
-        out.append(ink(curve([(x - 20, -262), (x - 8, -276), (x + 8, -276), (x + 20, -262)]), line, 2.6))
-    out += [leg([[(128, -148), (132, -104), (126, -66), (134, -16), (126, 0)], [(126, 0), (160, 0)], [(160, 0), (156, -18), (156, -64), (170, -104), (176, -146)]], coat, dark),
+            foot, tip = -296 + abs(a) * .7 + down, -330 + abs(a) + down
+            out.append(shape(parts([(x + a - 8, foot), (x + a + lean * 4, tip)], [(x + a + lean * 4, tip), (x + a + 8, foot), (x + a - 8, foot)]), dark, line, wide=2.8))
+        out.append(ink(curve([(x - 20, -262 + down), (x - 8, -276 + down), (x + 8, -276 + down), (x + 20, -262 + down)]), line, 2.6))
+    if asleep:
+        haunch = curve([(296, 2), (284, -26), (300, -62), (336, -84), (374, -74), (394, -42), (388, -8), (344, 5)], True)
+        shin = curve([(100, -4), (98, -24), (118, -42), (152, -46), (184, -36), (196, -16), (184, 2), (140, 6)], True)
+        for limb, low, high in ((haunch, 4, -80), (shin, 6, -46)):
+            out.append(shape(limb, coat, None, fade(dark, 0, low, 0, high, .8)) + ink(limb, line, 4))
+        out += [leg([[(300, -22), (268, -24), (240, -14), (236, 4)], [(236, 4), (270, 7), (306, 5)], [(306, 5), (312, -10), (300, -22)]], coat, dark),
+                ink(curve([(186, -26), (160, -20), (132, -22)]), line, 2.8), ink(curve([(256, -18), (252, -6), (254, 4)]), line, 2.8)]
+    else:
+        out += [leg([[(128, -148), (132, -104), (126, -66), (134, -16), (126, 0)], [(126, 0), (160, 0)], [(160, 0), (156, -18), (156, -64), (170, -104), (176, -146)]], coat, dark),
             leg([[(334, -172), (334, -122), (354, -82), (340, -18), (330, 0)], [(330, 0), (364, 0)], [(364, 0), (366, -20), (384, -84), (380, -128), (380, -176)]], coat, dark)]
-    out += [shape(parts([(120 + i * 14, -150), (124 + i * 14, -124), (129 + i * 14, -98)], [(129 + i * 14, -98), (138 + i * 14, -124), (140 + i * 14, -150)]), dark, line, wide=2.8) for i in range(4)]
-    out.append(grain(curve([(334, -196), (380, -196), (384, -150), (356, -120), (326, -150)], True), spot(coat, 356, -168, 46, 1)))
-    # head
-    out += [shape(parts([(80, -290), (88, -316), (100, -318)], [(100, -318), (102, -300), (94, -284)]), dark, line, wide=3.2),
+        out += [shape(parts([(120 + i * 14, -150), (124 + i * 14, -124), (129 + i * 14, -98)], [(129 + i * 14, -98), (138 + i * 14, -124), (140 + i * 14, -150)]), dark, line, wide=2.8) for i in range(4)]
+        out.append(grain(curve([(334, -196), (380, -196), (384, -150), (356, -120), (326, -150)], True), spot(coat, 356, -168, 46, 1)))
+    eye = [(44, -270), (56, -263), (70, -269)]
+    lids = ink(curve(eye), line, 4) + "".join(ink(f"M{x} {y}l{lean} 8", line, 3) for x, y, lean in ((48, -267, -4), (56, -263, -1), (64, -265, 3)))
+    head = [shape(parts([(80, -290), (88, -316), (100, -318)], [(100, -318), (102, -300), (94, -284)]), dark, line, wide=3.2),
             shape(parts([(56, -298), (52, -322), (66, -312), (74, -330), (80, -312), (94, -318), (92, -294)], [(92, -294), (74, -288), (56, -298)]), dark, line, wide=3),
-            ink(curve([(46, -270), (56, -276), (68, -270), (58, -264), (46, -270)]), line, 3), f'<circle cx="57" cy="-270" r="3.4" fill="{line}"/>',
+            lids if asleep else ink(curve([(46, -270), (56, -276), (68, -270), (58, -264), (46, -270)]), line, 3) + f'<circle cx="57" cy="-270" r="3.4" fill="{line}"/>',
             ink(curve([(22, -240), (36, -246), (48, -242)]), line, 3), ink(curve([(20, -254), (26, -256)]), line, 3),
             ink(curve([(30, -262), (40, -250), (60, -246), (90, -262), (98, -282)]), SKY, 6), ink(curve([(30, -262), (40, -250), (60, -246), (90, -262), (98, -282)]), CREAM, 1.6, 'stroke-dasharray="2 9"')]
+    out.append(put(-90, 236, "".join(head)) if asleep else "".join(head))
     if saddle:
         rug = parts([(202, -262), (222, -244), (242, -240), (266, -262)], [(266, -262), (274, -210), (270, -150)], [(270, -150), (236, -140), (200, -148)], [(200, -148), (194, -204), (202, -262)])
-        out += [shape(rug, DEEP, line, fade("#12333c", 236, -140, 236, -230, .8), wide=4), inside(rug, ink(curve([(270, -168), (236, -158), (198, -166)]), OCHRE, 7), ink(curve([(272, -156), (236, -146), (196, -154)]), RUST, 6)),
+        cloth = [shape(rug, DEEP, line, fade("#12333c", 236, -140, 236, -230, .8), wide=4), inside(rug, ink(curve([(270, -168), (236, -158), (198, -166)]), OCHRE, 7), ink(curve([(272, -156), (236, -146), (196, -154)]), RUST, 6)),
                 ink(curve(spiral(222, -200, 15, 1.2, 0, 1)), OCHRE, 4), ink(curve(spiral(252, -200, 15, 1.2, math.pi, -1)), OCHRE, 4),
                 ink(curve([(237, -196), (237, -178)]), OCHRE, 4), shape(curve([(237, -232), (245, -222), (237, -212), (229, -222)], True), FLAME, OCHRE, wide=2.4)]
-        out += [ink(f"M{x} {-146 + abs(x - 236) * -.06}v14", OCHRE, 3.4) for x in range(206, 270, 9)]
+        cloth += [ink(f"M{x} {-146 + abs(x - 236) * -.06}v14", OCHRE, 3.4) for x in range(206, 270, 9)]
+        out.append(put(0, down, "".join(cloth)))
     return "".join(out)
 
 
@@ -427,7 +448,7 @@ def land():
         line = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for a, b in zip(left, back)]
         flow.append(ink(curve(line), CREAM, w, f'opacity="{o}"'))
     out.append(shape(water, "#4f9fb0", DEEP, fade("#1f6078", 1100, 820, 1080, 560, .95), fade(CREAM, 1060, 470, 1080, 580, .8), wide=4.5) + inside(water, *flow))
-    # the hill of the ovoo on the left, the camels' hill on the right
+    # the hill of the ovoo on the left, the camels' hill on the right; the camels are a layer of their own
     near = [(-40, 520), (160, 486), (360, 474), (560, 500), (740, 560), (860, 640), (900, 730), (900, 830), (-40, 830)]
     d = curve(near[:-1]) + "L-40 830Z"
     out.append(shape(d, "#8f9c48", PINE, fade(PINE, 300, 860, 420, 500, .9), fade("#d9c565", 420, 460, 400, 580, .8), wide=4.6))
@@ -436,7 +457,7 @@ def land():
     d = curve(d2points) + "L2440 830Z"
     out.append(shape(d, "#a39a48", PINE, fade(PINE, 1900, 880, 1960, 520, .9), fade("#e2bd62", 1980, 470, 1960, 600, .85), wide=4.6))
     out.append(inside(d, *(ink(curve([(x, y + k * 36 + (y - 470) * k * .08) for x, y in d2points]), PINE, 2.4, f'opacity="{.5 - k * .06}"') for k in range(1, 7))))
-    out += [put(640, 548, ovoo(), .78), put(1928, 548, camel(OCHRE, FLAME, saddle=False), .46), put(1520, 716, camel())]
+    out.append(put(640, 548, ovoo(), .78))
     for i, (x, y, size) in enumerate(((760, 610, 34), (1480, 730, 30), (2130, 560, 30), (2260, 590, 38), (300, 560, 30), (120, 580, 36))):
         out.append(tuft(x, y, size, i))
     # lilies in front
@@ -449,7 +470,7 @@ def land():
 
 
 def land_tall():
-    """The same valley for a phone held upright: the mountain above, the river below it, one camel."""
+    """The same valley for a phone held upright: the mountain above, the river below it."""
     out = [
         range_([(-40, 330), (90, 270), (210, 300), (380, 240), (560, 296), (680, 236), (800, 290)], "#b7cfca", "#6f9fa3", "#7fb0b2", 620, ((26, .25, 2.6, .5), (56, .4, 2.2, .3))),
         crag(600, 520, 470, 330, "#8fb3b4", "#2f5f69", "#3f7682", "#e6d6b2", seed=4), crag(130, 520, 430, 280, "#9bbcb9", "#2f5f69", "#4c838c", "#e6d6b2", seed=9),
@@ -470,10 +491,19 @@ def land_tall():
         d = curve(top) + f"L{edge} 1040Z"
         out.append(shape(d, fill, PINE, fade(PINE, edge, 1040, edge, 600, .9), fade(glow, edge, 550, edge, 700, .8), wide=4.6))
         out.append(inside(d, *(ink(curve([(x, y + k * 36) for x, y in top[:-1]]), PINE, 2.4, f'opacity="{.5 - k * .06}"') for k in range(1, 7))))
-    out += [put(145, 636, ovoo(), .52), put(388, 728, camel(), .74), tuft(190, 700, 30, 1), tuft(690, 640, 32, 4), tuft(560, 790, 34, 5),
+    out += [put(145, 636, ovoo(), .52), tuft(190, 700, 30, 1), tuft(690, 640, 32, 4), tuft(560, 790, 34, 5),
             stem([(150, 1040), (156, 940), (120, 850), (150, 800)]), stem([(70, 1040), (66, 980), (30, 930)], 8), leaf(156, 980, 150, -36), leaf(152, 930, 130, -150, fill=OLIVE), leaf(70, 1020, 140, -30, fill=OLIVE),
             put(156, 836, lily(-6), .98), feather_grass(560, 1040, 230, 70, 2), tuft(640, 1040, 90, 21), tuft(360, 1040, 60, 24)]
     return 760, 1000, "".join(out)
+
+
+def camels(asleep=False):
+    """On the sheet of the land, so that they need no placing: awake by day, asleep by night."""
+    return W, H, put(1928, 548, camel(OCHRE, FLAME, saddle=False, asleep=asleep), .46) + put(1592 if asleep else 1520, 722 if asleep else 716, camel(asleep=asleep))
+
+
+def camel_tall(asleep=False):
+    return 760, 1000, put(490, 800, camel(asleep=True), .58) if asleep else put(388, 728, camel(), .74)
 
 
 def cranes():
@@ -498,7 +528,8 @@ def spray():
 LAYERS = {
     "sun": sun, "moon": moon, "stars": stars, "spray": spray,
     "cloud-1": lambda: cloud(620, (2, 5), 1, -.1), "cloud-2": lambda: cloud(440, (1, 3), 2, .12), "cloud-3": lambda: cloud(560, (2, 4), 9, .1),
-    "cranes": cranes, "land": land, "land-tall": land_tall,
+    "cranes": cranes, "camels": camels, "camels-asleep": lambda: camels(True), "land": land,
+    "camels-tall": camel_tall, "camels-asleep-tall": lambda: camel_tall(True), "land-tall": land_tall,
 }
 
 
@@ -517,6 +548,7 @@ def main(names):
             image.save(target, quality=70, method=6)
             print(f"{target.relative_to(ROOT)}  {target.stat().st_size // 1024} KB")
             if name == "land":                              # the two little monitors in Settings
+                image.alpha_composite(Image.open(target.with_name("camels.webp")))
                 image.resize((480, 160), Image.LANCZOS).save(target.with_name("land-small.webp"), quality=80, method=6)
     finally:
         chrome.close()

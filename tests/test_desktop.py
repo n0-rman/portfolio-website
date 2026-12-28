@@ -1,10 +1,13 @@
 """The desktop in a real browser: a real mouse and a real finger, on the real server with a stand-in for the model."""
 import json, re, time
+from pathlib import Path
 
 import pytest
 
 from tests.browser import CHROME, Chrome
 from tests.test_page import prices, site  # noqa: F401  (fixtures)
+
+ROOT = Path(__file__).resolve().parent.parent
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 ICONS = "[...document.querySelectorAll('#icons .item')]"
@@ -382,6 +385,24 @@ def test_sound_is_off_until_it_is_asked_for(desk):
     assert desk.js("made") == 0
     click(desk, "[...document.querySelectorAll('.choice')].find(c => c.textContent === 'On')")
     assert desk.js("[made, localStorage.xp_sound]") == [1, "on"]
+
+
+def test_every_sound_is_heard_and_none_is_too_loud(desk):
+    calls = [call for file in (ROOT / "desktop").glob("*.js") for call in re.findall(r"\bplay\(([^)]*)\)", file.read_text())]
+    sounds = sorted({name for call in calls for name in re.findall(r"'(\w+)'", call)})
+    assert len(sounds) == 10
+    click(desk, icon("Contact"))                            # a page is silent until it is touched
+    for name in sounds:
+        loudest = desk.js(f"""(async () => {{
+            let room;
+            window.AudioContext = function () {{ return room = new OfflineAudioContext(1, 44100, 44100); }};
+            OfflineAudioContext.prototype.resume = () => {{}};
+            const {{play, settings}} = await import('./desktop/settings.js?{name}');
+            settings.sound = true;
+            play('{name}');
+            return (await room.startRendering()).getChannelData(0).reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+        }})()""")
+        assert .03 < loudest < .9, name
 
 
 def test_the_game_from_start_to_win_and_lose(desk):

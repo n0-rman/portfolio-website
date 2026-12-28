@@ -47,7 +47,7 @@ export function openWindow(app) {
   const win = {
     id: app.id, el, body, minimized: false, onclose: null,
     focus() {
-      if (win.minimized) { win.minimized = false; el.classList.remove('minimized'); zoom(win.task, el); }
+      if (win.minimized) { win.minimized = false; el.classList.remove('minimized'); zoom(win.task, el); play('restore'); }
       if (!el.classList.contains('active')) el.style.zIndex = ++top;
       show(win);
       if (!el.contains(document.activeElement)) el.focus({preventScroll: true});

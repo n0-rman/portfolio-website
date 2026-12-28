@@ -5,8 +5,9 @@ Everything is drawn here: no Microsoft assets, no downloads, no copied picture.
 
 ## Rules
 - The print leads. Ink outline in a darker shade of its own colour, flat fill, sprayed grain for shade. Nothing is a perfect circle or a clean ruler line.
-- What is in it: the sun and the moon with faces, a holy mountain, red cliffs, a river, an ovoo with blue khadag scarves, Bactrian camels, red steppe lilies, cranes, the Seven Gods (Big Dipper).
-- XP keeps its shapes: blue taskbar, green start button, beveled windows. Its blues, greens and greys are mixed from the print's colours. No glass, pills or emoji.
+- What is in it: the sun and the moon with faces, a holy mountain, red cliffs, a river, an ovoo with blue khadag scarves, Bactrian camels (awake by day, asleep on the ground by night), red steppe lilies, cranes, the Seven Gods (Big Dipper).
+- XP keeps its shapes: blue taskbar, green start button, beveled windows. Its blues and greys are mixed from the print's colours; the start button has Luna's own green, with the hammer pattern pressed into it. No glass, pills or emoji.
+- Icons are from 2001, not from the print: seen a little from the side, lit from the top left, shaded, a thin dark edge, a soft shadow. Smooth, never pixels.
 - One way to each thing. What lies on the desktop is not in the start menu. The explorer shows the same desktop, because that is what an explorer does.
 - About Me is a window that is always there: it can be minimized, never closed. Nothing else opens by itself.
 - The FX tool keeps its own white design in both themes; only the window around it is ours.
@@ -28,6 +29,10 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 ## Motion
 - Title bar zooms to its taskbar button in 200ms. Clouds drift slowly; nothing else in the wallpaper moves.
 - Day to night: 600ms crossfade, the sun sinks and the moon rises. `prefers-reduced-motion`: instant and still.
+
+## Sound (off until it is switched on)
+- Bell, piano, pad and a rush of air in a small room, made in the browser. Own notes from the five-note scale D E F# A B.
+- Never the Windows sounds or their melodies: Microsoft does not allow the use of its product sounds without permission.
 
 ## Files
 - `tools/paint.py` paints `desktop/art/*.webp` (needs Chrome and Pillow, only when the picture changes)

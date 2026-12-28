@@ -15,7 +15,7 @@ $('#desktop').onpointerdown = e => {
 
 /* ---------- start menu ---------- */
 const start = $('#start'), startButton = $('#start-button');
-startButton.prepend(icon('logo', 16));
+startButton.prepend(icon('logo', 22));
 
 const entry = id => make('button', {className: 'entry', onclick() { closeStart(); launch(id); }}, icon(APPS[id].icon, 16), APPS[id].name);
 const lines = els => els.map(el => make('li', {}, el));
