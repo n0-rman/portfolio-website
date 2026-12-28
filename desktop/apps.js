@@ -96,7 +96,7 @@ function project(win) {
       make('header', {}, icon('project', 48), make('div', {}, make('h3', {textContent: 'FX Forecaster'}), text('Finance, AI'))),
       part('What it is', text('Upload price history, confirm the columns, then get a range forecast in 30-minute steps.')),
       part('What I did', text('[Placeholder: what you built yourself, in your own words]')),
-      part('Stack', list('dots', ['Python server on my own computer', 'Kronos model, run with PyTorch', 'Backtester with a SQLite research log', 'Plain HTML, CSS and JavaScript, charts with Lightweight Charts'].map(text))),
+      part('Stack', list('dots', ['Python, with a local server', 'Kronos model, run with PyTorch', 'Backtester with a SQLite research log', 'Plain HTML, CSS and JavaScript, charts with Lightweight Charts'].map(text))),
       part('Links', make('p', {}, ...['forecaster', 'backtester'].map(id => make('button', {className: 'btn', onclick: () => launch(id)}, icon(APPS[id].icon, 16), 'Open the ' + APPS[id].name)))),
       part('Screenshots', shot('forecaster.webp', 'Forecaster, on invented prices'), shot('backtester.webp', 'Backtester, on invented prices'))));
 }
