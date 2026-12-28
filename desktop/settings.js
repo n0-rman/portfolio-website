@@ -10,9 +10,9 @@ export const taps = matchMedia('(pointer: coarse)');
 
 export const settings = {
   get dark() { return document.documentElement.dataset.theme === 'dark'; },
-  set dark(on) { keep('xp_theme', document.documentElement.dataset.theme = on ? 'dark' : 'light'); dispatchEvent(new Event('settings')); },
+  set dark(on) { keep('xp_theme', document.documentElement.dataset.theme = on ? 'dark' : 'light'); },
   sound: kept('xp_sound') === 'on',
-  setSound(on) { this.sound = on; keep('xp_sound', on ? 'on' : 'off'); dispatchEvent(new Event('settings')); },
+  setSound(on) { this.sound = on; keep('xp_sound', on ? 'on' : 'off'); },
 };
 
 /* Sounds are made on the spot: [frequency, start, length] in Hz and seconds. */
@@ -22,7 +22,7 @@ const SOUNDS = {
   bad: [[247, 0, .14], [208, .13, .26]], pick: [[620, 0, .04]],
 };
 let audio;
-export function note(frequency, start = 0, length = .15, loud = .07) {
+function note(frequency, start = 0, length = .15, loud = .07) {
   if (!settings.sound) return;
   audio ??= new AudioContext();
   audio.resume();

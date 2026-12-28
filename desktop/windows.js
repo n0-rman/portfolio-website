@@ -25,7 +25,8 @@ function show(active) {
 /* The desktop itself was clicked: no window is in front any more. */
 export const unfocus = () => show();
 
-/* `app`: {id, title, icon, w, h, x, y, dialog, build(win)}. A program that is open already comes to the front. */
+/* `app`: {id, title, icon, w, h, x, y, dialog, pinned, quiet, build(win)}. A program that is open already comes to the front.
+   A pinned window can only be minimized, so it is never lost. */
 export function openWindow(app) {
   const known = wins.get(app.id);
   if (known) { known.focus(); return known; }
@@ -34,10 +35,12 @@ export function openWindow(app) {
   const button = (name, label, act) => make('button', {className: 'cap ' + name, ariaLabel: label, title: label, onclick: act});
   const heading = make('h2', {id: 'title-' + app.id, textContent: title});
   const min = !app.dialog && button('min', 'Minimize', () => win.minimize());
-  const max = !app.dialog && button('max', 'Maximize', () => win.maximize());
-  const bar = make('header', {className: 'title'}, icon(app.icon, 16), heading, ...[min, max].filter(Boolean), button('close', 'Close', () => win.close()));
+  const sizable = !app.dialog && !app.pinned;
+  const max = sizable && button('max', 'Maximize', () => win.maximize());
+  const close = !app.pinned && button('close', 'Close', () => win.close());
+  const bar = make('header', {className: 'title'}, icon(app.icon, 16), heading, ...[min, max, close].filter(Boolean));
   const body = make('div', {className: 'body'});
-  const el = make('section', {className: 'win' + (app.dialog ? ' dialog' : ''), tabIndex: -1}, bar, body);
+  const el = make('section', {className: 'win' + (app.dialog ? ' dialog' : app.pinned ? ' pinned' : ''), tabIndex: -1}, bar, body);
   el.setAttribute('role', app.dialog ? 'alertdialog' : 'dialog');
   el.setAttribute('aria-labelledby', heading.id);
 
@@ -78,9 +81,11 @@ export function openWindow(app) {
   const {w: W, h: H} = room(), w = Math.min(app.w, W - 16), h = app.h && Math.min(app.h, H - 16), step = 22 * (opened++ % 6);
   Object.assign(el.style, {width: w + 'px', height: h ? h + 'px' : 'auto'});
   if (!app.dialog) {
-    win.task = make('button', {className: 'task', onclick: () => el.classList.contains('active') ? win.minimize() : win.focus()},
+    win.task = make('button', {className: 'task', title, ariaLabel: title, onclick: () => el.classList.contains('active') ? win.minimize() : win.focus()},
       icon(app.icon, 16), make('span', {textContent: title}));
     tasks.append(win.task);
+  }
+  if (sizable) {
     bar.ondblclick = e => e.target.closest('button') || phone.matches || win.maximize();
     for (const way of ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se']) {
       const edge = make('i', {className: 'edge ' + way});
@@ -88,7 +93,7 @@ export function openWindow(app) {
       el.append(edge);
     }
   }
-  bar.onpointerdown = e => { if (!e.target.closest('button') && !el.classList.contains('maximized')) drag(e, el, room()); };
+  bar.onpointerdown = e => { if (!e.target.closest('button') && !el.classList.contains('maximized')) drag(e, el); };
   el.addEventListener('pointerdown', () => el.classList.contains('active') || win.focus());
   if (app.dialog) el.onkeydown = e => { if (e.key === 'Escape') win.close(); };
 
@@ -121,14 +126,10 @@ function follow(e, move, done) {
 }
 
 /* Windows on a phone fill the screen and stay put. */
-export function drag(e, el, area) {
-  if (phone.matches && el.closest('#windows') && !el.classList.contains('dialog')) return;
+function drag(e, el) {
+  if (phone.matches && !el.classList.contains('dialog')) return;
   const x = el.offsetLeft, y = el.offsetTop;
-  follow(e, (dx, dy) => {
-    if (el.closest('#windows')) return place(el, x + dx, y + dy);
-    el.style.left = Math.min(Math.max(x + dx, 0), area.w - el.offsetWidth) + 'px';
-    el.style.top = Math.min(Math.max(y + dy, 0), area.h - el.offsetHeight) + 'px';
-  });
+  follow(e, (dx, dy) => place(el, x + dx, y + dy));
 }
 
 function resize(e, win, way) {

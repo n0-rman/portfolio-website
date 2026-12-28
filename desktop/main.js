@@ -1,8 +1,7 @@
 /* The shell: icons, start menu, taskbar and tray. */
-import './scene.js';
 import {icon} from './art.js';
 import {APPS, DESKTOP, launch, program} from './apps.js';
-import {phone, play, settings, taps} from './settings.js';
+import {phone, play, taps} from './settings.js';
 import {make, openWindow, unfocus} from './windows.js';
 
 const $ = s => document.querySelector(s);
@@ -18,7 +17,7 @@ $('#desktop').onpointerdown = e => {
 const start = $('#start'), startButton = $('#start-button');
 startButton.prepend(icon('logo', 16));
 
-const entry = (id, size = 16) => make('button', {className: 'entry', onclick() { closeStart(); launch(id); }}, icon(APPS[id].icon, size), APPS[id].name);
+const entry = id => make('button', {className: 'entry', onclick() { closeStart(); launch(id); }}, icon(APPS[id].icon, 16), APPS[id].name);
 const lines = els => els.map(el => make('li', {}, el));
 function flyout(name, picture, inside) {
   const menu = make('ul', {className: 'fly', hidden: true}, ...lines(inside));
@@ -29,14 +28,12 @@ function flyout(name, picture, inside) {
   both.onpointerleave = e => { if (e.pointerType === 'mouse') open(false); };
   return both;
 }
+/* Only what does not lie on the desktop. */
 function buildStart() {
-  const entries = (ids, size) => ids.map(id => entry(id, size));
-  const programs = flyout('All Programs', 'folder', [flyout('Games', 'games', entries(['game'])), ...entries([...DESKTOP, 'settings'])]);
+  const programs = flyout('All Programs', 'folder', [flyout('Games', 'games', [entry('game')])]);
   start.replaceChildren(
     make('header', {}, Object.assign(new Image(40, 48), {src: 'me.webp', alt: ''}), make('b', {textContent: 'Altanbagana'})),
-    make('div', {className: 'columns'},
-      make('ul', {}, ...lines([...entries(['project', 'forecaster', 'backtester', 'mail', 'interests', 'cv'], 32), programs])),
-      make('ul', {}, ...lines(entries(['about', 'computer', 'settings', 'impressum', 'privacy'])))),
+    make('ul', {}, ...lines([...['settings', 'impressum', 'privacy'].map(entry), programs])),
     make('p', {textContent: '\u00a9 2026 Altanbagana. All rights reserved.'}));
 }
 function openStart() { buildStart(); start.hidden = false; startButton.ariaExpanded = 'true'; }
@@ -48,14 +45,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !start.hidden) { cl
 start.addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('#start, #start-button')) closeStart(); });
 
 /* ---------- tray ---------- */
-const sound = $('#tray-sound'), [hours, date] = $('#clock').children;
-sound.onclick = () => { settings.setSound(!settings.sound); play('good'); };
-function showSound() {
-  sound.replaceChildren(icon(settings.sound ? 'loud' : 'silent', 16));
-  sound.ariaLabel = sound.title = settings.sound ? 'Sound is on' : 'Sound is off';
-}
-addEventListener('settings', showSound);
-showSound();
+const [hours, date] = $('#clock').children;
 function tick() {
   const now = new Date(), time = now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
   if (hours.textContent === time) return;
@@ -69,13 +59,13 @@ setInterval(tick, 1000);
 
 /* one hint for the mouse; a finger needs none */
 if (!taps.matches && !phone.matches) setTimeout(() => {
-  const tip = make('aside', {id: 'tip', role: 'status'}, icon('info', 16), make('p', {textContent: 'Double-click an icon to open it. Everything else is under start.'}),
+  const tip = make('aside', {id: 'tip', role: 'status'}, icon('info', 16), make('p', {textContent: 'Double-click an icon to open it.'}),
     make('button', {ariaLabel: 'Close tip', textContent: '\u00d7', onclick: () => tip.remove()}));
   document.body.append(tip);
   play('tip');
+  addEventListener('pointerdown', () => tip.remove(), {capture: true, once: true});
   setTimeout(() => tip.remove(), 9000);
 }, 1500);
 
-/* ---------- as the desk was left: the gadget, and on a big screen the project beside it ---------- */
-$('#about').hidden = false;
-if (!phone.matches) openWindow({id: 'project', ...APPS.project, quiet: true});
+/* ---------- as the desk was left ---------- */
+openWindow({id: 'about', ...APPS.about});
