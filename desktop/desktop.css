@@ -389,7 +389,7 @@ legend{padding:0 4px;color:var(--group-ink)}
 }
 
 /* Naadam race and archery: the picture fills what the panel leaves. Their print colours are those of .game */
-:is(.race,.archery,.builder,.wander){overflow:hidden;touch-action:none;-webkit-touch-callout:none}
+:is(.race,.archery,.builder,.wander,.fiddler){overflow:hidden;touch-action:none;-webkit-touch-callout:none}
 .steppe{position:relative;flex:1 1 auto;min-height:0;aspect-ratio:780/454;overflow:hidden}.steppe canvas{position:absolute;inset:0;width:100%;height:100%}
 .course{position:absolute;left:12px;right:12px;top:8px;height:28px;border:2px solid var(--line);border-radius:var(--cut);background:var(--sheet);overflow:hidden}
 .course svg{position:absolute;inset:0;width:100%;height:100%}.course path{fill:#a9b455;stroke:#1f4a38;stroke-width:2;vector-effect:non-scaling-stroke}
@@ -397,12 +397,12 @@ legend{padding:0 4px;color:var(--group-ink)}
 .course .mine{width:14px;height:14px;margin:-5px 0 0 -2px;border-width:2px}
 .course .flag{left:auto;right:9px;top:2px;width:2px;height:18px;border:0;border-radius:0;background:var(--line)}
 .course .flag::after{content:"";position:absolute;right:2px;top:0;width:15px;height:10px;background:var(--rust);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
-:is(.race,.archery,.builder,.wander) .board{left:12px;top:44px;gap:14px}.rank{min-width:72px}.rank b{display:inline-block;transform-origin:100% 60%;font:700 19px/1 var(--caption);color:var(--rust)}.time{min-width:44px;font-variant-numeric:tabular-nums}
-.halt{display:grid;place-items:center;width:24px;height:24px;margin:-4px -8px -4px 0}@media(pointer:coarse){:is(.race,.archery,.builder,.wander){--tap:44px}.halt{width:44px;height:44px;margin:-12px -8px -12px 0}}
+:is(.race,.archery,.builder,.wander,.fiddler) .board{left:12px;top:44px;gap:14px}.rank{min-width:72px}.rank b{display:inline-block;transform-origin:100% 60%;font:700 19px/1 var(--caption);color:var(--rust)}.time{min-width:44px;font-variant-numeric:tabular-nums}
+.halt{display:grid;place-items:center;width:24px;height:24px;margin:-4px -8px -4px 0}@media(pointer:coarse){:is(.race,.archery,.builder,.wander,.fiddler){--tap:44px}.halt{width:44px;height:44px;margin:-12px -8px -12px 0}}
 .halt::before{content:"";width:5px;height:14px;border:solid var(--line);border-width:0 4px}
 .call{position:absolute;inset:22% 0 auto;text-align:center;color:var(--rust);font:700 max(44px,64*var(--u))/1 var(--caption);-webkit-text-stroke:.14em var(--sheet);paint-order:stroke fill;pointer-events:none}.call.go{color:#2b77b0;scale:1.25}
 .word{position:absolute;left:0;top:0;padding:3px 9px;border:2px solid var(--line);border-radius:var(--cut);background:var(--sheet);font:700 max(14px,14*var(--u))/1.2 var(--caption);white-space:nowrap;visibility:hidden;pointer-events:none}.word.on{visibility:visible}
-:is(.race,.archery,.builder,.wander) .panel{flex:none;grid-template-columns:auto 1fr auto;gap:0 20px;align-items:center;touch-action:none}
+:is(.race,.archery,.builder,.wander,.fiddler) .panel{flex:none;grid-template-columns:auto 1fr auto;gap:0 20px;align-items:center;touch-action:none}
 .lanes{display:flex;gap:8px}.lane{width:58px;height:58px;flex:none}.lane::before{content:"";width:26px;height:20px;background:var(--rust);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}.lane.down::before{transform:scaleY(-1)}.lane[aria-disabled=true]::before{opacity:.35}
 .strength{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;color:var(--sheet);font-weight:700}
 .meter{position:relative;grid-column:1/-1;height:26px;border:2px solid var(--line);border-radius:var(--cut);background:#12343d;overflow:hidden}
@@ -413,32 +413,32 @@ legend{padding:0 4px;color:var(--group-ink)}
 .jump{position:absolute;left:-26px;top:-26px;width:52px;height:52px;z-index:1;background:url(art/race/airag.webp) 50%/contain no-repeat;pointer-events:none}.jump.khadag{background-image:url(art/race/khadag.webp)}
 .medal{display:block;width:150px;height:150px;background:url(art/race/medal.webp) calc(var(--n)*50%) 0/300% 100%}
 /* a poster that is too high for its window scrolls, its buttons stay in sight */
-:is(.race,.archery,.builder,.wander) .curtain{overflow:auto;touch-action:pan-y}:is(.race,.archery,.builder,.wander) .poster{max-width:min(600px,100%);margin:auto;gap:8px;padding-bottom:14px}:is(.race,.archery,.builder,.wander) .ways{position:sticky;bottom:-12px;justify-self:stretch;padding:4px 0 8px;background:var(--sheet)}
+:is(.race,.archery,.builder,.wander,.fiddler) .curtain{overflow:auto;touch-action:pan-y}:is(.race,.archery,.builder,.wander,.fiddler) .poster{max-width:min(600px,100%);margin:auto;gap:8px;padding-bottom:14px}:is(.race,.archery,.builder,.wander,.fiddler) .ways{position:sticky;bottom:-12px;justify-self:stretch;padding:4px 0 8px;background:var(--sheet)}
 .races{display:grid;gap:4px;width:100%}
 .races button{display:grid;grid-template-columns:96px 118px 48px 1fr;align-items:baseline;gap:8px;min-height:max(30px,var(--tap));padding:4px 12px;border:2px solid var(--line);border-radius:var(--cut);background:#fffaf0;font-size:13px;text-align:left}
 .races b{font:700 16px/1.2 var(--caption)}.record{text-align:right}.races [aria-pressed=true]{background:var(--ochre)}.races :disabled{background:none;border-color:#0000;color:#7a5a3c}
-:is(.race,.archery,.builder,.wander) .ways .send{min-height:44px;padding:6px 22px}.ways .send+.send{background:var(--sheet);color:var(--rust);font-size:18px}.game .ways .send+.send:hover{background:#fffaf0}
+:is(.race,.archery,.builder,.wander,.fiddler) .ways .send{min-height:44px;padding:6px 22px}.ways .send+.send{background:var(--sheet);color:var(--rust);font-size:18px}.game .ways .send+.send:hover{background:#fffaf0}
 @media(max-width:767px){
   .steppe{flex:0 1 auto;aspect-ratio:376/320}
-  :is(.race,.archery,.builder,.wander) .board{position:static;margin:8px 8px 0;font-size:13px}:is(.race,.archery,.builder,.wander) .panel{flex:1 0 auto;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:10px;align-items:stretch}.strength{grid-column:1/-1;grid-row:1}
+  :is(.race,.archery,.builder,.wander,.fiddler) .board{position:static;margin:8px 8px 0;font-size:13px}:is(.race,.archery,.builder,.wander,.fiddler) .panel{flex:1 0 auto;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:10px;align-items:stretch}.strength{grid-column:1/-1;grid-row:1}
   .lanes{flex-direction:column}.lane{flex:1 0 44px;width:auto;height:auto}.lane::before{width:46px;height:36px}.halt{width:44px;height:44px;margin:-6px -8px -6px auto}
   .game .chu{font-size:38px}.chu small{font-size:13px}
-  :is(.race,.archery,.builder,.wander) .poster{gap:6px;padding:26px 14px 6px;line-height:1.4}:is(.race,.archery,.builder,.wander) .ways .send{padding:6px 14px}
+  :is(.race,.archery,.builder,.wander,.fiddler) .poster{gap:6px;padding:26px 14px 6px;line-height:1.4}:is(.race,.archery,.builder,.wander,.fiddler) .ways .send{padding:6px 14px}
   .races button{grid-template-columns:1fr auto;gap:0 8px;padding:2px 10px}.races button>:nth-child(2){grid-area:2/1}.races button>:nth-child(3){grid-area:1/2;text-align:right}.races button>:nth-child(4){grid-area:2/2}
 }
-@media(min-width:768px) and (min-height:481px){.win:has(.race,.archery,.builder,.wander){min-width:460px;min-height:330px}}
+@media(min-width:768px) and (min-height:481px){.win:has(.race,.archery,.builder,.wander,.fiddler){min-width:460px;min-height:330px}}
 /* a phone held sideways: the window fills the screen as it does upright, the picture fills the window, the buttons lie on it under the thumbs */
 @media(max-height:480px) and (min-width:600px){
-  .win:has(.race,.archery,.builder,.wander){inset:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))!important;width:auto!important;height:auto!important}.win:has(.race,.archery,.builder,.wander) :is(.max,.edge){display:none}
-  :is(.race,.archery,.builder,.wander){--tap:44px}.steppe{flex:1;aspect-ratio:auto}:is(.race,.archery,.builder,.wander) .board{position:absolute;margin:0}.halt{width:44px;height:44px;margin:-12px -8px -12px 0}
-  :is(.race,.archery,.builder,.wander) .panel{position:absolute;inset:auto 0 0;grid-template:auto/auto 1fr auto;gap:0 14px;padding:0 12px 8px;border:0;background:none;align-items:end;pointer-events:none}:is(.race,.archery,.builder,.wander) .panel>*{pointer-events:auto}:is(.race,.archery,.builder,.wander) .panel::before,:is(.race,.archery,.builder,.wander) .panel::after{display:none}
+  .win:has(.race,.archery,.builder,.wander,.fiddler){inset:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))!important;width:auto!important;height:auto!important}.win:has(.race,.archery,.builder,.wander,.fiddler) :is(.max,.edge){display:none}
+  :is(.race,.archery,.builder,.wander,.fiddler){--tap:44px}.steppe{flex:1;aspect-ratio:auto}:is(.race,.archery,.builder,.wander,.fiddler) .board{position:absolute;margin:0}.halt{width:44px;height:44px;margin:-12px -8px -12px 0}
+  :is(.race,.archery,.builder,.wander,.fiddler) .panel{position:absolute;inset:auto 0 0;grid-template:auto/auto 1fr auto;gap:0 14px;padding:0 12px 8px;border:0;background:none;align-items:end;pointer-events:none}:is(.race,.archery,.builder,.wander,.fiddler) .panel>*{pointer-events:auto}:is(.race,.archery,.builder,.wander,.fiddler) .panel::before,:is(.race,.archery,.builder,.wander,.fiddler) .panel::after{display:none}
   .lanes{flex-direction:column}.lane{flex:none;width:92px;height:54px}.lane::before{width:26px;height:20px}.game .chu{height:116px;font-size:32px}
   /* one low line under the near lane, so that no hole lies hidden behind it; its colour and the word at the horse say the mood */
   .strength{grid-area:auto;padding:4px 10px;border:2px solid var(--line);border-radius:var(--cut);background:var(--deep)}.meter{grid-area:1/2;height:20px}.mood{display:none}
-  :is(.race,.archery,.builder,.wander) .poster{gap:4px 18px;max-width:100%;padding:24px 16px 4px;line-height:1.35}:is(.race,.archery,.builder,.wander) .ways .send{padding:6px 14px}
+  :is(.race,.archery,.builder,.wander,.fiddler) .poster{gap:4px 18px;max-width:100%;padding:24px 16px 4px;line-height:1.35}:is(.race,.archery,.builder,.wander,.fiddler) .ways .send{padding:6px 14px}
   .poster:has(.medal){grid-template-columns:auto auto}.poster:has(.medal)>*{grid-column:2;max-width:440px}.poster>.medal{grid-area:1/1/9/2;align-self:center;width:130px;height:130px}
   /* the races side by side like five tickets; their name stands in the bar of the window */
-  :is(.race,.archery,.builder,.wander) .poster:has(.races){grid-template-columns:1fr auto;padding-top:12px}.poster:has(.races)::before{display:none}.poster:has(.races) h3{position:absolute;clip-path:inset(50%)}
+  :is(.race,.archery,.builder,.wander,.fiddler) .poster:has(.races){grid-template-columns:1fr auto;padding-top:12px}.poster:has(.races)::before{display:none}.poster:has(.races) h3{position:absolute;clip-path:inset(50%)}
   .poster:has(.races)>p{grid-column:1;justify-self:start;font-size:13px;text-align:left}.poster:has(.races) .ways{grid-area:2/2/5/3;align-self:center}
   .races{grid-column:1/-1;grid-template-columns:repeat(5,1fr)}.races button{grid-template-columns:1fr;align-content:start;gap:0;padding:4px 10px}.races button>:nth-child(n){grid-area:auto;text-align:left}
 }
@@ -508,6 +508,16 @@ legend{padding:0 4px;color:var(--group-ink)}
 .fact{min-height:6em;font-size:13px}
 @media(max-width:767px){.wander .board{gap:10px;margin-bottom:8px}.wander .board .small{margin-left:auto}.wander .word{top:12px}.aim{max-width:calc(100% - 150px)}.talk{grid-template-columns:1fr}.talk p{min-height:5.8em}.atlas{grid-template-columns:1fr}.notes{grid-area:auto;grid-template-columns:1fr 1fr}.fact{min-height:7.5em}}
 @media(max-height:480px) and (min-width:600px){.wander .board{gap:12px}.wander .poster:has(.atlas){padding:8px 12px 4px}.poster:has(.atlas)::before,.poster:has(.atlas) h3{display:none}.atlas{grid-template-columns:230px 1fr}.region{grid-row:1/3}.notes{grid-area:2/2;grid-template-columns:1fr 1fr}.fact{grid-area:1/2;min-height:6em}.talk{grid-template-columns:1fr auto;min-height:0;padding-bottom:8px}.talk p{min-height:2.9em}.scenery{aspect-ratio:12/1}.wander .board{margin:0}}
+
+/* The morin khuur: two buttons as wide as the window, one for each string */
+.fiddler .board{top:12px;gap:12px}.fiddler .board b{font:700 16px/1.2 var(--caption)}.fiddler .rank{min-width:46px;text-align:right}.fiddler .meter{width:110px;height:14px}.row{min-width:76px;font-variant-numeric:tabular-nums}
+.fiddler .word{left:12px;top:auto;bottom:calc(134*var(--u))}
+.fiddler .panel{grid-template-columns:1fr 1fr;gap:0 14px}
+.chord{grid-template-columns:auto auto;justify-content:center;gap:12px;min-height:58px;font:700 19px/1.1 var(--caption);text-align:left;touch-action:none}.chord small{display:block;font:12px/1.4 var(--ui)}.chord:hover{background:var(--sheet)}
+.chord.on{translate:0 2px;background:var(--ochre)}.bead{width:36px;height:36px;background:url(art/khuur/beads.webp) 0 0/200% 100%}.thin .bead{background-position-x:100%}
+.fiddler .medal{background-image:url(art/khuur/medal.webp);background-size:300% 100%}.fiddler .races button{grid-template-columns:96px 1fr auto}
+@media(max-width:767px){.fiddler .board{gap:8px}.fiddler .meter{flex:1;width:auto}.fiddler .panel{grid-template:1fr/1fr 1fr}.chord{grid-template-columns:auto;align-content:center;justify-items:center;text-align:center}.chord small{display:none}.bead{width:56px;height:56px}.fiddler .steppe{aspect-ratio:376/330}.fiddler .races button{grid-template-columns:1fr auto}.fiddler .races button>:nth-child(3){grid-area:1/2}}
+@media(max-height:480px) and (min-width:600px){.fiddler .steppe{aspect-ratio:auto}.fiddler .panel{grid-template:auto/170px 170px;justify-content:space-between;padding-bottom:0;bottom:35%}.fiddler .meter{flex:none;width:110px}.chord{min-height:64px}.bead{width:34px;height:34px}.chord{grid-template-columns:auto auto}}
 
 /* My Ger: the room is as high as its window; --u is the 750th part of that. What does not fit in breadth is looked at by scrolling */
 .myger{position:relative;overflow:hidden;background:#2b1409}

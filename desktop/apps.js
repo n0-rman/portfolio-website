@@ -28,6 +28,7 @@ export const APPS = {
   build: {name: 'Build a Ger', icon: 'build', w: 786, h: 612, build: win => { import('./games/build/view.js').then(({construct}) => { if (win.el.isConnected) construct(win); }); }},
   /* open from the start, at the top right; it has no icon and no menu entry because it is never gone */
   steppe: {name: 'Steppe Explorer', icon: 'steppe', w: 786, h: 588, build: win => { import('./games/steppe/view.js').then(({steppe}) => { if (win.el.isConnected) steppe(win); }); }},
+  khuur: {name: 'Morin Khuur', icon: 'khuur', w: 786, h: 588, build: win => { import('./games/khuur/view.js').then(({khuur}) => { if (win.el.isConnected) khuur(win); }); }},
   about: {name: 'About Me', icon: 'about', w: 290, x: (W, w) => W - w - 24, y: () => 22, pinned: true, quiet: true, build: aboutMe},
 };
 /* What lies on the desktop, in this order. */
@@ -94,6 +95,7 @@ const GAMES = [
   ['archery', 'Eight arrows for a row of little leather balls, from 40, 60 and 75 metres. Mind the wind.', () => best('archery') ? `${best('archery')} of 3 rounds passed` : best('archery-near') && 'No round passed yet'],
   ['build', 'Door, walls, crown, poles, felt: put a ger together so that it holds. Four sizes, from three walls to six.', () => best('build') && `${best('build')} of 4 gers built`],
   ['steppe', 'Walk and ride through the land from the taiga to the Gobi. Find its places, its people, and what somebody hid.', () => best('steppe') && `${best('steppe')} of 12 places seen`],
+  ['khuur', 'Four songs on two strings, from a walk to a gallop. Play well, and the animals come to listen.', () => best('khuur') ? `${best('khuur')} of 4 songs played well` : best('khuur-walk') && 'No song played well yet'],
   ['aaruul', 'Grandma says which aaruul she wants. Shape, flavour and pattern have to be right before the goat reaches her.', () => best('aaruul') && 'Your best score: ' + best('aaruul')],
 ];
 function games(win) {

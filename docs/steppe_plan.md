@@ -27,7 +27,7 @@ How things look is in `DESIGN.md`; this file says what gets built, in which orde
 | 4b | Archery (built) | Archers: deel, pointed hat, short curved bow. Bow game: power and angle shown while pulling, dotted flight path |
 | 4c | Build a Ger (built) | Assembly photo and ger photo: lattice, door, crown on its pillars, roof poles, felt, cover, ropes |
 | 4d | Steppe Explorer (built; in the print of the wallpaper, not in pixels) | River from the air: one winding river, few trees, gers in groups. Village map: paths and water readable from above |
-| 4e | Morin khuur rhythm game | Morin khuur; own melodies |
+| 4e | Morin khuur rhythm game (built) | Morin khuur: horse head, trapezoid body, two strings; four melodies of our own, in four gaits |
 | 5 | Terminal, Library, Radio, Guestbook | XP window; caravan painting for the Library |
 | 6 | About, journey, education, CV, project texts | none, it is about words |
 | 7 | Achievements, seasons, polish, speed, phones | Khadag: in Mongolia it is given to honour somebody, so an achievement is a khadag. Deel: gold braid and knot buttons as an edge. Carpet band: borders |

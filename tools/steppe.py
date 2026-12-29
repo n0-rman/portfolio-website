@@ -112,7 +112,7 @@ def musician(playing):
     knees = parts([(-15, -58), (-33, -18), (-36, -2)], [(-36, -2), (0, 3), (36, -2)], [(36, -2), (33, -18), (15, -58)], [(15, -58), (-15, -58)])
     robe = shape(knees, who["coat"], who["line"], fade(who["dark"], 34, 0, -10, -44, .95), wide=3) + inside(knees, ink("M-38-4Q0 1 38-4", who["trim"], 4))
     hand, x = lambda x, y: f'<circle cx="{x}" cy="{y}" r="4.8" fill="{SKIN}" stroke="{who["line"]}" stroke-width="2.4"/>', 26 - 9 * playing
-    return (put(0, 26, front(who, hands=((-20, -78), (x, -46)), boots=False)) + robe + put(-9, -3, fiddle(), .52, turn=-7)
+    return (inside("M-80-200H80V-6H-80Z", put(0, 26, front(who, hands=((-20, -78), (x, -46)), boots=False))) + robe + put(-9, -3, fiddle(), .52, turn=-7)
             + ink(f"M{x} -18L{x - 50} -25", BROWN, 4) + ink(f"M{x} -15L{x - 50} -22", CREAM, 1.6) + hand(-20, -54) + hand(x, -19))
 
 

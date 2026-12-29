@@ -62,6 +62,9 @@ const SOUNDS = {
   cloth: [['puff', [900, 2600], 0, .3, .13], ['puff', [2200, 700], .2, .4, .12], ['thud', 120, .3, .18, .1]],
   topple: [['wood', B3, 0, .14, .2], ['wood', A3, .09, .14, .18], ['wood', D4, .16, .1, .12], ['wood', D3, .25, .2, .16], ['thud', 105, .28, .25, .22]],
   home: [['khuur', [[A3, 0], [D4, .23], [E4, .345], [A4, .46], [FS4, .69], [E4, .805], [D4, .92]], 0, 1.5, .065], ['pad', D3, .8, 1.3, .04], ['pad', A3, .85, 1.3, .03]],
+  /* What goes along with the morin khuur in its own game: the count, two hooves, a low tone, and a bow that finds no note. */
+  tick: [['wood', A4, 0, .12, .2], ['wood', D5, 0, .06, .08]], tread: [['thud', 120, 0, .24, .2]], step: [['thud', 150, 0, .15, .1]],
+  drone: [['pad', D3, 0, 2, .05], ['pad', A3, .03, 1.9, .035]], scratch: [['rush', [1500, 900], 0, .14, .5], ['wood', B3, 0, .06, .1]],
   win: [['khuur', [[A3, 0], [D4, .23], [E4, .345], [A4, .46], [FS4, .69], [A4, .805], [B4, .92], [D5, 1.15]], 0, 1.52, .06], ['khuur', [[D5, 0], [D6, .02, .05], [A4, .4, .3]], 1.52, .85, .045, [7, 160, .07]], ...[0, .46, .92, 1.15].map(at => ['thud', 110, at, .3, .127]), ['pad', D3, .9, 1.8, .05], ['pad', A3, .95, 1.7, .035]],
 };
 let audio, out, hiss;
@@ -106,13 +109,13 @@ function air(source, way, t, length, loud, rise, Q) {
 }
 /* A stroke of the bow of the morin khuur: two strings a little apart, a body that sings through its nose, and a hand that sways on the
    string: how often a second, how far in cents, and after what time. */
-function stroke(note, t, loud, [often, far, after] = [5.4, 14, .25]) {
+function stroke(note, t, loud, [often, far, after] = [5.4, 14, .25], swell = .07) {
   const level = new GainNode(audio, {gain: 0}), body = new BiquadFilterNode(audio, {type: 'lowpass', frequency: 1500}), nose = new BiquadFilterNode(audio, {type: 'peaking', frequency: 850, gain: 9, Q: 1.4});
   const strings = [-4, 4].map(detune => new OscillatorNode(audio, {type: 'sawtooth', frequency: note, detune})), hand = new OscillatorNode(audio, {frequency: often}), sway = new GainNode(audio, {gain: 0});
   strings.forEach(string => { string.connect(nose); sway.connect(string.detune); });
   hand.connect(sway);
   nose.connect(body).connect(level).connect(out);
-  level.gain.setTargetAtTime(loud, t, .07);
+  level.gain.setTargetAtTime(loud, t, swell);
   sway.gain.setTargetAtTime(far, t + after, after * .8);
   [...strings, hand].forEach(source => source.start(t));
   return {
@@ -160,16 +163,28 @@ const INSTRUMENTS = {
   },
 };
 
-/* The bow of the morin khuur: it sounds until it is lifted. Whoever takes it wants to hear it, so it does not ask whether sound is on. */
-export function bow(note) {
+/* The bow of the morin khuur: it sounds until it is lifted. Whoever takes it wants to hear it, so it does not ask whether sound is on.
+   `swell`: how fast the string answers; `long`: after so many seconds it is lifted by itself. */
+export function bow(note, swell, long) {
   if (!audio) tuneUp();
   audio.resume();
-  return stroke(note, audio.currentTime, .09);
+  const sound = stroke(note, audio.currentTime, .09, undefined, swell);
+  if (long) sound.lift(audio.currentTime + long);
+  return sound;
 }
+/* A sound of the game of the morin khuur, `after` so many seconds from now; that game has its own way to be silent. The loudspeaker is
+   late by `lag()` seconds, more so without a wire. */
+export function beat(name, after = 0) {
+  if (!audio) tuneUp();
+  audio.resume();
+  perform(name, audio.currentTime + Math.max(0, after));
+}
+export const lag = () => audio?.outputLatency || 0;
+const perform = (name, t) => { for (const [instrument, note, start, ...how] of SOUNDS[name]) INSTRUMENTS[instrument](note, t + start, ...how); };
 
 export function play(name) {
   if (!settings.sound || navigator.userActivation?.hasBeenActive === false) return;      /* browsers keep a page silent until it is touched */
   if (!audio) tuneUp();
   audio.resume();
-  for (const [instrument, note, start, ...how] of SOUNDS[name]) INSTRUMENTS[instrument](note, audio.currentTime + .01 + start, ...how);
+  perform(name, audio.currentTime + .01);
 }

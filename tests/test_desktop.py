@@ -703,9 +703,11 @@ def test_sound_is_off_until_it_is_asked_for(desk):
 
 
 def test_every_sound_is_heard_and_none_is_too_loud(desk):
-    calls = [call for file in (ROOT / "desktop").rglob("*.js") for call in re.findall(r"\bplay\(([^)]*)\)", file.read_text())]
+    calls = [call for file in (ROOT / "desktop").rglob("*.js")
+             for call in re.findall(r"\b(?:play|beat)\(([^)]*)\)", file.read_text())]
+    calls += re.findall(r"\badd\(([^)]*)\)", (ROOT / "desktop/games/khuur/rules.js").read_text())
     sounds = sorted({name for call in calls for name in re.findall(r"'(\w+)'", call)})
-    assert len(sounds) == 29
+    assert len(sounds) == 34
     click(desk, icon("Recycle Bin"))                            # a page is silent until it is touched
     for name in sounds:
         loudest = desk.js(f"""(async () => {{
@@ -1367,6 +1369,98 @@ def test_the_steppe_with_a_finger_on_a_phone(site):  # noqa: F811
         page.ask("Emulation.setDeviceMetricsOverride", width=750, height=340, deviceScaleFactor=1, mobile=True)
         page.until("innerWidth === 750 && document.querySelector('.wander .steppe').clientWidth > 700")
         assert fits(page, ".wander") is True
+        assert page.errors() == []
+    finally:
+        page.close()
+
+
+KHUUR = "Morin Khuur"
+SONG = "document.querySelector('.fiddler .curtain:not([hidden]) .poster')"
+PLAYED = "document.querySelector('.fiddler .rank').textContent"
+PLAYER = """(pick => {
+    const pull = document.querySelector('.chord'), keys = ['KeyF', 'KeyJ'], ways = ['ArrowLeft', 'ArrowRight'];
+    const send = (type, code) => pull.dispatchEvent(new KeyboardEvent(type, {code, key: code, bubbles: true}));
+    window.playing = import('./desktop/games/khuur/songs.js').then(({SONGS, COUNT, read}) => {
+        const {notes} = read(SONGS[pick]);
+        let time = -COUNT, last, next = 0;
+        requestAnimationFrame(function go(ms) {
+            time += Math.min(.1, (ms - (last ?? ms)) / 1000);
+            last = ms;
+            for (; notes[next]?.t <= time; next++) {
+                const {string, long, hold} = notes[next], code = (next % 2 ? keys : ways)[string];
+                send('keydown', code);
+                setTimeout(() => send('keyup', code), hold ? long * 900 / pace : 0);
+            }
+            if (notes[next]) requestAnimationFrame(go);
+        });
+        document.querySelector('.fiddler .curtain:not([hidden]) .ways button:nth-child(2)').click();
+    }); })"""
+
+
+def to_the_strings(page, press=click):
+    press(page, icon("Games"), *([2] if press is click else []))
+    page.until(play(KHUUR))
+    page.js(f"{play(KHUUR)}.scrollIntoView()")                  # the list is longer than a phone
+    press(page, play(KHUUR))
+    page.until(f"{SONG}?.querySelector('.ways button:not(:disabled)')")
+
+
+def test_a_song_on_the_morin_khuur_with_the_keys_and_kept(desk):
+    desk.js("""window.made = 0;
+        { const Real = AudioContext; window.AudioContext = class extends Real { constructor() { super(); made++; } } }""")
+    to_the_strings(desk)
+    assert desk.js(f"[...{SONG}.querySelectorAll('.races button')].map(b => b.disabled)") == [False, True, True, True]
+    assert names(desk, ".fiddler .ways button") == ["Play with sound", "Play without"]
+    hurry(desk, 3)
+    desk.js(PLAYER + "(0)")
+    desk.until(f"parseInt({PLAYED}) > 5")
+    desk.until(SONG, seconds=30)
+    kept = desk.js(BESTS)
+    assert kept["khuur"] == 1 and kept["khuur-walk"] >= 60 and desk.js("made") == 0           # played without a sound
+    assert names(desk, ".fiddler .ways button") == ["Next song", "Play it again", "Other song"]
+    assert "1 of 4 songs played well" in desk.js(f"{play(KHUUR)}.closest('li').textContent")
+    said = desk.js("""import('./desktop/games/khuur/view.js').then(({verdict}) => {
+        const none = {clean: 0, near: 0, missed: 0, early: 0, late: 0, scratch: 0, let: 0}, notes = Array(50);
+        const faults = [{missed: 30}, {scratch: 20}, {let: 4}, {early: 20}, {late: 20}].map(how => [30, how]);
+        const parts = [[95, {}], [70, {}], ...faults];
+        return parts.map(([percent, how]) => verdict(0, percent, {tally: {...none, ...how}, notes})); })""")
+    assert [picture for _, picture, _ in said] == [2, 1, 0, 0, 0, 0, 0]
+    advice = ["slipped by", "Wait for the note", "Hold the long", "little early", "little late"]
+    for hint, piece in zip(said[2:], advice, strict=True):
+        assert piece in hint[2]
+
+
+def test_the_morin_khuur_rests_and_sounds_when_asked(desk):
+    desk.js("""window.made = 0;
+        { const Real = AudioContext; window.AudioContext = class extends Real { constructor() { super(); made++; } } }""")
+    to_the_strings(desk)
+    press(desk, "Enter")
+    desk.until("made === 1")                                     # its own button for sound; the desktop stays as it was
+    assert desk.js("localStorage.xp_sound ?? 'off'") == "off"
+    press(desk, "Escape")
+    desk.until(f"{SONG}?.textContent.includes('Go on')")
+    press(desk, "Escape")
+    assert desk.js(SONG) is None
+    click(desk, "document.querySelector('#clock')")
+    desk.until(SONG)
+
+
+def test_the_morin_khuur_with_two_thumbs_on_a_phone(site):  # noqa: F811
+    page = Chrome()
+    try:
+        arrive(page, site, 390, 664, phone=True)
+        to_the_strings(page, tap)
+        assert fits(page, ".fiddler") is True
+        tap(page, f"{SONG}.querySelectorAll('.ways button')[1]")
+        assert fits(page, ".fiddler") is True
+        both = [middle(page, f"document.querySelectorAll('.chord')[{n}]") for n in (0, 1)]
+        touch(page, "Start", *both)
+        assert page.js("document.querySelectorAll('.chord.on').length") == 2
+        touch(page, "End")
+        assert page.js("document.querySelectorAll('.chord.on').length") == 0
+        page.ask("Emulation.setDeviceMetricsOverride", width=750, height=340, deviceScaleFactor=1, mobile=True)
+        page.until("innerWidth === 750 && document.querySelector('.fiddler .steppe').clientWidth > 700")
+        assert fits(page, ".fiddler") is True
         assert page.errors() == []
     finally:
         page.close()
