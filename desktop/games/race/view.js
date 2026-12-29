@@ -3,7 +3,7 @@
 import {best, faster, score} from '../../progress.js';
 import {play, reduced} from '../../settings.js';
 import {make, roam} from '../../windows.js';
-import {lead, loop, poster} from '../stage.js';
+import {away, gallery, lead, loop, measure, mod, paintSky, pop, poster, soft, within} from '../stage.js';
 import {RACES, READY, height, order, slope, start, step} from './rules.js';
 
 /* The box shows at least so many units; a wider one shows more of the way, a higher one more of the sky. The ground ends at 420. */
@@ -23,13 +23,7 @@ const ART = {
   crowd: [900, 230, 2, 450, 214], gate: [150, 330, 2, 75, 316], wayside: [330, 200, 5, 165, 186],
   stand: [230, 190, 6, 108, 178], 'rider-0': HORSE, 'rider-1': HORSE, 'rider-2': HORSE, 'rider-3': HORSE, 'rider-4': HORSE, 'rider-5': HORSE,
 };
-const pictures = {};
-/* Asks for those that are not there yet. One that does not come is not drawn; the race can be ridden all the same. */
-const load = () => Promise.all(Object.keys(ART).filter(name => !pictures[name]).map(async name => {
-  const picture = new Image();
-  picture.src = `desktop/art/race/${name}.webp`;
-  await picture.decode().then(() => { pictures[name] = picture; }, () => {});
-}));
+const {pictures, load} = gallery('race', Object.keys(ART));
 
 /* The light of each race, from a morning to a golden evening: the sky from top to horizon, what it does to the colours of the land,
    where the sun stands and how large it is, and how fast the clouds go. */
@@ -43,10 +37,7 @@ const LIGHT = [
 /* The shirts of rider-0 to rider-5, for the dots on the course. */
 const SHIRTS = ['#2f7fb5', '#f4c430', '#d63f2e', '#3f9b57', '#8156b0', '#f07d26'];
 
-const mod = (a, b) => (a % b + b) % b, within = (n, low, high) => Math.max(low, Math.min(high, n));
 const between = (list, at) => { const i = Math.min(1, Math.floor(at)); return list[i] + (list[i + 1] - list[i]) * (at - i); };
-/* How far something that follows softly comes in this time. */
-const soft = (seconds, fast) => 1 - Math.exp(-seconds * fast);
 const place = n => ['1st', '2nd', '3rd'][n - 1] ?? n + 'th';
 export function clock(seconds) {
   const tenths = Math.round(seconds * 10);
@@ -117,32 +108,6 @@ export function race(win) {
       ctx.setTransform(k, (a - b) / long * k, 0, k, px, (y - a + sky) * k);
       ctx.drawImage(picture, (n * w + Math.min(inside, w - long)) * dense, 0, long * dense, picture.height, 0, 0, long, high);
     }
-  }
-  /* Sky and sun do not move, so they are painted once for each size and race. */
-  function paintSky() {
-    const {sky: colours, sun: [x, y, size]} = LIGHT[state.race], c = backdrop.getContext('2d'), {'../sun': sun, '../flames': flames, '../spray': spray} = pictures;
-    backdrop.width = canvas.width;
-    backdrop.height = canvas.height;
-    const fade = c.createLinearGradient(0, 0, 0, (sky + 200) * k);
-    colours.forEach((colour, i) => fade.addColorStop(i / 2, colour));
-    c.fillStyle = fade;
-    c.fillRect(0, 0, backdrop.width, backdrop.height);
-    if (spray) {
-      const grain = make('canvas', {width: backdrop.width, height: backdrop.height}), g = grain.getContext('2d'), thin = g.createLinearGradient(0, 0, 0, (sky + EDGE) * k);
-      g.scale(k, k);
-      for (let i = 0; i < wide; i += 320) for (let j = 0; j < sky + 300; j += 320) g.drawImage(spray, i, j, 320, 320);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.globalCompositeOperation = 'source-in';
-      thin.addColorStop(0, '#1f6f8580'); thin.addColorStop(1, '#1f6f8500');
-      g.fillStyle = thin;
-      g.fillRect(0, 0, grain.width, grain.height);
-      c.drawImage(grain, 0, 0);
-    }
-    c.imageSmoothingQuality = 'high';
-    for (const picture of [flames, sun]) if (picture) c.drawImage(picture, (x * wide - size / 2) * k, (y + sky - 34 - size / 2) * k, size * k, size * k);
-    /* the foot of the hills, further down than their picture goes: one sees it where the land falls away */
-    c.fillStyle = '#7c9343';
-    c.fillRect(0, (sky + 280) * k, backdrop.width, backdrop.height);
   }
   function ink(fill, stroke, thick = 2.4) { ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = thick; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(); if (fill) ctx.fill(); }
 
@@ -222,18 +187,16 @@ export function race(win) {
 
   /* ---------- size ---------- */
   function fit() {
-    const {clientWidth: w, clientHeight: h} = steppe;
-    if (!w || !h) return;
-    const scale = Math.min(h / HIGH, w / WIDE);
-    /* The pictures have 2 pixels for a unit: a canvas that is much finer than they are only costs time. */
+    const size = measure(steppe, canvas, WIDE, HIGH);
+    if (!size) return;
+    ({k, wide} = size);
     sharp = devicePixelRatio;
-    k = Math.min(scale * sharp, 2.6);
-    canvas.width = Math.round(w / scale * k);
-    canvas.height = Math.round(h / scale * k);
-    wide = w / scale;
-    sky = h / scale - FLOOR;
-    steppe.style.setProperty('--u', scale + 'px');
-    if (state) { paintSky(); draw(); hud(); }
+    sky = size.high - FLOOR;
+    if (!state) return;
+    const light = LIGHT[state.race], [x, y, large] = light.sun;
+    paintSky(backdrop, canvas, pictures, {...light, sun: [x, y + sky - 34, large]}, {k, wide, horizon: sky + EDGE, foot: sky + 280});
+    draw();
+    hud();
   }
 
   /* ---------- a race ---------- */
@@ -314,10 +277,8 @@ export function race(win) {
 
   /* ---------- what happens ---------- */
   function say(text, long = 1.3) {
-    word.textContent = text;
+    pop(word, text);
     worded = long;
-    word.classList.add('on');
-    if (!reduced.matches) word.animate([{scale: .5, opacity: 0}, {scale: 1.12, opacity: 1, offset: .6}, {scale: 1}], {duration: 220});
     news = text;
   }
   /* What was caught jumps from the horse into the bar. */
@@ -432,8 +393,7 @@ export function race(win) {
   };
   win.el.addEventListener('keydown', pressed);
   win.el.addEventListener('keyup', pressed);
-  /* Away from the window, by whatever way: the horses wait. */
-  win.el.addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus() || !win.el.contains(document.activeElement)) pause(); }), true);
+  away(win, pause);
 
   const shown = win.onshow, stop = win.onclose, watch = new ResizeObserver(fit);
   win.onshow = on => { shown(on); if (!on) pause(); else if (main && !riding) lead(win, main); };

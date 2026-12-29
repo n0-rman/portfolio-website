@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 ICONS = "[...document.querySelectorAll('#icons .item')]"
 FX = "FX Forecaster / Backtester"
-GAME, RACE = "Grandma\u2019s Aaruul", "Naadam Horse Race"
+GAME, RACE, ARCHERY = "Grandma\u2019s Aaruul", "Naadam Horse Race", "Naadam Archery"
 DESKTOP = ["Computer", "My Ger", "Projects", "Games", "CV_Altanbagana.pdf", "Recycle Bin"]
 ABOUT = ("Hello welcome and here is my portfolio, I am Altanbagana and I am interested in Economics, Programming / Development "
          "and AI. I am 18 and I would love to work with you!")
@@ -704,7 +704,7 @@ def test_sound_is_off_until_it_is_asked_for(desk):
 def test_every_sound_is_heard_and_none_is_too_loud(desk):
     calls = [call for file in (ROOT / "desktop").rglob("*.js") for call in re.findall(r"\bplay\(([^)]*)\)", file.read_text())]
     sounds = sorted({name for call in calls for name in re.findall(r"'(\w+)'", call)})
-    assert len(sounds) == 21
+    assert len(sounds) == 26
     click(desk, icon("Recycle Bin"))                            # a page is silent until it is touched
     for name in sounds:
         loudest = desk.js(f"""(async () => {{
@@ -961,17 +961,17 @@ def touch(page, kind, *fingers, first=0):
     page.ask("Input.dispatchTouchEvent", type="touch" + kind, touchPoints=points)
 
 
-def fits(page):
+def fits(page, game=".race"):
     """Nothing scrolls or hangs over the edge, and every button in use is big enough, on the screen and not covered."""
-    return page.js("""(race => {
+    return page.js("""(game => {
         const within = b => b.x >= 0 && b.y >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
-        const lost = [...race.querySelectorAll('button')].filter(e => e.checkVisibility() && !e.closest('[inert]')).filter(e => {
+        const lost = [...game.querySelectorAll('button')].filter(e => e.checkVisibility() && !e.closest('[inert]')).filter(e => {
             const b = e.getBoundingClientRect(), on = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
             return !within(b) || b.width < 43.5 || b.height < 43.5 || !e.contains(on); });
-        const calm = race.scrollWidth <= race.clientWidth && race.scrollHeight <= race.clientHeight;
-        return calm && within(race.closest('.win').getBoundingClientRect()) && !lost.length
+        const calm = game.scrollWidth <= game.clientWidth && game.scrollHeight <= game.clientHeight;
+        return calm && within(game.closest('.win').getBoundingClientRect()) && !lost.length
             || lost.map(e => e.textContent + e.className);
-    })(document.querySelector('.race'))""")
+    })(document.querySelector(""" + json.dumps(game) + "))")
 
 
 def test_the_race_with_two_thumbs_on_a_phone_that_is_turned(site):  # noqa: F811
@@ -1013,6 +1013,157 @@ def test_the_race_with_two_thumbs_on_a_phone_that_is_turned(site):  # noqa: F811
         assert [fits(page), names(page, ".race .ways button")] == [True, ["Go on", "Start again", "Other race"]]
         tap(page, f"{SHEET}.querySelectorAll('.ways button')[2]")
         assert [fits(page), names(page, ".race .ways button")] == [True, ["Start"]]
+        assert page.errors() == []
+    finally:
+        page.close()
+
+
+CARD = "document.querySelector('.archery .curtain:not([hidden]) .poster')"
+FIELD, DRAW, POWER = (f"document.querySelector('.archery {part}')" for part in (".steppe", ".chu", ".meter"))
+BOARD, HEARD = (f"document.querySelector('.archery {part}').textContent" for part in (".board", "[role=status]"))
+CARRIES = .325                                               # so much of a full pull reaches the row of the first round
+
+
+def to_the_field(page, press=click):
+    press(page, icon("Games"), *([2] if press is click else []))
+    page.until(play(ARCHERY))
+    press(page, play(ARCHERY))
+    page.until(f"{CARD}?.querySelector('.ways button:not(:disabled)')")
+
+
+def full(page):
+    """So many pixels are a full pull."""
+    return page.js("Math.max(130, Math.min(200, document.querySelector('.archery').clientHeight * .42))")
+
+
+def shoot(page, power=CARRIES, aside=0):
+    """Pulls back in the picture with the mouse and lets go; `aside` in parts of a full pull."""
+    long = full(page)
+    drag(page, *middle(page, FIELD), aside * long, power * long)
+
+
+def test_an_arrow_is_shot_with_the_mouse(desk):
+    desk.js("Math.random = () => .5")
+    to_the_field(desk)
+    assert desk.js(f"[...{CARD}.querySelectorAll('.races button')].map(b => b.disabled)") == [False, True, True]
+    assert desk.js(f"[{FOCUS}, {FIELD}.inert]") == ["Start", True]
+    hurry(desk, 4)
+    desk.js(f"{CARD}.querySelector('.ways button').click()")
+    shoot(desk, .05)
+    desk.until("document.querySelector('.archery .word.on')?.textContent === 'Pull back further'")
+    assert "0 of 40" in desk.js(BOARD) and "Arrow 1 of 8" in desk.js(BOARD) and desk.js(HEARD) == ""
+    shoot(desk)
+    desk.until(HEARD)
+    points = int(re.match(r"Uukhai! (\d) points?\. \1 so far\.", desk.js(HEARD))[1])
+    desk.until(f"{BOARD}.includes('Arrow 2 of 8')")
+    assert f"{points} of 40" in desk.js(BOARD)
+    mark = desk.js(f"{POWER}.style.getPropertyValue('--ready')")
+    assert float(mark) == pytest.approx(CARRIES, abs=.01)    # where the last arrow left its mark
+    shoot(desk, CARRIES - .12)
+    desk.until(f"/^\\d+ m short/.test({HEARD})")
+    desk.until(f"{BOARD}.includes('Arrow 3 of 8')")
+    shoot(desk, CARRIES, aside=.9)                           # pulled to the right, so it flies to the left
+    desk.until(f"{HEARD}.includes('too far left')")
+
+
+def test_the_bow_does_what_the_keys_say(desk):
+    to_the_field(desk)
+    desk.js(f"{CARD}.querySelector('.ways button').click()")
+    drawn = f"+{POWER}.ariaValueNow"
+    key(desk, " ")
+    desk.until(f"{drawn} > 20")
+    assert desk.js(f"{DRAW}.classList.contains('on')") is True
+    press(desk, "Escape")                                    # lets the string down, and it stays down
+    desk.until(f"{drawn} === 0")
+    time.sleep(.3)
+    assert desk.js(f"[{drawn}, {CARD} === null]") == [0, True]
+    key(desk, " ", down=False)
+    key(desk, "ArrowLeft")
+    time.sleep(1.2)
+    key(desk, "ArrowLeft", down=False)
+    key(desk, " ")
+    desk.until(f"{drawn} > 25")
+    key(desk, " ", down=False)
+    desk.until(HEARD)
+    desk.until(f"{BOARD}.includes('Arrow 2 of 8')")
+    press(desk, "Escape")
+    assert desk.js(FOCUS) == "Go on"
+
+
+def test_the_archer_waits_when_one_looks_elsewhere(desk):
+    to_the_field(desk)
+    desk.js(f"{CARD}.querySelector('.ways button').click()")
+    key(desk, " ")
+    desk.until(f"+{POWER}.ariaValueNow > 20")
+    click(desk, "document.querySelector('#clock')")
+    desk.until(f"{CARD}?.textContent.includes('Go on')")
+    key(desk, " ", down=False)
+    click(desk, task(ARCHERY))
+    press(desk, "Escape")
+    desk.until(f"+{POWER}.ariaValueNow === 0")
+    time.sleep(.3)
+    assert "Arrow 1 of 8" in desk.js(BOARD) and desk.js(HEARD) == ""              # no arrow flew off
+    assert desk.js(f"{DRAW}.classList.contains('on')") is False
+
+
+def test_a_round_of_archery_ends_with_its_poster(desk):
+    desk.js("Math.random = () => .5")
+    to_the_field(desk)
+    hurry(desk, 6)
+    desk.js(f"{CARD}.querySelector('.ways button').click()")
+    for n in range(1, 9):
+        desk.until(f"{BOARD}.includes('Arrow {n} of 8')")
+        desk.js("document.querySelector('.archery [role=status]').textContent = ''")
+        shoot(desk)
+        desk.until(HEARD)
+    points = int(re.search(r"(\d+) so far", desk.js(HEARD))[1])
+    assert points >= 24 and desk.js(BESTS) == {"archery-near": points, "archery": 1}         # kept before the poster is there
+    desk.until(CARD)
+    words = desk.js(f"{CARD}.textContent")
+    assert "Mergen" in words and f"{points} of 40 points. Your best so far!" in words
+    assert names(desk, ".archery .ways button") == ["Next round", "Shoot again", "Other round"]
+    assert "1 of 3 rounds passed" in desk.js(f"{play(ARCHERY)}.closest('li').textContent")
+    desk.js(f"{CARD}.querySelector('.ways button').click()")
+    desk.until(f"{BOARD}.includes('60 metres')")
+    said = desk.js("""import('./desktop/games/archery/view.js').then(({verdict}) => {
+        const shots = how => Array(8).fill({x: 0, points: 2, miss: null, tremble: 0, ...how});
+        return [[2, 30, {}], [0, 23, {miss: 'short'}], [1, 9, {miss: 'over'}], [1, 9, {tremble: 1}], [2, 9, {x: 1.2}], [2, 9, {}]]
+            .map(([round, points, how]) => verdict(round, points, shots(how))); })""")
+    assert said[0][:2] == ["Ulsyn mergen", 2] and all(title == ["A day of practice", 1] for title in (s[:2] for s in said[1:]))
+    for hint, word in zip(said[1:], ["short", "over the row", "trembled", "to the right", "same mark"], strict=True):
+        assert word in hint[2]
+
+
+def test_the_archery_with_a_finger_on_a_phone(site):  # noqa: F811
+    page = Chrome()
+    try:
+        arrive(page, site, 390, 664, phone=True)
+        to_the_field(page, tap)
+        assert fits(page, ".archery") is True
+        tap(page, f"{CARD}.querySelector('.ways button')")
+        assert fits(page, ".archery") is True
+        (x, y), long = middle(page, FIELD), full(page)
+        touch(page, "Start", (x, y))
+        touch(page, "Move", (x, y + CARRIES * long))
+        page.until(f"+{POWER}.ariaValueNow > 30")
+        touch(page, "End")
+        page.until(HEARD)
+        page.until(f"{BOARD}.includes('Arrow 2 of 8')")
+        held = middle(page, DRAW)
+        touch(page, "Start", held)                           # or with the button; a second finger pauses, and no arrow flies
+        page.until(f"+{POWER}.ariaValueNow > 20")
+        touch(page, "Start", held, middle(page, "document.querySelector('.archery .halt')"))
+        touch(page, "End")
+        page.until(f"{CARD}?.textContent.includes('Go on')")
+        tap(page, f"{CARD}.querySelector('.ways button')")
+        assert "Arrow 2 of 8" in page.js(BOARD)
+        page.ask("Emulation.setDeviceMetricsOverride", width=750, height=340, deviceScaleFactor=1, mobile=True)
+        page.until(f"innerWidth === 750 && {FIELD}.clientWidth > 700 && {CARD} === null")
+        assert fits(page, ".archery") is True
+        tap(page, "document.querySelector('.archery .halt')")
+        assert fits(page, ".archery") is True
+        tap(page, f"{CARD}.querySelectorAll('.ways button')[2]")
+        assert [fits(page, ".archery"), names(page, ".archery .ways button")] == [True, ["Start"]]
         assert page.errors() == []
     finally:
         page.close()

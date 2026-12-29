@@ -24,6 +24,7 @@ export const APPS = {
   fx: {name: 'FX Forecaster / Backtester', icon: 'fx', w: 1180, h: 780, build: tool},
   aaruul: {name: 'Grandma\u2019s Aaruul', icon: 'aaruul', w: 786, build: game},
   race: {name: 'Naadam Horse Race', icon: 'race', w: 786, h: 588, build: win => { import('./games/race/view.js').then(({race}) => { if (win.el.isConnected) race(win); }); }},
+  archery: {name: 'Naadam Archery', icon: 'archery', w: 786, h: 588, build: win => { import('./games/archery/view.js').then(({archery}) => { if (win.el.isConnected) archery(win); }); }},
   /* open from the start, at the top right; it has no icon and no menu entry because it is never gone */
   about: {name: 'About Me', icon: 'about', w: 290, x: (W, w) => W - w - 24, y: () => 22, pinned: true, quiet: true, build: aboutMe},
 };
@@ -88,6 +89,7 @@ function aboutMe(win) {
 /* ---------- games: what each is, how it is played, and how far this visitor got ---------- */
 const GAMES = [
   ['race', 'Five races over the open steppe, against nine riders. Save your horse\u2019s strength, and mind the marmot holes.', () => best('race') ? `Among the first five in ${best('race')} of 5 races` : best('race-daaga') && 'Not yet among the first five'],
+  ['archery', 'Eight arrows for a row of little leather balls, from 40, 60 and 75 metres. Mind the wind.', () => best('archery') ? `${best('archery')} of 3 rounds passed` : best('archery-near') && 'No round passed yet'],
   ['aaruul', 'Grandma says which aaruul she wants. Shape, flavour and pattern have to be right before the goat reaches her.', () => best('aaruul') && 'Your best score: ' + best('aaruul')],
 ];
 function games(win) {
