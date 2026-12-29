@@ -291,6 +291,10 @@ def test_the_horses_come_from_outside_and_leave_the_screen(browser, site, size):
     assert seen["half"][0] == seen["half"][1]                    # the splashes stay with the hooves
 
 
+def test_no_layer_needs_the_browser_to_blend_it():
+    assert not re.search(r"mix-blend-mode *: *[a-z]", (ROOT / "desktop/desktop.css").read_text())  # Safari loses what lies behind
+
+
 def test_at_night_the_cows_sleep_too(desk):
     herds = "['day', 'night'].map(time => document.querySelector(`.${time} .herd`).getAttribute('src').split('/').pop())"
     assert desk.js(herds) == ["herd.webp", "herd-asleep.webp"]
