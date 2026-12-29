@@ -11,8 +11,8 @@ import math, sys
 
 from camp import BLUE, HAIR, person
 from ger import hammers, horns
-from paint import (BROWN, CREAM, DEEP, FLAME, OCHRE, PINE, ROOT, RUST, SKY, SLATE, Chrome, Image,
-                   clear, curve, defs, fade, grain, ink, inside, mound, paint, parts, peak, put, sheet, shape, spiral, tuft)
+from paint import (BROWN, CREAM, DEEP, FLAME, OCHRE, PINE, ROOT, RUST, SKY, SLATE,
+                   curve, fade, grain, ink, inside, mound, pack, paint, parts, peak, put, shape, spiral, tuft)
 from race_things import FIELD, disc
 
 WIDE, HIGH, X, Y = 640, 450, 320, 336                       # the sheet, and the middle of the floor on it
@@ -233,33 +233,11 @@ SPRITES = {
 }
 
 
-def pack():
-    chrome, cut, spots = clear(Chrome()), {}, {}
-    try:
-        for name, draw in SPRITES.items():
-            whole = sheet(chrome, WIDE, HIGH, draw(), 2, 2)
-            defs.clear()
-            left, top, right, low = whole.getbbox()
-            left, top = left // 2 * 2, top // 2 * 2
-            cut[name] = whole.crop((left, top, right, low)), left // 2, top // 2
-    finally:
-        chrome.close()
-    x = y = row = 0
-    for name in sorted(cut, key=lambda n: -cut[n][0].height):
-        image, left, top = cut[name]
-        if x + image.width > 1900:
-            x, y, row = 0, y + row + 4, 0
-        spots[name] = [x, y, image.width, image.height, left - X, top - Y]
-        x, row = x + image.width + 4, max(row, image.height)
-    whole = Image.new("RGBA", (1900, y + row))
-    for name, (x, y, *_) in spots.items():
-        whole.paste(cut[name][0], (x, y))
-    target = ROOT / "desktop" / "art" / "build" / "parts.webp"
-    whole.save(target, quality=78, method=6)
-    lines = ",\n".join(f"  '{name}': {spots[name]}" for name in SPRITES)
+def cut_out():
+    spots = pack(SPRITES, (WIDE, HIGH), (X, Y), "build/parts")
+    lines = ",\n".join(f"  '{name}': {spot}" for name, spot in spots.items())
     geometry = f"export const GER = {{side: {SIDE}, flat: {FLAT}, wall: {WALL}, hub: {HUB}, top: {TOP}, door: {DOOR}, step: {STEP:.4f}, eave: {list(EAVE)}}};"
     (ROOT / "desktop" / "games" / "build" / "parts.js").write_text(f"/* Written by tools/build.py. The ger in units, and for each part of it: x, y, width and height in parts.webp, 2 pixels a unit, and where its\n   upper left corner is, in units from the middle of the floor. */\n{geometry}\nexport const PARTS = {{\n{lines},\n}};\n")
-    print(whole.size, target.stat().st_size // 1024, "KB")
 
 
 # ---------- what lies ready ----------
@@ -313,6 +291,6 @@ if __name__ == "__main__":
     (ROOT / "desktop" / "art" / "build").mkdir(exist_ok=True)
     chosen = sys.argv[1:] or ["parts", *LAYERS]
     if "parts" in chosen:
-        pack()
+        cut_out()
     if names := [f"build/{name}" for name in chosen if name != "parts"]:
         paint({f"build/{name}": layer for name, layer in LAYERS.items()}, names, 2, 2)

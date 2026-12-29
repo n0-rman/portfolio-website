@@ -254,14 +254,15 @@ FOLK = {
 }
 
 
-def mounted(coat, who, hands=((-26, -98), (-20, -96)), cheer=True, held="", catcher=False):
-    """Somebody in the saddle. A catcher (mori bariach) takes the first five horses behind the line; he has a khadag in his belt."""
+def mounted(coat, who, hands=((-26, -98), (-20, -96)), cheer=True, held="", catcher=False, under=""):
+    """Somebody in the saddle. A catcher (mori bariach) takes the first five horses behind the line; he has a khadag in his belt.
+    `under`: another horse than the one that stands."""
     line, tone, dark = who["line"], who["coat"], who["dark"]
     robe = parts([(-10, -130), (-13, -112), (-10, -96), (-24, -76), (-22, -58)], [(-22, -58), (-6, -54), (8, -62), (16, -80)], [(16, -80), (14, -98), (16, -114), (12, -130)], [(12, -130), (0, -134), (-10, -130)])
     arm = lambda way, hand, fill: limb(bent((way * 9, -124), hand, 19, 1), 10, fill, line) + f'<circle cx="{hand[0]}" cy="{hand[1]}" r="5" fill="{SKIN}" stroke="{line}" stroke-width="2.4"/>'
     rug = parts([(-18, -86), (4, -80), (26, -84)], [(26, -84), (28, -62)], [(28, -62), (4, -56), (-18, -62)], [(-18, -62), (-18, -86)])
     silk = "".join(shape(tongue_, tone_, INDIGO, wide=2.2) for tone_, tongue_ in ((SILK, parts([(4, -98), (10, -84), (18, -76), (20, -62)], [(20, -62), (28, -64)], [(28, -64), (24, -80), (16, -90), (12, -100)], [(12, -100), (4, -98)])), (SKY, parts([(2, -99), (4, -84), (0, -70), (4, -56)], [(4, -56), (13, -58)], [(13, -58), (10, -70), (13, -84), (11, -99)], [(11, -99), (2, -99)])))) if catcher else ""
-    return (nag(*coat) + shape(rug, RUST, BROWN, wide=2.8) + ink(curve([(-26, -98), (-50, -86), (-80, -88)]), "#5e2a14", 2.4) + held + arm(1, hands[1], dark) + limb([(-14, -62), (-16, -46)], 9, dark, line) + put(-12, -36, boot(0, 0)) + shape(robe, tone, line, fade(dark, 14, -60, -8, -90, .95), wide=3)
+    return ((under or nag(*coat)) + shape(rug, RUST, BROWN, wide=2.8) + ink(curve([(-26, -98), (-50, -86), (-80, -88)]), "#5e2a14", 2.4) + held + arm(1, hands[1], dark) + limb([(-14, -62), (-16, -46)], 9, dark, line) + put(-12, -36, boot(0, 0)) + shape(robe, tone, line, fade(dark, 14, -60, -8, -90, .95), wide=3)
             + inside(robe, ink("M-16-98Q0-94 18-98", who["sash"], 9), ink("M8-134Q0-124-12-116", who["trim"], 4)) + silk + face(who, cheer, 1, -143, 1.04) + arm(-1, hands[0], tone))
 
 

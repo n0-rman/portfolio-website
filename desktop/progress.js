@@ -21,11 +21,16 @@ export function faster(game, seconds) {
   return true;
 }
 
-/* What is hidden in My Ger, once it is found. */
+/* What is hidden in My Ger, and what Steppe Explorer holds, once it is found. */
 export const found = thing => all.found.includes(thing);
 export function discover(thing) {
   if (found(thing)) return;
   all.found.push(thing);
+  save();
+}
+/* A game that begins again forgets what it had found: every name that starts like this. */
+export function forget(start) {
+  all.found = all.found.filter(thing => !thing.startsWith(start));
   save();
 }
 function save() {

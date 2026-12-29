@@ -637,5 +637,34 @@ def paint(layers, names, sharp=None, fine=1):
         chrome.close()
 
 
+def pack(sprites, size, origin, name):
+    """Things that are drawn one by one, each on a sheet of this size at its origin, cut out and laid into one picture: desktop/art/`name`.webp.
+    Returns for each where it lies there, x, y, width and height with 2 pixels for a unit, and where its corner is, seen from the origin."""
+    chrome, cut, spots = clear(Chrome()), {}, {}
+    try:
+        for what, draw in sprites.items():
+            whole = sheet(chrome, *size, draw(), 2, 2)
+            defs.clear()
+            left, top, right, low = whole.getbbox()
+            left, top = left // 2 * 2, top // 2 * 2
+            cut[what] = whole.crop((left, top, right, low)), left // 2, top // 2
+    finally:
+        chrome.close()
+    x = y = row = 0
+    for what in sorted(cut, key=lambda n: -cut[n][0].height):
+        image, left, top = cut[what]
+        if x + image.width > 1900:
+            x, y, row = 0, y + row + 4, 0
+        spots[what] = [x, y, image.width, image.height, left - origin[0], top - origin[1]]
+        x, row = x + image.width + 4, max(row, image.height)
+    whole = Image.new("RGBA", (1900, y + row))
+    for what, (x, y, *_) in spots.items():
+        whole.paste(cut[what][0], (x, y))
+    target = ROOT / "desktop" / "art" / f"{name}.webp"
+    whole.save(target, quality=78, method=6)
+    print(f"{target.relative_to(ROOT)}  {whole.size}  {target.stat().st_size // 1024} KB")
+    return {what: spots[what] for what in sprites}
+
+
 if __name__ == "__main__":
     paint(LAYERS, sys.argv[1:])

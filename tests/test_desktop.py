@@ -1282,6 +1282,96 @@ def test_a_ger_with_a_finger_on_a_phone(site):  # noqa: F811
         page.close()
 
 
+STEPPE = "Steppe Explorer"
+LETTER = "document.querySelector('.wander .curtain:not([hidden]) .poster')"
+AIM, LINES = "document.querySelector('.wander .aim').textContent", "document.querySelector('.talk:not([hidden]) p')?.textContent"
+MEET = "document.querySelector('.wander .does:not([hidden])')"
+VISITED = "JSON.parse(localStorage.xp_progress).found"
+
+
+def to_the_steppe(page, press=click):
+    press(page, icon("Games"), *([2] if press is click else []))
+    page.until(play(STEPPE))
+    press(page, play(STEPPE))
+    page.until(f"{LETTER}?.querySelector('.ways button:not(:disabled)')")
+
+
+def test_the_steppe_with_the_keys_and_its_map(desk):
+    to_the_steppe(desk)
+    press(desk, "Enter")
+    assert desk.js(AIM) == "Talk to grandma, beside the ger."
+    key(desk, "ArrowRight")
+    key(desk, "ArrowUp")
+    desk.until(f"{MEET}?.ariaLabel === 'Talk: Grandma'")
+    key(desk, " ")
+    key(desk, " ", down=False)
+    desk.until(f"{LINES}?.startsWith('You have sat')")
+    key(desk, "ArrowUp", down=False)
+    key(desk, "ArrowRight", down=False)
+    for start in ("Find eight good places", "And help the herder"):
+        press(desk, "Enter")
+        desk.until(f"{LINES}?.startsWith('{start}')")
+    press(desk, "Enter")
+    desk.until(f"!{LINES} && {AIM}.startsWith('Talk to the herder')")
+    assert desk.js(VISITED) == ["steppe:hello"]
+    press(desk, "Escape")
+    desk.until(LETTER)
+    assert len(names(desk, ".notes button")) == 12
+    desk.js("document.querySelector('.notes button').click()")
+    assert "Walk round it three times" in desk.js("document.querySelector('.fact').textContent")
+    press(desk, "Escape")
+    assert desk.js(LETTER) is None
+    click(desk, "document.querySelector('#clock')")          # who looks elsewhere finds the map open and nobody lost
+    desk.until(LETTER)
+
+
+def test_the_steppe_is_kept_until_one_starts_again(desk):
+    kept = ["hello", "asked", "kid-0", "kid-1", "kid-2", "horse", "ovoo"]
+    desk.js(f"""import('./desktop/progress.js').then(({{discover, score}}) => {{
+        discover('cat'); {kept}.forEach(id => discover('steppe:' + id)); score('steppe', 1); }})""")
+    to_the_steppe(desk)
+    assert "1 of 12 places seen" in desk.js(f"{play(STEPPE)}.closest('li').textContent")
+    assert desk.js(f"{LETTER}.querySelector('.ways button').textContent") == "Go on"
+    press(desk, "Enter")
+    assert desk.js(AIM) == "See the land: 1 of 8 places for tea."
+    press(desk, "Escape")
+    desk.until(LETTER)
+    assert names(desk, ".notes .known") == ["The ovoo"]
+    desk.js(f"{LETTER}.querySelectorAll('.ways button')[1].click()")
+    desk.until(f"{LETTER}.textContent.includes('will be forgotten')")
+    desk.js(f"{LETTER}.querySelectorAll('.ways button')[1].click()")
+    desk.until(f"{AIM} === 'Talk to grandma, beside the ger.'")
+    assert desk.js(VISITED) == ["cat"]                         # what belongs to another game stays
+
+
+def test_the_steppe_with_a_finger_on_a_phone(site):  # noqa: F811
+    page = Chrome()
+    try:
+        arrive(page, site, 390, 664, phone=True)
+        to_the_steppe(page, tap)
+        assert fits(page, ".wander") is True
+        tap(page, f"{LETTER}.querySelector('.ways button')")
+        x, y, w, h = page.js(RECT.format("document.querySelector('.wander .steppe')"))
+        unit = min(h / 420, w / 460)
+        touch(page, "Start", (x + w / 2 + 80 * unit, y + h / 2 - 63 * unit))       # a tap on grandma goes to her and greets her
+        touch(page, "End")
+        page.until(f"{LINES}?.startsWith('You have sat')")
+        assert fits(page, ".wander") is True
+        for _ in range(3):
+            tap(page, "document.querySelector('.talk button')")
+        page.until(f"!{LINES} && {MEET}")
+        assert fits(page, ".wander") is True
+        touch(page, "Start", (x + w / 2, y + h - 90))          # a finger that stays down leads the way
+        page.until(f"!{MEET}")
+        touch(page, "End")
+        page.ask("Emulation.setDeviceMetricsOverride", width=750, height=340, deviceScaleFactor=1, mobile=True)
+        page.until("innerWidth === 750 && document.querySelector('.wander .steppe').clientWidth > 700")
+        assert fits(page, ".wander") is True
+        assert page.errors() == []
+    finally:
+        page.close()
+
+
 def test_on_a_phone(phone):
     assert titles(phone) == ["About Me"]                     # nothing else opens by itself
     x, y, w, h = box(phone, "About Me")
