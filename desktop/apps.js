@@ -23,6 +23,7 @@ export const APPS = {
   /* behind Projects and Games */
   fx: {name: 'FX Forecaster / Backtester', icon: 'fx', w: 1180, h: 780, build: tool},
   aaruul: {name: 'Grandma\u2019s Aaruul', icon: 'aaruul', w: 786, build: game},
+  race: {name: 'Naadam Horse Race', icon: 'race', w: 786, h: 588, build: win => { import('./games/race/view.js').then(({race}) => race(win)); }},
   /* open from the start, at the top right; it has no icon and no menu entry because it is never gone */
   about: {name: 'About Me', icon: 'about', w: 290, x: (W, w) => W - w - 24, y: () => 22, pinned: true, quiet: true, build: aboutMe},
 };
@@ -85,14 +86,17 @@ function aboutMe(win) {
 }
 
 /* ---------- games: what each is, how it is played, and how far this visitor got ---------- */
-const GAMES = [['aaruul', 'Grandma says which aaruul she wants. Shape, flavour and pattern have to be right before the goat reaches her.', 'Mouse, finger or keyboard']];
+const GAMES = [
+  ['race', 'Five races over the open steppe, against nine riders. Save your horse\u2019s strength, and mind the marmot holes.', () => best('race') ? `Among the first five in ${best('race')} of 5 races` : best('race-daaga') && 'Not yet among the first five'],
+  ['aaruul', 'Grandma says which aaruul she wants. Shape, flavour and pattern have to be right before the goat reaches her.', () => best('aaruul') && 'Your best score: ' + best('aaruul')],
+];
 function games(win) {
   const rows = make('ul', {className: 'games'});
   win.body.classList.add('files');
   win.body.append(rows);
-  const draw = () => rows.replaceChildren(...GAMES.map(([id, what, how]) => make('li', {}, icon(APPS[id].icon, 48),
+  const draw = () => rows.replaceChildren(...GAMES.map(([id, what, reached]) => make('li', {}, icon(APPS[id].icon, 48),
     make('div', {}, make('h3', {textContent: APPS[id].name}), make('p', {textContent: what}),
-      make('p', {className: 'note', textContent: `${how}. ${best(id) ? 'Your best score: ' + best(id) : 'Not played yet'}.`})),
+      make('p', {className: 'note', textContent: `Mouse, finger or keyboard. ${reached() || 'Not played yet'}.`})),
     make('button', {className: 'btn', textContent: 'Play', ariaLabel: `Play ${APPS[id].name}`, onclick: () => launch(id)}))));
   draw();
   document.addEventListener('progress', draw);

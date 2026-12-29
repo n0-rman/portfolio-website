@@ -39,21 +39,21 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 - Day to night: 600ms crossfade, the sun sinks and the moon rises. `prefers-reduced-motion`: instant and still.
 
 ## Sound (off until it is switched on)
-- In the manner of Windows 7: soft glass that swells, wide in the room, gone after half a second. Made in the browser, own notes from the five-note scale D E F# A B.
+- In the manner of Windows 7: soft glass that swells, wide in the room, gone after half a second. Made in the browser, own notes from the five-note scale D E F# A B. In the race hooves drum on turf, never twice the same, and what is won is played on the morin khuur.
 - Never the Windows sounds or their melodies: Microsoft does not allow the use of its product sounds without permission.
 
-## The two rooms: Grandma's Aaruul and My Ger
-- The same print as the wallpaper: ink line, flat colour, sprayed shade, edges cut with a knife. No 3D, no gloss. In the game colour is flavour (white aarts, blue blueberry, orange sea buckthorn) and the four patterns follow real aaruul moulds.
+## The games and My Ger
+- The same print as the wallpaper: ink line, flat colour, sprayed shade, edges cut with a knife. No 3D, no gloss. In Grandma's Aaruul colour is flavour (white aarts, blue blueberry, orange sea buckthorn) and the four patterns follow real aaruul moulds.
+- The Naadam race runs through the valley of the wallpaper: peaks, mounds, open grass, no track. Riders wear helmet and vest, horses a trimmed mane and a tied tail, as at a real Naadam; nobody falls and nobody hits a horse. Each of the five races has its own light. What is dark and low is in the way, what is bright and upright is worth fetching.
 - In My Ger one stands at the door and looks north: morin khuur and airag in the west, the hoimor at the back, books in the east, the stove in the middle. What can be touched is a button with its own picture, and answers when it is looked at; it leads to a sheet of paper in front of the room (the laptop to Projects), four hidden things only play. The light of the crown wanders with the hour, by night there is the fire.
 
 ## Date and time
-- Settings can leave day and night to the clock: night from 20 to 6.
-- Follows the visitor's computer. The address lookup (get.geojs.io) runs only after they tick the box, because it shows their IP address to another company.
+- Follows the visitor's computer; Settings can leave day and night to it (night from 20 to 6). The address lookup (get.geojs.io) runs only after they tick the box, because it shows their IP address to another company.
 
 ## Files
-- `tools/paint.py` paints the land, `tools/camp.py` the camp and its people, `tools/ger.py` the game, `tools/room.py` My Ger; all into `desktop/art/` (needs Chrome, Pillow, only when a picture changes)
+- `tools/paint.py` paints the land, `tools/camp.py` the camp and its people, `tools/ger.py` Grandma's Aaruul, `tools/room.py` My Ger, `tools/race_*.py` the race; all into `desktop/art/` (needs Chrome, Pillow, only when a picture changes)
 - `desktop.html` page and wallpaper layers, `desktop/desktop.css` look, `art.js` icons and cursors
 - `scene.js` who is in the wallpaper and when, `windows.js` window manager, `apps.js` the one list of programs and the small ones, `projects.js` Projects and the FX tool's window, `main.js` icons, start menu, tray
-- `settings.js` theme and sound, `clock.js` tray clock and Date and Time, `game.js` the game, `ger.js` My Ger, `progress.js` best scores and finds
+- `settings.js` theme and sound, `clock.js` tray clock and Date and Time, `game.js` Grandma's Aaruul, `games/race/` the race (`rules.js` without a page, `view.js` draws it), `games/stage.js` what games share, `ger.js` My Ger, `progress.js` best scores and finds
 - `docs/steppe_plan.md` what gets built next, and what is still needed for it
 - `details.js` and `tools/details.py` what the owner fills in: `desktop/details.json` and `desktop/photos/` (never in Git), printed through `docs/cv.html` into the PDF

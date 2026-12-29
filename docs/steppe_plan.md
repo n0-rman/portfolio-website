@@ -23,7 +23,7 @@ How things look is in `DESIGN.md`; this file says what gets built, in which orde
 | 1 | Audit, this plan | all, sorted below |
 | 2 | Desktop: Projects, Games, window menu, arrow keys, day and night by the clock, Mongolian script in the start menu | XP "My Computer": blue pane with groups, headings with a fading rule |
 | 3 | My Ger (built; waits for the owner's photos and texts) | The two interiors: hearth in the middle, two pillars, hoimor at the back, beds left and right, orange furniture with knots. Pixel room: many small objects, each readable at a glance. Morin khuur: trapezoid body, horse head, two strings. Khadag: woven knots, fringe |
-| 4a | Naadam horse race | Race photo: child riders, open grass, no rails, bright shirts. Pixel race: layers that pass at different speeds. Horse sheet: only the order of the legs in a gallop |
+| 4a | Naadam horse race (built) | Race photo: child riders, open grass, no rails, bright shirts. Pixel race: layers that pass at different speeds. Horse sheet: only the order of the legs in a gallop |
 | 4b | Archery | Archers: deel, pointed hat, short curved bow. Bow game: power and angle shown while pulling, dotted flight path |
 | 4c | Build a Ger | Assembly photo and ger photo: lattice, door, crown on its pillars, roof poles, felt, cover, ropes |
 | 4d | Steppe Explorer | River from the air: one winding river, few trees, gers in groups. Village map: paths and water readable from above |

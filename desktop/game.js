@@ -1,5 +1,6 @@
 /* Grandma's Aaruul: grandma says which aaruul she wants, and it has to be right before the goat has carried it from the sack at the
    door to the hoimor. Twelve orders fill her up, three wrong ones end the game. The pictures come from tools/ger.py. */
+import {loop, poster} from './games/stage.js';
 import {best, score as record} from './progress.js';
 import {play, reduced} from './settings.js';
 import {make} from './windows.js';
@@ -40,11 +41,11 @@ export function game(win) {
   };
   const options = NAMES.map(part => PARTS[part].map(name => make('button', {className: 'part', onclick: () => pick(part, name)}, picture[part](name), el('span', '', name))));
   const send = make('button', {className: 'send', textContent: 'Go!', onclick() { rush = true; play('goat'); paint(); }});
-  const curtain = el('div', 'curtain');
   win.body.classList.add('game');
-  win.body.append(stage, bubble, el('div', 'panel', ...NAMES.map((part, i) => { const row = el('div', 'choices', el('h3', '', part), ...options[i]); row.role = 'group'; row.ariaLabel = part; return row; }), send), curtain);
+  win.body.append(stage, bubble, el('div', 'panel', ...NAMES.map((part, i) => { const row = el('div', 'choices', el('h3', '', part), ...options[i]); row.role = 'group'; row.ariaLabel = part; return row; }), send));
 
-  let points, done, wrong, order, made, current, at, left, rush, state = 'closed', shown = true, last, frame, timer;
+  let points, done, wrong, order, made, current, at, left, rush, state = 'closed', timer;
+  const show = poster(win), run = loop(win, tick);
 
   function pick(part, name) {
     if (state !== 'riding' || rush) return;
@@ -88,7 +89,7 @@ export function game(win) {
     board();
     paint();
     move();
-    run();
+    run(true);
   }
   /* From beside the sack to the table; the legs go with the ground. */
   function move() {
@@ -96,15 +97,12 @@ export function game(win) {
     goat.style.transform = `translateX(${at * way}px)`;
     goat.style.setProperty('--step', cell(step, 0, 8, 1));
   }
-  function tick(ms) {
-    const passed = Math.min(.1, (ms - (last ?? ms)) / 1000);
-    last = ms;
+  function tick(passed) {
     if (!rush) left = 1 - at;
     at = Math.min(1, at + passed / (rush ? 1.1 : ride(done)));
     move();
-    if (at < 1) frame = requestAnimationFrame(tick); else judge();
+    if (at === 1) { run(false); judge(); }
   }
-  const run = () => { cancelAnimationFrame(frame); last = undefined; if (state === 'riding' && shown) frame = requestAnimationFrame(tick); };
   function judge() {
     state = 'judged';
     const i = order.findIndex((piece, i) => key(piece) !== key(made[i])), part = i >= 0 && NAMES.find(part => made[i][part] !== order[i][part]);
@@ -125,10 +123,8 @@ export function game(win) {
     timer = setTimeout(() => wrong === LIVES ? end(false) : done === ORDERS ? end(true) : next(), part ? 2400 : 1500);
   }
   function screen(title, words, label) {
-    curtain.hidden = false;
-    const go = make('button', {className: 'send', textContent: label, onclick() { curtain.hidden = true; points = done = wrong = 0; order = null; next(); }});
-    curtain.replaceChildren(el('div', 'poster', el('h3', '', title), el('div', 'taste', ...[0, 1, 2].map(i => draw(el('i', 'aaruul'), {Shape: PARTS.Shape[i], Flavour: PARTS.Flavour[i], Pattern: PARTS.Pattern[i + 1]}))), ...words.map(w => el('p', '', w)), go));
-    if (state !== 'closed') go.focus();
+    show(title, el('div', 'taste', ...[0, 1, 2].map(i => draw(el('i', 'aaruul'), {Shape: PARTS.Shape[i], Flavour: PARTS.Flavour[i], Pattern: PARTS.Pattern[i + 1]}))), words,
+      [[label, () => { points = done = wrong = 0; order = null; next(); }]]);
   }
   function end(won) {
     state = won ? 'won' : 'lost';
@@ -136,8 +132,8 @@ export function game(win) {
     won ? screen('Everybody is full', [`${done - wrong} of ${ORDERS} orders were right.`, said], 'Play again')
       : screen('The goat needs a rest', [`Three wrong orders. ${done - wrong} were right.`, said], 'Play again');
   }
-  win.onshow = on => { if (on !== shown) { shown = on; run(); } };
-  win.onclose = () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  const stop = win.onclose;
+  win.onclose = () => { stop(); clearTimeout(timer); };
   points = done = wrong = 0;
   count.textContent = `1 of ${ORDERS}`;
   board();

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 ICONS = "[...document.querySelectorAll('#icons .item')]"
 FX = "FX Forecaster / Backtester"
-GAME = "Grandma\u2019s Aaruul"
+GAME, RACE = "Grandma\u2019s Aaruul", "Naadam Horse Race"
 DESKTOP = ["Computer", "My Ger", "Projects", "Games", "CV_Altanbagana.pdf", "Recycle Bin"]
 ABOUT = ("Hello welcome and here is my portfolio, I am Altanbagana and I am interested in Economics, Programming / Development "
          "and AI. I am 18 and I would love to work with you!")
@@ -266,7 +266,7 @@ def test_nothing_moves_for_who_wants_no_motion(desk):
     assert desk.js(drawn) == 0                               # no half a wind that stands still in the sky
 
 
-KEYS = {"Enter": 13, "Escape": 27, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40}
+KEYS = {" ": 32, "Enter": 13, "Escape": 27, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40}
 
 
 def press(page, *keys):
@@ -702,9 +702,9 @@ def test_sound_is_off_until_it_is_asked_for(desk):
 
 
 def test_every_sound_is_heard_and_none_is_too_loud(desk):
-    calls = [call for file in (ROOT / "desktop").glob("*.js") for call in re.findall(r"\bplay\(([^)]*)\)", file.read_text())]
+    calls = [call for file in (ROOT / "desktop").rglob("*.js") for call in re.findall(r"\bplay\(([^)]*)\)", file.read_text())]
     sounds = sorted({name for call in calls for name in re.findall(r"'(\w+)'", call)})
-    assert len(sounds) == 11
+    assert len(sounds) == 21
     click(desk, icon("Recycle Bin"))                            # a page is silent until it is touched
     for name in sounds:
         loudest = desk.js(f"""(async () => {{
@@ -737,11 +737,16 @@ def serve(page, wrong=False):
     return page.js("document.querySelector('.stage').dataset.mood")
 
 
+def play(name):
+    """Its button in the window Games."""
+    return f"[...document.querySelectorAll('.games button')].find(b => b.ariaLabel === {json.dumps('Play ' + name)})"
+
+
 def test_the_game_from_start_to_win_and_lose(desk):
     assert GAME not in names(desk, "#icons .item")
     click(desk, icon("Games"), 2)
     assert "Not played yet" in desk.js(f"{win('Games')}.textContent")
-    click(desk, button("Games", "Play"))
+    click(desk, play(GAME))
     desk.js("""{ const wait = setTimeout, frame = requestAnimationFrame;
         window.setTimeout = (act, ms, ...more) => wait(act, ms / 10, ...more);
         window.requestAnimationFrame = act => frame(ms => act(ms * 20)); }""")
@@ -765,6 +770,231 @@ def test_the_game_from_start_to_win_and_lose(desk):
     assert [serve(desk, wrong=True) for _ in range(2)] == ["sad"] * 2
     desk.until(f"{poster}?.textContent.includes('The goat needs a rest')", 10)
     assert f"Your best: {points}." in desk.js(f"{poster}.textContent")
+
+
+SHEET = "document.querySelector('.race .curtain:not([hidden]) .poster')"
+CHUU, UP, DOWN = (f"document.querySelector('.race {part}')" for part in (".chu", ".up", ".down"))
+STRENGTH = "+document.querySelector('.meter').ariaValueNow"
+MINE = "document.querySelector('.course .mine')"            # the own horse on the strip above the picture
+CLOCKED = "document.querySelector('.race .time').textContent"
+ROWS = "[...document.querySelectorAll('.races button')]"
+BESTS = "JSON.parse(localStorage.xp_progress).best"
+
+
+def hurry(page, times):
+    """The clock of the pictures runs faster, and never backwards when it changes its pace."""
+    page.js(f"""window.pace = {times}; window.real ??= (frame => {{
+        let now = 0, last;
+        window.requestAnimationFrame = act => frame(ms => {{ now += (ms - (last ?? ms)) * pace; last = ms; act(now); }});
+        return frame; }})(requestAnimationFrame); 1""")
+
+
+def to_the_start(page, press=click):
+    press(page, icon("Games"), *([2] if press is click else []))
+    page.until(play(RACE))
+    press(page, play(RACE))
+    page.until(f"{SHEET}?.querySelector('.ways button:not(:disabled)')")
+
+
+def off(page):
+    """From the poster to where the horses run."""
+    page.js(f"{SHEET}.querySelector('.ways button').click()")
+    page.until(f"{CLOCKED} > '0:01'")
+
+
+def key(page, name, down=True):
+    code = {" ": "Space"}.get(name, name)
+    page.ask("Input.dispatchKeyEvent", type="keyDown" if down else "keyUp", key=name, code=code, windowsVirtualKeyCode=KEYS[name])
+
+
+def test_the_race_opens_with_the_first_of_five(desk, site):  # noqa: F811
+    click(desk, icon("Games"), 2)
+    assert "Not played yet" in desk.js(f"{play(RACE)}.closest('li').textContent")
+    click(desk, play(RACE))
+    desk.until(f"{SHEET}?.querySelector('.ways button:not(:disabled)')")
+    assert desk.js(f"{ROWS}.map(b => b.disabled)") == [False, True, True, True, True]
+    assert desk.js(f"{ROWS}[1].textContent").endswith("First five in Daaga opens it")
+    assert desk.js(f"[{FOCUS}, document.querySelector('.steppe').inert]") == ["Start", True]   # what is behind is out of reach
+    desk.js("localStorage.setItem('xp_progress', JSON.stringify({best: {race: 2, 'race-daaga': 61.4}, found: []}))")
+    desk.open("about:blank")
+    desk.open(site.replace("forecast.html", "desktop.html"))
+    desk.until("document.querySelector('#clock span').textContent")
+    to_the_start(desk)
+    assert desk.js(f"{ROWS}.map(b => b.disabled)") == [False, False, False, True, True]
+    assert "Best 1:01.4" in desk.js(f"{ROWS}[0].textContent")
+    assert desk.js(f"{ROWS}.findIndex(b => b.ariaPressed === 'true')") == 2         # the newest that is open
+
+
+def test_the_horse_does_what_the_keys_say(desk):
+    to_the_start(desk)
+    hurry(desk, 3)
+    off(desk)
+    way = f"[new DOMMatrix(getComputedStyle({MINE}).transform).e, parseFloat({CLOCKED}.split(':')[1])]"
+
+    def speed():
+        (x, t), _, (x2, t2) = desk.js(way), time.sleep(.3), desk.js(way)
+        return (x2 - x) / (t2 - t)
+
+    assert desk.js(f"[{UP}, {DOWN}].map(b => b.ariaDisabled)") == ["false", "false"]
+    canter = speed()
+    press(desk, "ArrowUp")
+    desk.until(f"{UP}.ariaDisabled === 'true'")
+    press(desk, "ArrowDown", "ArrowDown")
+    desk.until(f"{DOWN}.ariaDisabled === 'true'")
+    desk.js(f"{UP}.focus()")                                 # Space gallops, wherever the focus is, and presses nothing
+    key(desk, " ")
+    assert max(speed() for _ in range(5)) > canter * 1.25     # not at every moment: there may be a marsh, or a stone
+    desk.until(f"{STRENGTH} < 60")
+    key(desk, " ", down=False)
+    assert desk.js(f"[{DOWN}.ariaDisabled, {CHUU}.classList.contains('on')]") == ["true", False]
+    low = desk.js(STRENGTH)
+    desk.until(f"{STRENGTH} > {low + 5}")
+    press(desk, "Escape")
+    assert desk.js(FOCUS) == "Go on"
+    assert "of 10" in desk.js("document.querySelector('.race [role=status]').textContent")     # said in words, now and then
+
+
+def test_the_race_waits_while_the_window_is_away(desk):
+    to_the_start(desk)
+    off(desk)
+    key(desk, " ")
+    desk.until(f"{STRENGTH} < 97")
+    click(desk, f"{win(RACE)}.querySelector('.min')")
+    time.sleep(.1)
+    stopped = desk.js(CLOCKED)
+    time.sleep(.3)
+    assert desk.js(CLOCKED) == stopped
+    click(desk, task(RACE))
+    time.sleep(.2)
+    assert desk.js(f"[{CLOCKED}, {FOCUS}]") == [stopped, "Go on"]                # and does not run off when it comes back
+    key(desk, " ", down=False)
+    press(desk, "Escape")
+    desk.until(f"{CLOCKED} !== {json.dumps(stopped)}")
+    assert desk.js(f"{CHUU}.classList.contains('on')") is False                  # nothing stayed pressed
+    click(desk, "document.querySelector('#clock')")                              # another window in front: it waits too
+    desk.until(f"{SHEET}?.textContent.includes('Go on')")
+
+
+# Rides like a visitor who has learned the course by heart: it knows its number, sees on the strip above the picture where the
+# horse is and how strong it is, and presses keys.
+RIDE = """import('./desktop/games/race/rules.js').then(({start, RACES}) => new Promise(done => {
+    const {things, ground, length} = start(0, SEED), el = document.querySelector('.race').closest('.win'), dot = MINE;
+    const send = (type, code) => el.dispatchEvent(new KeyboardEvent(type, {code, key: code, bubbles: true}));
+    const wide = dot.parentElement.clientWidth - 22;
+    let lane = 1, on = false, at = -1;
+    const look = () => {
+        if (!document.querySelector('.race .curtain').hidden) return done(true);
+        requestAnimationFrame(look);
+        const x = (new DOMMatrix(getComputedStyle(dot).transform).e - 4) / wide * length, strong = STRENGTH;
+        const want = CARE ? on ? strong > 6 : strong > 55 || length - x < strong * 30 : true;
+        if (want !== on) send((on = want) ? 'keydown' : 'keyup', 'Space');
+        if (!CARE || x === at) return;
+        at = x;
+        const cost = [0, 1, 2].map(l => Math.abs(l - lane) * .4);
+        for (const {kind, x: there, lane} of things)
+            if (there > x + 40 && there < x + 460) cost[lane] += kind === 'hole' || kind === 'stone' ? 9 : -1;
+        for (const {kind, x: from, to, lanes} of ground)
+            if (kind !== 'stream' && to > x && from < x + 460) lanes.forEach(l => { cost[l] += 5; });
+        const best = cost.indexOf(Math.min(...cost));
+        if (best !== lane) { send('keydown', best < lane ? 'ArrowUp' : 'ArrowDown'); lane += Math.sign(best - lane); }
+    };
+    look();
+}))"""
+
+
+@pytest.mark.parametrize("care", [True, False])
+def test_a_race_ends_with_the_poster_it_deserves(desk, care):
+    desk.js("Math.random = () => .5")
+    to_the_start(desk)
+    hurry(desk, 6)
+    desk.js(f"{SHEET}.querySelector('.ways button').click()")
+    known = {"SEED": str(2 ** 30), "CARE": json.dumps(care), "MINE": MINE, "STRENGTH": STRENGTH}
+    desk.js(re.sub("|".join(known), lambda name: known[name[0]], RIDE))
+    words, best = desk.js(f"{SHEET}.textContent"), desk.js(BESTS)
+    n, minutes, seconds = re.search(r"(\d+)(?:st|nd|rd|th) of 10 in (\d):([\d.]+)\. Your best time so far!", words).groups()
+    assert best["race-daaga"] == pytest.approx(int(minutes) * 60 + float(seconds))
+    ways, games = names(desk, ".race .ways button"), f"{play(RACE)}.closest('li').textContent"
+    if care:
+        assert int(n) <= 5 and ("ekh" in words or "airag five" in words)
+        assert best["race"] == 1 and "Among the first five in 1 of 5 races" in desk.js(games)
+        assert ways == ["Next race", "Ride again", "Other race"]
+        desk.js(f"{SHEET}.querySelector('.ways button').click()")
+        desk.until(f"{CLOCKED} > '0:00.5'")
+        assert "Sh\u00fcdlen" in desk.js("document.querySelector('.race .board').textContent")
+    else:                                                    # who only gallops has a tired horse and comes in late
+        assert int(n) > 5 and "race" not in best and "Not yet among the first five" in desk.js(games)
+        assert ways == ["Ride again", "Other race"]
+        desk.js(f"{SHEET}.querySelectorAll('.ways button')[1].click()")
+        assert desk.js(f"{ROWS}.map(b => b.disabled)") == [False, True, True, True, True]
+
+
+def test_what_the_poster_says(desk):
+    said = desk.js("""import('./desktop/games/race/view.js').then(({clock, verdict}) => {
+        const say = (n, race, how) => verdict(n, race, {spent: 0, trips: 0, gallop: .7, ...how});
+        return {times: [clock(59.96), clock(8.04)],
+            places: [[1, 4], [2, 0], [5, 3], [10, 0], [10, 1]].map(([n, race]) => say(n, race).slice(0, 2)),
+            hints: [{spent: 2}, {trips: 3}, {gallop: .3}, {}].map(how => say(7, 2, how)[2])}; })""")
+    assert said["times"] == ["1:00.0", "0:08.0"]
+    assert said["places"] == [
+        ["T\u00fcmnii ekh!", 0], ["Aman kh\u00fcz\u00fc\u00fc", 1], ["Airgiin tav", 1], ["Bayan khodood", 2], ["Home safe", 2]]
+    for word, hint in zip(["spent", "stumbled", "Gallop more", "close behind"], said["hints"], strict=True):
+        assert word in hint
+
+
+def touch(page, kind, *fingers):
+    points = [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(fingers)]
+    page.ask("Input.dispatchTouchEvent", type="touch" + kind, touchPoints=points)
+
+
+def fits(page):
+    """Nothing scrolls or hangs over the edge, and every button in use is big enough, on the screen and not covered."""
+    return page.js("""(race => {
+        const within = b => b.x >= 0 && b.y >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+        const lost = [...race.querySelectorAll('button')].filter(e => e.checkVisibility() && !e.closest('[inert]')).filter(e => {
+            const b = e.getBoundingClientRect(), on = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+            return !within(b) || b.width < 43.5 || b.height < 43.5 || !e.contains(on); });
+        const calm = race.scrollWidth <= race.clientWidth && race.scrollHeight <= race.clientHeight;
+        return calm && within(race.closest('.win').getBoundingClientRect()) && !lost.length
+            || lost.map(e => e.textContent + e.className);
+    })(document.querySelector('.race'))""")
+
+
+def test_the_race_with_two_thumbs_on_a_phone_that_is_turned(site):  # noqa: F811
+    page = Chrome()                                          # its own: after another size of phone it sends taps, not touches
+    try:
+        arrive(page, site, 390, 664, phone=True)             # what the bars of a browser leave of 844
+        to_the_start(page, tap)
+        assert fits(page) is True
+        tap(page, f"{SHEET}.querySelector('.ways button')")
+        page.until(f"{CLOCKED} > '0:01'")
+        assert fits(page) is True
+        held, on = middle(page, CHUU), f"{CHUU}.classList.contains('on')"
+        touch(page, "Start", held)
+        touch(page, "Start", held, middle(page, DOWN))       # the other thumb changes the lane
+        page.until(f"{DOWN}.ariaDisabled === 'true'")
+        touch(page, "Move", held)                            # it is lifted, the first stays
+        assert page.js(on) is True
+        page.until(f"{STRENGTH} < 95")
+        touch(page, "End")
+        assert page.js(on) is False
+        page.ask("Emulation.setDeviceMetricsOverride", width=750, height=340, deviceScaleFactor=1, mobile=True)
+        page.until(f"innerWidth === 750 && document.querySelector('.steppe').clientWidth > 700 && {SHEET} === null")
+        assert fits(page) is True                            # the race goes on, and everything is in reach
+        x, y, w, h = page.js(RECT.format("document.querySelector('.steppe')"))
+        right = (x + w * .6, y + h * .5)
+        touch(page, "Start", right)                          # the right half of the picture gallops too, and a swipe steers
+        assert page.js(on) is True
+        touch(page, "Move", (right[0], right[1] - 40))
+        page.until(f"{DOWN}.ariaDisabled === 'false'")
+        touch(page, "End")
+        assert page.js(on) is False
+        tap(page, "document.querySelector('.halt')")
+        assert [fits(page), names(page, ".race .ways button")] == [True, ["Go on", "Start again", "Other race"]]
+        tap(page, f"{SHEET}.querySelectorAll('.ways button')[2]")
+        assert [fits(page), names(page, ".race .ways button")] == [True, ["Start"]]
+        assert page.errors() == []
+    finally:
+        page.close()
 
 
 def test_on_a_phone(phone):

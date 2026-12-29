@@ -13,6 +13,14 @@ export function score(game, points) {
   return true;
 }
 
+/* The same for a time in seconds, where less is better. */
+export function faster(game, seconds) {
+  if (best(game) && seconds >= best(game)) return false;
+  all.best[game] = seconds;
+  save();
+  return true;
+}
+
 /* What is hidden in My Ger, once it is found. */
 export const found = thing => all.found.includes(thing);
 export function discover(thing) {

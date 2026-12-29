@@ -17,4 +17,4 @@ ignore = ["E401", "E702", "E731", "RUF001", "RUF002", "RUF003", "RUF005", "RUF01
 
 [tool.ruff.lint.per-file-ignores]
 "fast_kronos.py" = ["E402"]      # Kronos has to be put on the path before it is imported
-"tools/{paint,camp,ger,room}.py" = ["E501"]      # an outline is a list of points and reads best in one line
+"tools/{paint,camp,ger,room,race_riders,race_course,race_things}.py" = ["E501"]      # an outline is a list of points and reads best in one line
