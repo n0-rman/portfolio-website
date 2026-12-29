@@ -2,24 +2,6 @@
 __pycache__/
 .DS_Store
 
-# Downloaded on first run (over GitHub's file size limit)
-weights/
-
-# Price data comes from the provider and is not redistributed
-data/
-
-# The site uses the smaller me.webp
-me.JPG
-
-# Third-party Kronos: only the model code and its licence are needed
-/Kronos/*
-!/Kronos/model/
-!/Kronos/LICENSE
-
-# The research log (runs, datasets, forecasts) and working files stay on this computer
-runs/
-cache/
-
 # The owner's address, CV texts and photos, written by the window "My details"
 desktop/details.json
 desktop/photos/

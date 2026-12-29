@@ -47,27 +47,26 @@ export function projects(win) {
   follow(win, write);
 }
 
-/* ---------- the FX tool: forecast.html as it is. It needs the Python server ---------- */
+/* ---------- the FX tool: a program of its own, fx-strategy-builder. server.py hands /fx/ on to it ---------- */
 function unreachable() {
   message({id: 'unreachable', title: FX, text: [FX + ' cannot reach its server.',
     'The tool calculates in a program on the owner\u2019s computer, and that program does not answer. Nothing can be run until it does.',
-    'On that computer, start it in the project folder with ".venv/bin/python server.py".'],
+    'On that computer, start it in the folder fx-strategy-builder with ".venv/bin/python server.py".'],
     buttons: [['Try again', start], ['Cancel']]});
 }
 async function start() {
   document.body.classList.add('waiting');
-  const there = await fetch('api/setup').then(r => r.ok && r.json()).catch(() => null);
+  const there = await fetch('fx/api/setup').then(r => r.ok && r.json()).catch(() => null);
   document.body.classList.remove('waiting');
   there ? launch('fx') : unreachable();
 }
 
-/* Only the cursors reach into the tool, and its terms lose a second way out: Decline does the same. The chart sets its own cross. */
+/* Only the cursors reach into the tool. The chart sets its own cross. */
 const CURSORS_INSIDE = cursors + `@media(hover:hover) and (pointer:fine){html{cursor:var(--arrow)}
   :is(a,button,select,summary,label,.drop,tr[tabindex]){cursor:var(--hand)!important}:is(input:not([type=checkbox]),textarea){cursor:var(--beam)!important}
-  :disabled{cursor:var(--no)!important}.desk-busy *{cursor:var(--working)!important}}
-  [data-view=terms] .back{display:none}`;
+  :disabled{cursor:var(--no)!important}.desk-busy *{cursor:var(--working)!important}}`;
 export function tool(win) {
-  const el = make('iframe', {src: 'forecast.html#/forecaster', title: FX});
+  const el = make('iframe', {src: 'fx/forecast.html#/forecaster', title: FX});
   win.el.classList.add('starting');
   win.body.classList.add('fills');
   win.body.append(el);
@@ -77,16 +76,19 @@ export function tool(win) {
     doc.head.append(make('style', {textContent: CURSORS_INSIDE}));
     win.el.classList.remove('starting');
     doc.addEventListener('pointerdown', () => win.focus());
-    doc.addEventListener('click', e => {               /* its links back to the old pages belong to the desktop now */
-      const to = e.target.closest('a')?.getAttribute('href') ?? '';
-      if (to !== './' && !to.startsWith('legal.html')) return;
+    doc.addEventListener('click', e => {               /* who declines the terms goes back to the project */
+      if (e.target.closest('a')?.getAttribute('href') !== './') return;
       e.preventDefault();
-      to === './' ? win.close() : launch(to.endsWith('privacy') ? 'privacy' : 'impressum');
+      win.close();
     }, true);
     inside.fetch = (...what) => {
       const forecast = String(what[0]).endsWith('/forecast');
       if (forecast) doc.body.classList.add('desk-busy');
-      return ask(...what).then(reply => { lost = false; return reply; }, e => {
+      return ask(...what).then(reply => {
+        if (reply.status === 502) throw new TypeError('The FX tools do not answer.');     /* what server.py says for them */
+        lost = false;
+        return reply;
+      }).catch(e => {
         if (el.isConnected && e.name !== 'AbortError' && !lost) { lost = true; unreachable(); }     /* not a request that closing cut off */
         throw e;
       }).finally(() => { if (forecast) doc.body.classList.remove('desk-busy'); });

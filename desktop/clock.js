@@ -33,7 +33,7 @@ const utc = ms => `UTC${ms < 0 ? '\u2212' : '+'}${two(Math.floor(Math.abs(ms) / 
 
 /* The hour on the clock in the tray. */
 export const hour = () => parts(Date.now() + set.shift, set.zone ?? HERE()).hour;
-/* When the sky of the desktop turns, if Settings leaves it to the clock. desktop.html has the same hours for the first moment. */
+/* When the sky of the desktop turns, if Settings leaves it to the clock. index.html has the same hours for the first moment. */
 const isNight = hour => hour < 6 || hour >= 20;
 
 /* ---------- tray ---------- */

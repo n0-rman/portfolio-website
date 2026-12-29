@@ -1,11 +1,11 @@
-"""The desktop in a real browser: a real mouse and a real finger, on the real server with a stand-in for the model."""
-import hashlib, json, re, time
+"""The desktop in a real browser: a real mouse and a real finger, on the real server with a stand-in for the FX tools."""
+import hashlib, json, re, socket, time
 from pathlib import Path
 
 import pytest
 
+import server
 from tests.browser import CHROME, Chrome
-from tests.test_page import prices, site  # noqa: F401  (fixtures)
 from tools import details
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,25 +36,25 @@ def nothing_filled_in(monkeypatch, tmp_path):
     monkeypatch.setattr(details, "PHOTOS", tmp_path / "photos")
 
 
-def arrive(browser, site, width=1440, height=900, phone=False, calm=True):  # noqa: F811
+def arrive(browser, site, width=1440, height=900, phone=False, calm=True):
     browser.resize(width, height, phone)
     browser.calm(calm)
-    browser.open(site)                                      # any page of the site, to empty what an earlier test left
+    browser.open(site + "fx/forecast.html")                 # a light page of the site, to empty what an earlier test left
     browser.js("sessionStorage.clear(); localStorage.clear()")
     browser.open("about:blank")
-    browser.open(site.replace("forecast.html", "desktop.html"))
+    browser.open(site)
     browser.until("document.querySelector('#clock span').textContent")
 
 
 @pytest.fixture
-def desk(browser, site):  # noqa: F811
+def desk(browser, site):
     arrive(browser, site)
     yield browser
     assert browser.errors() == []
 
 
 @pytest.fixture
-def phone(browser, site):  # noqa: F811
+def phone(browser, site):
     arrive(browser, site, 390, 844, phone=True)
     yield browser
     assert browser.errors() == []
@@ -248,7 +248,7 @@ def test_the_wallpaper_is_not_touched():
     assert hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:16] == "0d1a2680f26c60a2"
 
 
-def test_the_wind_winds_itself_up_and_starts_again_elsewhere(browser, site):  # noqa: F811
+def test_the_wind_winds_itself_up_and_starts_again_elsewhere(browser, site):
     arrive(browser, site, calm=False)
     assert browser.js("document.querySelectorAll('#scene .wind').length") == 6
     browser.js("""window.places = () => [...document.querySelectorAll('#scene .wind')]
@@ -260,7 +260,7 @@ def test_the_wind_winds_itself_up_and_starts_again_elsewhere(browser, site):  # 
     assert browser.errors() == []
 
 
-def test_the_wind_turns_for_all_at_once(browser, site):  # noqa: F811
+def test_the_wind_turns_for_all_at_once(browser, site):
     arrive(browser, site, calm=False)
     seen = browser.js("""(async () => {
         const ways = [], west = () => document.querySelector('#scene').classList.contains('west');
@@ -279,7 +279,7 @@ def test_the_wind_turns_for_all_at_once(browser, site):  # noqa: F811
 
 
 @pytest.mark.parametrize("size", [(1440, 900), (390, 844), (2200, 900)])
-def test_the_horses_come_from_outside_and_leave_the_screen(browser, site, size):  # noqa: F811
+def test_the_horses_come_from_outside_and_leave_the_screen(browser, site, size):
     arrive(browser, site, *size, phone=size[0] < 500, calm=False)
     seen = browser.js("""(() => {
         const films = [...document.querySelectorAll('.day .gallop')], runs = films.map(f => f.getAnimations()[0]);
@@ -393,7 +393,7 @@ def test_the_tip_goes_at_the_first_press(desk):
 CHOSEN = "[...document.querySelectorAll('.control input:checked')].map(i => i.parentElement.textContent)"
 
 
-def test_settings_survive_a_reload(desk, site):  # noqa: F811
+def test_settings_survive_a_reload(desk, site):
     assert desk.js("[document.documentElement.dataset.theme, localStorage.length]") == ["light", 0]
     menu(desk, "Settings")
     assert desk.js(CHOSEN) == ["Light", "Off"]
@@ -401,7 +401,7 @@ def test_settings_survive_a_reload(desk, site):  # noqa: F811
     desk.until("[...document.querySelectorAll('#scene img')].every(i => i.complete && i.naturalWidth > 0)")
     assert desk.js("getComputedStyle(document.querySelector('.night')).opacity") == "1"
     desk.open("about:blank")
-    desk.open(site.replace("forecast.html", "desktop.html"))
+    desk.open(site)
     assert desk.js("document.documentElement.dataset.theme") == "dark"
     menu(desk, "Settings")
     assert desk.js(CHOSEN) == ["Dark", "Off"]
@@ -455,7 +455,7 @@ def choose(page, field, value):
     }}""")
 
 
-def test_date_and_time_can_be_set(desk, site):  # noqa: F811
+def test_date_and_time_can_be_set(desk, site):
     desk.ask("Emulation.setTimezoneOverride", timezoneId="Europe/Berlin")
     try:
         before = desk.js(CLOCK)
@@ -473,7 +473,7 @@ def test_date_and_time_can_be_set(desk, site):  # noqa: F811
         expected = shows(desk, "'2028-02-29T07:45:00+01:00'", "Europe/Berlin")
         assert desk.js(CLOCK) == expected
         desk.open("about:blank")
-        desk.open(site.replace("forecast.html", "desktop.html"))
+        desk.open(site)
         desk.until("document.querySelector('#clock span').textContent")
         assert desk.js(CLOCK)[1] == expected[1]              # and it is kept
     finally:
@@ -509,7 +509,7 @@ def test_the_time_zone_is_chosen_or_found_by_address(desk):
     assert desk.js(f"[{box}.checked, {ZONE}.value]") == [False, here]
 
 
-def test_my_details_fill_the_placeholders(desk, site):  # noqa: F811
+def test_my_details_fill_the_placeholders(desk, site):
     menu(desk, "Impressum")
     page = win("Impressum.txt - Notepad")
     click(desk, f"[...{page}.querySelectorAll('.blank')].find(b => b.textContent === '[Street and house number]')")
@@ -525,7 +525,7 @@ def test_my_details_fill_the_placeholders(desk, site):  # noqa: F811
     assert details.CV.read_bytes().startswith(b"%PDF")
     assert "Example Street 1" in desk.js(f"{page}.textContent")          # at once, in the open window
     desk.open("about:blank")
-    desk.open(site.replace("forecast.html", "desktop.html"))
+    desk.open(site)
     desk.until("document.querySelector('#clock span').textContent")
     click(desk, icon("Projects"), 2)
     assert "I built <b>it</b>." in desk.js(f"{win('Projects')}.textContent")                         # as text, not as HTML
@@ -541,7 +541,7 @@ PAPER = "document.querySelector('.paper')"
 TOLD = "document.querySelector('.myger .status')?.textContent"
 
 
-def test_my_ger(desk, site):  # noqa: F811
+def test_my_ger(desk, site):
     click(desk, icon("My Ger"), 2)
     desk.until("document.querySelectorAll('.thing').length === 9")
     assert desk.js("[...document.querySelectorAll('.thing')].every(t => t.ariaLabel)")
@@ -564,7 +564,7 @@ def test_my_ger(desk, site):  # noqa: F811
     click(desk, THING.format("table"))
     assert titles(desk)[-1] == "Projects"
     desk.open("about:blank")
-    desk.open(site.replace("forecast.html", "desktop.html"))
+    desk.open(site)
     desk.until("document.querySelector('#clock span').textContent")
     click(desk, icon("My Ger"), 2)
     desk.until(f"{TOLD}?.includes('4 of 4')")                 # what was found stays found
@@ -594,7 +594,7 @@ def test_the_strings_of_the_morin_khuur(desk):
     assert desk.js("[bows, lifted]") == [6, 6]
 
 
-def test_the_owner_fills_my_ger(browser, site, tmp_path):  # noqa: F811
+def test_the_owner_fills_my_ger(browser, site, tmp_path):
     from PIL import Image
     details.FILE.write_text(json.dumps({"journey": "2008 Place A\n2015 Place B\n2024 Place <C>", "shelf": "A Book"}))
     arrive(browser, site)
@@ -633,11 +633,11 @@ def test_the_owner_fills_my_ger(browser, site, tmp_path):  # noqa: F811
     assert [e for e in browser.errors() if "400" not in e and "/desktop/photos/" not in e] == []
 
 
-FASTER = """if (location.pathname.endsWith('desktop.html')) {
+FASTER = """if (location.pathname === '/') {
     const real = setTimeout; window.setTimeout = (act, ms, ...more) => real(act, ms >= 15000 ? ms / 50 : ms, ...more); }"""
 
 
-def test_the_ger_is_built_once_and_then_the_day_goes_round(browser, site):  # noqa: F811
+def test_the_ger_is_built_once_and_then_the_day_goes_round(browser, site):
     script = browser.ask("Page.addScriptToEvaluateOnNewDocument", source=FASTER)["identifier"]
     try:
         arrive(browser, site, calm=False)
@@ -676,6 +676,7 @@ def test_legal_texts_are_one_click_from_the_start_menu(desk, name, words):
 
 
 INSIDE = "document.querySelector('.win.active iframe').contentWindow"
+ALERT = "document.querySelector('[role=alertdialog]')"
 
 
 def open_tool(page):
@@ -684,82 +685,59 @@ def open_tool(page):
     page.until("document.querySelector('.win.active:not(.starting) iframe')")
 
 
-def forecast(page, inside, prices):  # noqa: F811
-    """The same steps on the page itself and in the window; returns what the page then says."""
-    text = json.dumps(prices.read_text())
-    page.js(f"""window.inner = {inside};
-        inner.document.querySelector('#agree').click(); inner.document.querySelector('#accept').click();
-        inner.load(new inner.File([{text}], 'EURUSD_M30.csv', {{lastModified: 1.7983e12}}))""")
-    page.until("inner.document.querySelector('#msg').textContent.startsWith('Ready')")
-    page.until("inner.document.querySelector('#stored-as').textContent.includes('EURUSD')")
-    page.js("inner.document.querySelector('#run').click()")
-    page.until("inner.document.querySelector('#status').textContent.includes('Forecast ready')")
-    return page.js("inner.document.querySelector('#said').innerText")
+@pytest.fixture
+def no_tools(monkeypatch):
+    """Takes the FX tools away and brings them back."""
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))                                          # taken, but nobody listens
+        there = server.FX_PORT
+        yield lambda gone=True: monkeypatch.setattr(server, "FX_PORT", free.getsockname()[1] if gone else there)
 
 
-def test_a_tool_in_a_window_says_what_the_page_says(desk, site, prices):  # noqa: F811
+def test_the_tool_opens_in_a_window_and_declining_leads_back(desk):
     open_tool(desk)
     assert titles(desk) == ["About Me", "Projects", FX]
-    inside = forecast(desk, INSIDE, prices)
-    desk.js("inner.document.querySelector('#tools .back').click()")          # its way back is the project
+    assert desk.js(f"{INSIDE}.location.pathname + {INSIDE}.location.hash") == "/fx/forecast.html#/forecaster"
+    assert "GET|/api/setup" in desk.js(f"{INSIDE}.fetch('api/setup').then(r => r.text())")
+    desk.js(f"{INSIDE}.document.querySelector('a').click()")
     assert titles(desk) == ["About Me", "Projects"]
     assert desk.js("document.querySelectorAll('iframe').length") == 0
     assert desk.js(f"{win('Projects')}.classList.contains('active')")
-    desk.open("about:blank")
-    desk.open(site)
-    desk.js("sessionStorage.clear()")
-    desk.open("about:blank")
-    desk.open(site)
-    assert forecast(desk, "window", prices) == inside
-    assert re.search(r"\d\.\d{4}", inside)
-
-
-def test_the_terms_lead_back_to_the_project(desk):
-    open_tool(desk)
-    ways = f"[...{INSIDE}.document.querySelectorAll('[data-view=terms] [href=\"./\"]')].filter(a => a.checkVisibility())"
-    desk.until(f"{ways}.length")
-    assert desk.js(f"{ways}.map(a => a.textContent)") == ["Decline"]
-    desk.js(f"{ways}[0].click()")
-    assert titles(desk) == ["About Me", "Projects"]
 
 
 def test_going_back_during_a_request_raises_no_error_box(desk):
     open_tool(desk)
-    desk.js(f"""window.inner = {INSIDE}; inner.fetch('/api/setup').catch(() => 0);
-        inner.document.querySelector('#tools .back').click()""")
+    desk.js(f"""window.inner = {INSIDE}; inner.fetch('api/setup').catch(() => 0);
+        inner.document.querySelector('a').click()""")
     time.sleep(.5)
     assert titles(desk) == ["About Me", "Projects"]
 
 
-def test_without_the_server_there_is_an_error_box(desk):
-    desk.js("window.real = window.fetch; window.fetch = () => Promise.reject(new TypeError('Failed to fetch'))")
+def test_without_the_tools_there_is_an_error_box(desk, no_tools):
+    no_tools()
     click(desk, icon("Projects"), 2)
     click(desk, button("Projects", "Start"))
-    desk.until("document.querySelector('[role=alertdialog]')")
-    assert "cannot reach its server" in desk.js("document.querySelector('[role=alertdialog]').textContent")
+    desk.until(ALERT)
+    assert "cannot reach its server" in desk.js(f"{ALERT}.textContent")
     assert desk.js("document.querySelectorAll('iframe').length") == 0
-    answer = "[...document.querySelectorAll('[role=alertdialog] .btn')].find(b => b.textContent === '{}').click()"
+    answer = f"[...{ALERT}.querySelectorAll('.btn')].find(b => b.textContent === '{{}}').click()"
     desk.js(answer.format("Cancel"))
     assert titles(desk) == ["About Me", "Projects"]
     click(desk, button("Projects", "Start"))
-    desk.until("document.querySelector('[role=alertdialog]')")
-    desk.js("window.fetch = window.real")
+    desk.until(ALERT)
+    no_tools(False)
     desk.js(answer.format("Try again"))
     desk.until("document.querySelector('.win:not(.starting) iframe')")
     assert titles(desk) == ["About Me", "Projects", FX]
+    assert [e for e in desk.errors() if "502" not in e] == []
 
 
-def test_a_server_that_stops_later_is_noticed(desk):
+def test_tools_that_stop_later_are_noticed(desk, no_tools):
     open_tool(desk)
-    desk.js(f"window.inner = {INSIDE}; 1")
-    desk.ask("Network.enable")
-    desk.ask("Network.emulateNetworkConditions", offline=True, latency=0, downloadThroughput=-1, uploadThroughput=-1)
-    try:
-        desk.js("inner.fetch('/api/setup').catch(() => 0)")
-        desk.until("document.querySelector('[role=alertdialog]')")
-    finally:
-        desk.ask("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
-    assert [e for e in desk.errors() if "ERR_INTERNET_DISCONNECTED" not in e] == []
+    no_tools()
+    assert desk.js(f"{INSIDE}.fetch('api/setup').then(() => 'answered', e => e.name)") == "TypeError"     # as when nobody answers
+    desk.until(ALERT)
+    assert [e for e in desk.errors() if "502" not in e] == []
 
 
 def test_sound_is_off_until_it_is_asked_for(desk):
@@ -880,7 +858,7 @@ def key(page, name, down=True):
     page.ask("Input.dispatchKeyEvent", type="keyDown" if down else "keyUp", key=name, code=code, windowsVirtualKeyCode=KEYS[name])
 
 
-def test_the_race_opens_with_the_first_of_five(desk, site):  # noqa: F811
+def test_the_race_opens_with_the_first_of_five(desk, site):
     click(desk, icon("Games"), 2)
     assert "Not played yet" in desk.js(f"{play(RACE)}.closest('li').textContent")
     click(desk, play(RACE))
@@ -890,7 +868,7 @@ def test_the_race_opens_with_the_first_of_five(desk, site):  # noqa: F811
     assert desk.js(f"[{FOCUS}, document.querySelector('.steppe').inert]") == ["Start", True]   # what is behind is out of reach
     desk.js("localStorage.setItem('xp_progress', JSON.stringify({best: {race: 2, 'race-daaga': 61.4}, found: []}))")
     desk.open("about:blank")
-    desk.open(site.replace("forecast.html", "desktop.html"))
+    desk.open(site)
     desk.until("document.querySelector('#clock span').textContent")
     to_the_start(desk)
     assert desk.js(f"{ROWS}.map(b => b.disabled)") == [False, False, False, True, True]
@@ -1047,7 +1025,7 @@ def fits(page, game=".race"):
     })(document.querySelector(""" + json.dumps(game) + "))")
 
 
-def test_the_race_with_two_thumbs_on_a_phone_that_is_turned(site):  # noqa: F811
+def test_the_race_with_two_thumbs_on_a_phone_that_is_turned(site):
     page = Chrome()                                          # its own: after another size of phone it sends taps, not touches
     try:
         arrive(page, site, 390, 664, phone=True)             # what the bars of a browser leave of 844
@@ -1207,7 +1185,7 @@ def test_a_round_of_archery_ends_with_its_poster(desk):
         assert word in hint[2]
 
 
-def test_the_archery_with_a_finger_on_a_phone(site):  # noqa: F811
+def test_the_archery_with_a_finger_on_a_phone(site):
     page = Chrome()
     try:
         arrive(page, site, 390, 664, phone=True)
@@ -1326,7 +1304,7 @@ def test_a_ger_is_built_with_the_keys_and_kept(desk):
     assert desk.js(FOCUS) == "Go on"
 
 
-def test_a_ger_with_a_finger_on_a_phone(site):  # noqa: F811
+def test_a_ger_with_a_finger_on_a_phone(site):
     page = Chrome()
     try:
         arrive(page, site, 390, 664, phone=True)
@@ -1424,7 +1402,7 @@ def test_the_steppe_is_kept_until_one_starts_again(desk):
     assert desk.js(VISITED) == ["cat"]                         # what belongs to another game stays
 
 
-def test_the_steppe_with_a_finger_on_a_phone(site):  # noqa: F811
+def test_the_steppe_with_a_finger_on_a_phone(site):
     page = Chrome()
     try:
         arrive(page, site, 390, 664, phone=True)
@@ -1523,7 +1501,7 @@ def test_the_morin_khuur_rests_and_sounds_when_asked(desk):
     desk.until(SONG)
 
 
-def test_the_morin_khuur_with_two_thumbs_on_a_phone(site):  # noqa: F811
+def test_the_morin_khuur_with_two_thumbs_on_a_phone(site):
     page = Chrome()
     try:
         arrive(page, site, 390, 664, phone=True)

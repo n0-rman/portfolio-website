@@ -1,0 +1,4 @@
+# The site needs nothing but Python. These are for the tests, and Pillow for painting the pictures again.
+pytest==9.2.0
+ruff==0.17.8
+Pillow==13.0.0

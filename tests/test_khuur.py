@@ -2,7 +2,6 @@
 import pytest
 
 from tests.browser import CHROME, Chrome
-from tests.test_page import site  # noqa: F401  (fixture)
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 PLAYER = """Promise.all(['rules', 'songs'].map(name =>
@@ -28,9 +27,9 @@ PLAYER = """Promise.all(['rules', 'songs'].map(name =>
 
 
 @pytest.fixture
-def khuur(site):  # noqa: F811
+def khuur(site):
     browser = Chrome()
-    browser.open(site.replace("forecast.html", "desktop.html"))
+    browser.open(site)
     browser.js(PLAYER)
     yield browser
     assert browser.errors() == []

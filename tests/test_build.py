@@ -2,7 +2,6 @@
 import pytest
 
 from tests.browser import CHROME, Chrome
-from tests.test_page import site  # noqa: F401  (fixture)
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 BUILDER = """import('./desktop/games/build/rules.js').then(rules => {
@@ -35,9 +34,9 @@ BUILDER = """import('./desktop/games/build/rules.js').then(rules => {
 
 
 @pytest.fixture
-def ger(site):  # noqa: F811
+def ger(site):
     browser = Chrome()
-    browser.open(site.replace("forecast.html", "desktop.html"))
+    browser.open(site)
     browser.js(BUILDER)
     yield browser
     assert browser.errors() == []

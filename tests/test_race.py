@@ -2,7 +2,6 @@
 import pytest
 
 from tests.browser import CHROME, Chrome
-from tests.test_page import site  # noqa: F401  (fixture)
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 RIDERS = """import('./desktop/games/race/rules.js').then(rules => {
@@ -44,9 +43,9 @@ RIDERS = """import('./desktop/games/race/rules.js').then(rules => {
 
 
 @pytest.fixture(scope="module")
-def race(site):  # noqa: F811
+def race(site):
     chrome = Chrome()
-    chrome.open(site.replace("forecast.html", "desktop.html"))
+    chrome.open(site)
     chrome.js(RIDERS)
     yield chrome
     chrome.close()

@@ -52,8 +52,9 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 
 ## Files
 - `tools/paint.py` paints the land, `tools/camp.py` the camp and its people, `tools/ger.py` Grandma's Aaruul, `tools/room.py` My Ger, `tools/race_*.py` the race, `tools/archery.py` the archery, `tools/build.py` the ger that one builds; all into `desktop/art/` (needs Chrome, Pillow, only when a picture changes)
-- `desktop.html` page and wallpaper layers, `desktop/desktop.css` look, `art.js` icons and cursors
+- `index.html` page and wallpaper layers, `desktop/desktop.css` look, `art.js` icons and cursors
 - `scene.js` who is in the wallpaper and when, `windows.js` window manager, `apps.js` the one list of programs and the small ones, `projects.js` Projects and the FX tool's window, `viewer.js` Photo Viewer, `main.js` icons, start menu, tray
 - `settings.js` theme and sound, `clock.js` tray clock and Date and Time, `game.js` Grandma's Aaruul, `games/race/`, `archery/`, `build/`, `steppe/` and `khuur/` (`rules.js` without a page, `view.js` draws it), `games/stage.js` what games share, `ger.js` My Ger, `progress.js` best scores and finds
+- `server.py` serves the site and hands everything under `/fx/` to the FX tools, which are a program of their own (fx-strategy-builder)
 - `docs/steppe_plan.md` what gets built next, and what is still needed for it
 - `details.js` and `tools/details.py` what the owner fills in: `desktop/details.json` and `desktop/photos/` (never in Git), printed through `docs/cv.html` into the PDF

@@ -2,7 +2,6 @@
 import pytest
 
 from tests.browser import CHROME, Chrome
-from tests.test_page import site  # noqa: F401  (fixture)
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 WALKER = """Promise.all(['rules', 'land', 'world'].map(name =>
@@ -56,9 +55,9 @@ WALKER = """Promise.all(['rules', 'land', 'world'].map(name =>
 
 
 @pytest.fixture
-def steppe(site):  # noqa: F811
+def steppe(site):
     browser = Chrome()
-    browser.open(site.replace("forecast.html", "desktop.html"))
+    browser.open(site)
     browser.js(WALKER)
     yield browser
     assert browser.errors() == []

@@ -2,7 +2,6 @@
 import pytest
 
 from tests.browser import CHROME, Chrome
-from tests.test_page import site  # noqa: F401  (fixture)
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 ARCHERS = """import('./desktop/games/archery/rules.js').then(rules => {
@@ -71,9 +70,9 @@ ARCHERS = """import('./desktop/games/archery/rules.js').then(rules => {
 
 
 @pytest.fixture(scope="module")
-def bow(site):  # noqa: F811
+def bow(site):
     chrome = Chrome()
-    chrome.open(site.replace("forecast.html", "desktop.html"))
+    chrome.open(site)
     chrome.js(ARCHERS)
     yield chrome
     chrome.close()
