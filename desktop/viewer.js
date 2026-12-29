@@ -22,9 +22,10 @@ function view(src, name) {
       by = Math.min(by, most());
       img.style.width = img.naturalWidth * fit() * by + 'px';
       size.textContent = Math.round(fit() * by * 100) + '%';
-      out.disabled = by <= 1;
-      closer.disabled = by >= most();
-      if (document.activeElement === document.body && win.el.classList.contains('active')) stage.focus({preventScroll: true});       /* a button that is off lets go of the keyboard */
+      for (const [button, off] of [[out, by <= 1], [closer, by >= most()]]) {
+        if (off && document.activeElement === button) stage.focus({preventScroll: true});       /* a button that is off lets go of the keyboard */
+        button.disabled = off;
+      }
     }
     /* Closer or farther; the place under x, y stays where it is. */
     function zoom(to, x, y) {
