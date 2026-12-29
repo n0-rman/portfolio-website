@@ -612,25 +612,32 @@ LAYERS = {
 }
 
 
+def sheet(chrome, width, height, body, scale, fine=1):
+    """One sheet as a picture; `chrome` has a clear background."""
+    chrome.ask("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=scale, mobile=False)
+    chrome.js(f"document.documentElement.innerHTML = '<body style=\"margin:0\"></body>'; document.body.innerHTML = {picture(width, height, body, fine)!r}; 1")
+    return Image.open(BytesIO(b64decode(chrome.ask("Page.captureScreenshot", format="png")["data"]))).convert("RGBA")
+
+
+def clear(chrome):
+    chrome.ask("Emulation.setDefaultBackgroundColorOverride", color={"r": 0, "g": 0, "b": 0, "a": 0})
+    return chrome
+
+
 def paint(layers, names, sharp=None, fine=1):
     """Every layer is (width, height, picture), or a list of pictures: the frames of a movement, which are set side by side. Each frame
     is drawn on a sheet of its own, so that the trembling of the lines is the same in all of them."""
-    chrome = Chrome()
+    chrome = clear(Chrome())
     try:
-        chrome.ask("Emulation.setDefaultBackgroundColorOverride", color={"r": 0, "g": 0, "b": 0, "a": 0})
         for name in names or layers:
             width, height, body = layers[name]()
             frames = body if isinstance(body, list) else [body]
             scale = sharp or (1.3 if width * len(frames) > 3800 else 1.6 if width > 1000 else 2)
-            chrome.ask("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=scale, mobile=False)
-            sheets = []
-            for frame in frames:
-                chrome.js(f"document.documentElement.innerHTML = '<body style=\"margin:0\"></body>'; document.body.innerHTML = {picture(width, height, frame, fine)!r}; 1")
-                sheets.append(Image.open(BytesIO(b64decode(chrome.ask("Page.captureScreenshot", format="png")["data"]))).convert("RGBA"))
+            sheets = [sheet(chrome, width, height, frame, scale, fine) for frame in frames]
             defs.clear()
             image = Image.new("RGBA", (sheets[0].width * len(sheets), sheets[0].height))
-            for i, sheet in enumerate(sheets):
-                image.paste(sheet, (i * sheet.width, 0))
+            for i, page in enumerate(sheets):
+                image.paste(page, (i * page.width, 0))
             target = ROOT / "desktop" / "art" / f"{name}.webp"
             image.save(target, quality=70, method=6)
             print(f"{target.relative_to(ROOT)}  {image.size}  {target.stat().st_size // 1024} KB")

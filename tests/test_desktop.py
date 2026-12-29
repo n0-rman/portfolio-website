@@ -14,6 +14,7 @@ pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs 
 ICONS = "[...document.querySelectorAll('#icons .item')]"
 FX = "FX Forecaster / Backtester"
 GAME, RACE, ARCHERY = "Grandma\u2019s Aaruul", "Naadam Horse Race", "Naadam Archery"
+BUILD = "Build a Ger"
 DESKTOP = ["Computer", "My Ger", "Projects", "Games", "CV_Altanbagana.pdf", "Recycle Bin"]
 ABOUT = ("Hello welcome and here is my portfolio, I am Altanbagana and I am interested in Economics, Programming / Development "
          "and AI. I am 18 and I would love to work with you!")
@@ -704,7 +705,7 @@ def test_sound_is_off_until_it_is_asked_for(desk):
 def test_every_sound_is_heard_and_none_is_too_loud(desk):
     calls = [call for file in (ROOT / "desktop").rglob("*.js") for call in re.findall(r"\bplay\(([^)]*)\)", file.read_text())]
     sounds = sorted({name for call in calls for name in re.findall(r"'(\w+)'", call)})
-    assert len(sounds) == 26
+    assert len(sounds) == 29
     click(desk, icon("Recycle Bin"))                            # a page is silent until it is touched
     for name in sounds:
         loudest = desk.js(f"""(async () => {{
@@ -1164,6 +1165,118 @@ def test_the_archery_with_a_finger_on_a_phone(site):  # noqa: F811
         assert fits(page, ".archery") is True
         tap(page, f"{CARD}.querySelectorAll('.ways button')[2]")
         assert [fits(page, ".archery"), names(page, ".archery .ways button")] == [True, ["Start"]]
+        assert page.errors() == []
+    finally:
+        page.close()
+
+
+NOTE = "document.querySelector('.builder .curtain:not([hidden]) .poster')"
+MOVES, ANSWER = (f"document.querySelector('.builder {part}').textContent" for part in (".board span", "[role=status]"))
+GROUND = "document.querySelector('.builder .steppe')"
+
+
+def pile(kind):
+    return f"document.querySelector('.pile[data-kind={kind}]')"
+
+
+def lath(name):
+    return f"document.querySelector('.piece[data-id={name}]')"
+
+
+def to_the_site(page, press=click):
+    press(page, icon("Games"), *([2] if press is click else []))
+    page.until(play(BUILD))
+    press(page, play(BUILD))
+    page.until(f"{NOTE}?.querySelector('.ways button:not(:disabled)')")
+
+
+def carry(page, what, x=.5, y=.6):
+    """Drags with the mouse to a place in the picture, in parts of its width and height."""
+    (ax, ay), (left, top, w, h) = middle(page, what), page.js(RECT.format(GROUND))
+    drag(page, ax, ay, left + w * x - ax, top + h * y - ay)
+
+
+def test_a_ger_is_carried_together_with_the_mouse(desk):
+    to_the_site(desk)
+    assert desk.js(f"[...{NOTE}.querySelectorAll('.races button')].map(b => b.disabled)") == [False, True, True, True]
+    desk.js(f"{NOTE}.querySelector('.ways button').click()")
+    carry(desk, pile("walls"))                               # a pile of several is opened, not carried
+    assert desk.js(MOVES) == "0 moves"
+    carry(desk, pile("crown"))
+    desk.until(f"{ANSWER}.startsWith('First the inner rope')")
+    carry(desk, pile("door"))
+    desk.until(f"{MOVES} === '2 moves' && {pile('door')}.disabled")
+    click(desk, pile("walls"))
+    assert desk.js("document.querySelectorAll('.piece').length") == 3
+    carry(desk, lath("walls-1"), .3, .75)                    # plain on the left: it begins at the door
+    desk.until(f"{MOVES} === '3 moves' && !{lath('walls-1')}")
+    carry(desk, lath("walls-0"), .5, 2)                      # let go outside: nothing happens
+    assert desk.js(MOVES) == "3 moves" and desk.js("document.querySelector('.carried')") is None
+    click(desk, lath("walls-2"))                             # or chosen, and then the place is pressed
+    click(desk, GROUND)
+    desk.until(f"{MOVES} === '4 moves'")
+    click(desk, "document.querySelector('.builder .board button')")
+    desk.until(f"{ANSWER}.startsWith('Taken back')")
+    assert desk.js(MOVES) == "4 moves"
+
+
+def test_a_ger_is_built_with_the_keys_and_kept(desk):
+    to_the_site(desk)
+    press(desk, "Enter")
+    holds = ["door-0", ("walls-1", 1), ("walls-2", 5), ("walls-0", 8), "girth-0", "crown-0",
+             ("poles-0", 0), ("poles-1", 6), ("poles-2", 3), ("poles-3", 9), ("felt-1", 1), ("felt-0", 7),
+             "roof-0", "canvas-0", "ropes-0", "flap-0", ("band-1", 11), ("band-0", 2), ("band-2", 9)]
+    for n, piece in enumerate(holds, 1):
+        name, at = piece if isinstance(piece, tuple) else (piece, None)
+        kind = name.split("-")[0]
+        if desk.js(f"{lath(name)} === null"):
+            desk.js(f"{pile(kind)}.focus()")
+            press(desk, "Enter")
+        desk.js(f"{lath(name)}.focus()")
+        press(desk, "Enter")
+        if at is not None:
+            for _ in range(12):
+                if desk.js(f"{ANSWER}.includes(': parts {at or 'door'},')"):
+                    break
+                press(desk, "ArrowRight")
+            else:
+                pytest.fail(f"{name} never came to {at}: {desk.js(ANSWER)}")
+        press(desk, "Enter")
+        assert desk.js(MOVES) == f"{n} move{'s' * (n > 1)}", (name, desk.js(ANSWER))
+    assert desk.js(BESTS) == {"build-three": 19, "build": 1}                               # kept before the poster is there
+    desk.until(NOTE)
+    assert "19 moves: not one too many!" in desk.js(f"{NOTE}.textContent")
+    assert names(desk, ".builder .ways button") == ["Next ger", "Build it again", "Other ger"]
+    assert "1 of 4 gers built" in desk.js(f"{play(BUILD)}.closest('li').textContent")
+    press(desk, "Enter")
+    desk.until("document.querySelector('.builder .board b').textContent === 'Four walls'")
+    press(desk, "Escape")
+    assert desk.js(FOCUS) == "Go on"
+
+
+def test_a_ger_with_a_finger_on_a_phone(site):  # noqa: F811
+    page = Chrome()
+    try:
+        arrive(page, site, 390, 664, phone=True)
+        to_the_site(page, tap)
+        assert fits(page, ".builder") is True
+        tap(page, f"{NOTE}.querySelector('.ways button')")
+        x, y, w, h = page.js(RECT.format(GROUND))
+        touch(page, "Start", middle(page, pile("door")))
+        for part in (.4, .7, 1):
+            touch(page, "Move", (x + w / 2, y + h + 60 - part * (h * .4 + 60)))
+        touch(page, "End")
+        page.until(f"{MOVES} === '1 move'")
+        tap(page, pile("walls"))
+        assert page.js(f"[{pile('walls')}.offsetWidth, {lath('walls-0')}.offsetWidth > 40]") == [0, True]   # instead of the heap
+        assert fits(page, ".builder") is True
+        tap(page, lath("walls-1"))
+        tap(page, lath("walls-1"))                           # put down again
+        tap(page, "document.querySelector('.builder .other')")
+        assert page.js(f"{pile('walls')}.offsetWidth > 40") is True and page.js(MOVES) == "1 move"
+        page.ask("Emulation.setDeviceMetricsOverride", width=750, height=340, deviceScaleFactor=1, mobile=True)
+        page.until(f"innerWidth === 750 && {GROUND}.clientWidth > 380 && {GROUND}.clientHeight > 200")
+        assert fits(page, ".builder") is True
         assert page.errors() == []
     finally:
         page.close()
