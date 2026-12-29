@@ -5,16 +5,32 @@ import {play, reduced} from '../../settings.js';
 import {make, roam} from '../../windows.js';
 import {away, gallery, lead, loop, measure, mod, pop, poster, within} from '../stage.js';
 import {BONES, FORDS, LAND, RIVER, SPOTS, STAND, THINGS} from './land.js';
-import {BONE_IDS, IDS, PLACE_IDS, SECRET_IDS, act, bones, fresh, goal, near, places, rides, start, step, water, where} from './rules.js';
-import {PLACES} from './world.js';
+import {ANIMAL_IDS, BONE_IDS, IDS, PLACE_IDS, SECRET_IDS, act, animals, bones, fresh, goal, near, places, rides, start, step, water, where} from './rules.js';
+import {ANIMALS, DANGER, PLACES} from './world.js';
 
 /* The box shows at least so many units. */
-const WIDE = 460, HIGH = 420, KEPT = 'steppe:';
-const {pictures, load} = gallery('steppe', ['things', ...Array.from({length: LAND.across * LAND.down}, (_, i) => 'ground-' + i)]);
+const WIDE = 460, HIGH = 420, KEPT = 'steppe:', TILE = [(LAND.right - LAND.left) / LAND.across, (LAND.low - LAND.top) / LAND.down], MANY = PLACE_IDS.length;
+const {pictures, load} = gallery('steppe', ['things', 'chart']);
+/* The ground is too large to be kept whole: only the tiles around the rider are. */
+const tiles = new Map();
+function tile(i, j) {
+  const n = j * LAND.across + i;
+  if (!tiles.has(n)) {
+    const picture = new Image(), entry = {i, j, picture, ready: false};
+    tiles.set(n, entry);
+    picture.src = `desktop/art/steppe/ground-${n}.webp`;
+    entry.wait = picture.decode().then(() => { entry.ready = true; }, () => {});
+  }
+  return tiles.get(n);
+}
+/* The tiles that this piece of the land shows, first and last across and down, `more` of them to every side. */
+const seenBy = ({x, y}, wide, high, more = 0) => [within(Math.floor((x - LAND.left) / TILE[0]) - more, 0, LAND.across - 1), within(Math.floor((x + wide - LAND.left) / TILE[0]) + more, 0, LAND.across - 1), within(Math.floor((y - LAND.top) / TILE[1]) - more, 0, LAND.down - 1), within(Math.floor((y + high - LAND.top) / TILE[1]) + more, 0, LAND.down - 1)];
+/* What moves: how many pictures, how many of them a second. What grazes now and then lifts its head. */
+const LIVE = {fire: [4, 8], khiimori: [4, 6], singer: [2, 2.2], biyelgee: [4, 2.6], tovshuur: [2, 5], felt: [2, 1.4], muqam: [2, 3], atlas: [4, 2.6], grapple: [2, 1.6], bokh: [4, 4], milking: [2, 2.4], crane: [2, .5], saker: [2, .35], hunter: [2, .4]}, GRAZES = new Set(['takhi', 'deer', 'khulan', 'khavtgai', 'saiga', 'doe', 'bear']);
 /* Who is painted here and not with the land, because they move or change. */
 const PEOPLE = {grandma: 'grandma', herder: 'herder', girl: 'girl', musician: 'musician-0', cameleer: 'cameleer', hunter: 'hunter', reindeer: 'taiga', stallion: 'stallion', leopard: 'leopard'};
 /* How high above a foot the sign of news hangs. */
-const HEAD = {ovoo: 130, spring: 110, rocks: 75, deer: 118, man: 86, takhi: 66, eggs: 42, dunes: 104, stallion: 88, leopard: 40, bin: 48, sign: 76, girl: 64};
+const HEAD = {ovoo: 130, spring: 110, rocks: 75, deer: 118, man: 86, takhi: 66, eggs: 42, dunes: 104, stallion: 88, leopard: 40, bin: 48, sign: 76, girl: 64, tuva: 92, oirat: 92, buryat: 96, kyrgyz: 92, uyghur: 100, inner: 78, mazaalai: 58, khavtgai: 96, khulan: 84, saiga: 74, argali: 78, khuder: 48, crane: 72, saker: 68};
 const WAYS = {ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1]};
 const DEEP = {foot: 'Too deep to walk through. A horse would carry you across.', horse: 'Too deep here. Cross where the light stones lie.'};
 
@@ -24,16 +40,16 @@ export function steppe(win) {
   canvas.role = 'img';
   const word = el('b', 'word'), aim = el('p', 'aim'), does = make('button', {className: 'send does', hidden: true, title: 'Space', onclick: () => meet()});
   const land = make('div', {className: 'steppe', tabIndex: 0, role: 'application', ariaLabel: 'The land. Arrow keys walk, Space talks or looks, M opens the map.'}, canvas, word, aim, does);
-  const seen = el('span', ''), shagai = el('span', ''), chart = make('button', {className: 'small', textContent: 'Map', title: 'Map and notes (M)', onclick: () => rest()});
-  const who = el('h3', ''), says = el('p', ''), more = make('button', {className: 'send', textContent: 'Next', onclick: () => next()}), talk = make('div', {className: 'talk', role: 'group', hidden: true}, who, says, more), told = make('p', {className: 'vh', role: 'status'});
+  const seen = el('span', ''), shagai = el('span', ''), herd = el('span', ''), chart = make('button', {className: 'small', textContent: 'Map', title: 'Map and notes (M)', onclick: () => rest()});
+  const who = el('h3', ''), says = el('div', 'says'), more = make('button', {className: 'send', textContent: 'Next', onclick: () => next()}), talk = make('div', {className: 'talk', role: 'group', hidden: true}, who, says, more), told = make('p', {className: 'vh', role: 'status'});
   win.body.classList.add('game', 'wander');
-  const board = el('div', 'board', seen, shagai, chart), chat = on => { talk.hidden = !on; land.inert = board.inert = on; };
+  const board = el('div', 'board', seen, herd, shagai, chart), chat = on => { talk.hidden = !on; land.inert = board.inert = on; };
   win.body.append(land, board, talk, told);
   const show = poster(win), run = loop(win, frame);
 
   /* `held`: the keys that are down. `finger`: where a pointer is, in CSS pixels. `target`: where one walks to by oneself, and whom to meet there. */
   const held = new Set();
-  let state, walking = false, main, lines, after, finger, target, k, scale, wide, high, sharp, age = 0, late = 0, camera, worded = 0, close, waves, news = [], aside;
+  let state, walking = false, main, lines, after, finger, target, k, scale, wide, high, sharp, age = 0, late = 0, camera, worded = 0, close, waves, news = [], aside, lift = 0;
 
   /* ---------- drawing ---------- */
   const on = (name, x, y) => { const [, , w, h, left, top] = THINGS[name]; return x + left < camera.x + wide && x + left + w / 2 > camera.x && y + top < camera.y + high && y + top + h / 2 > camera.y; };
@@ -60,11 +76,21 @@ export function steppe(win) {
     ctx.fillStyle = '#2b77b0';
     ctx.fill();
   }
+  /* Ten people hold hands and go round the fire with the sun. */
+  function yokhor(add) {
+    const [x, y] = SPOTS.buryat;
+    if (Math.abs(x - state.x) > wide || Math.abs(y - state.y) > high) return;
+    const turn = reduced.matches ? 0 : age * .3, beat = reduced.matches ? 0 : Math.floor(age * 3) % 2;
+    for (let i = 0; i < 10; i++) {
+      const a = turn + i * Math.PI / 5;
+      add(`yokhor-${i % 2 ? 'woman' : 'man'}-${Math.sin(a) > 0 ? 'back' : 'front'}-${beat}`, x + 100 * Math.cos(a), y + 46 * Math.sin(a));
+    }
+  }
   /* Light lines that run down the river. */
   function river() {
     waves ??= [-.55, 0, .5].map((side, n) => {
       const path = new Path2D();
-      RIVER.forEach(([x, y, half], i) => { const [ax, ay] = RIVER[Math.max(0, i - 1)], [bx, by] = RIVER[Math.min(RIVER.length - 1, i + 1)], long = Math.hypot(bx - ax, by - ay); if (i > 3) path.lineTo(x - (by - ay) / long * half * side, y + (bx - ax) / long * half * side); });
+      RIVER.forEach(([x, y, half], i) => { const [ax, ay] = RIVER[Math.max(0, i - 1)], [bx, by] = RIVER[Math.min(RIVER.length - 1, i + 1)], long = Math.hypot(bx - ax, by - ay); if (i > 3 && x > -250) path.lineTo(x - (by - ay) / long * half * side, y + (bx - ax) / long * half * side); });
       return [path, [[14, 70, 22, 96], [20, 88, 10, 64], [12, 80, 24, 110]][n]];
     });
     ctx.setTransform(k, 0, 0, k, -camera.x * k, -camera.y * k);
@@ -75,9 +101,9 @@ export function steppe(win) {
     ctx.setLineDash([]);
   }
 
-  /* It snows beyond the mountains, and less and less on the ridge. */
+  /* It snows beyond the mountains, and less and less on the ways that lead out of there. */
   function snow() {
-    const thick = within((180 - state.y) / 260, 0, 1);
+    const thick = within(Math.min((180 - state.y) / 260, (state.y + 920) / 160, (state.x + 200) / 240), 0, 1);
     if (!thick) return;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.fillStyle = '#fff';
@@ -92,25 +118,31 @@ export function steppe(win) {
 
   function draw() {
     if (!state || !k) return;
-    const calm = reduced.matches, {x, y} = state, tall = LAND.high - LAND.top, tile = [LAND.wide / LAND.across, tall / LAND.down], beat = calm ? 0 : Math.floor(age * 8) % 8, slow = calm ? 0 : Math.floor(age / 2.6);
-    camera = {x: within(x - wide / 2, 0, Math.max(0, LAND.wide - wide)), y: within(y - 30 - high / 2, LAND.top, Math.max(LAND.top, LAND.high - high))};
-    for (let i = Math.floor(camera.x / tile[0]); i * tile[0] < camera.x + wide && i < LAND.across; i++) for (let j = Math.floor((camera.y - LAND.top) / tile[1]); LAND.top + j * tile[1] < camera.y + high && j < LAND.down; j++) {
-      const picture = pictures[`ground-${j * LAND.across + i}`], left = Math.round((i * tile[0] - camera.x) * k), top = Math.round((LAND.top + j * tile[1] - camera.y) * k);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const calm = reduced.matches, {x, y} = state, beat = calm ? 0 : Math.floor(age * 8) % 8, slow = calm ? 0 : Math.floor(age / 2.6);
+    camera = {x: within(x - wide / 2, LAND.left, Math.max(LAND.left, LAND.right - wide)), y: within(y - 30 - high / 2, LAND.top, Math.max(LAND.top, LAND.low - high)) + lift};
+    const [i0, i1, j0, j1] = seenBy(camera, wide, high), [a0, a1, b0, b1] = seenBy(camera, wide, high, 1);
+    for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) {
+      const {picture, ready} = tile(i, j);
+      if (i < i0 || i > i1 || j < j0 || j > j1) continue;
       /* Whole pixels, or a seam shows between two pictures. */
-      const w = Math.round(((i + 1) * tile[0] - camera.x) * k) - left, h = Math.round((LAND.top + (j + 1) * tile[1] - camera.y) * k) - top;
-      if (picture) ctx.drawImage(picture, left, top, w, h); else { ctx.fillStyle = '#7fb04f'; ctx.fillRect(left, top, w, h); }
+      const [left, right] = [i, i + 1].map(n => Math.round((LAND.left + n * TILE[0] - camera.x) * k)), [top, low] = [j, j + 1].map(n => Math.round((LAND.top + n * TILE[1] - camera.y) * k));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (ready) ctx.drawImage(picture, left, top, right - left, low - top);
+      else if (pictures.chart) { const {width, height} = pictures.chart, [w, h] = [width / LAND.across, height / LAND.down]; ctx.drawImage(pictures.chart, i * w, j * h, w, h, left, top, right - left, low - top); }
+      else { ctx.fillStyle = '#7fb04f'; ctx.fillRect(left, top, right - left, low - top); }
     }
+    for (const [n, {i, j}] of tiles) if (i < a0 - 1 || i > a1 + 1 || j < b0 - 1 || j > b1 + 1) tiles.delete(n);
     river();
     const things = [], add = (name, x, y, flip) => things.push([y, () => put(name, x, y, flip), name, x]);
     for (const [name, a, b] of STAND) {
-      const grazes = (name === 'takhi' || name === 'deer') && (slow + Math.round(a / 40)) % 3 > 0;
-      if (on(name, a, b)) add(grazes ? name + '-graze' : name, a, b);
+      const [many, fast] = LIVE[name] ?? [], now = many ? `${name}-${calm ? 0 : mod(Math.floor(age * fast + a / 90), many)}` : GRAZES.has(name) && (slow + Math.round(a / 40)) % 3 ? name + '-graze' : name;
+      if (on(now, a, b)) add(now, a, b);
     }
+    yokhor(add);
     if (on('ovoo', ...SPOTS.ovoo)) things.push([SPOTS.ovoo[1] + .1, () => put('khadag-' + beat, ...SPOTS.ovoo)]);
     for (const id in PEOPLE) {
       const [a, b] = where(state, id), plays = id === 'musician' && state.seen.has('khuur') && !calm && Math.floor(age * 2.4) % 2;
-      add(plays ? 'musician-1' : id === 'stallion' && slow % 3 ? 'stallion-graze' : PEOPLE[id], a, b);
+      add(plays ? 'musician-1' : id === 'stallion' && slow % 3 ? 'stallion-graze' : id === 'hunter' ? `hunter-${calm ? 0 : Math.floor(age * LIVE.hunter[1]) % 2}` : PEOPLE[id], a, b);
     }
     /* The calf stands apart until the song has helped. */
     const [fed, thirsty] = [[30, 12], [90, 66]];
@@ -150,7 +182,8 @@ export function steppe(win) {
   const text = (box, words) => { if (box.textContent !== words) box.textContent = words; };
   function hud() {
     news = Object.keys({...PEOPLE, ...HEAD}).filter(id => id in SPOTS && fresh(state, id) && !SECRET_IDS.includes(id));
-    text(seen, `Places ${places(state)} of 12`);
+    text(seen, `Places ${places(state)} of ${MANY}`);
+    text(herd, `Animals ${animals(state)} of ${ANIMAL_IDS.length}`);
     text(shagai, `Bones ${bones(state)} of 12`);
     text(aim, goal(state));
     close = near(state);
@@ -175,16 +208,25 @@ export function steppe(win) {
     chat(true);
     next();
   }
+  /* What is known about an animal: how rare it is, and where it lives. */
+  const card = ({status, note, home, where, many, threat}) => [
+    el('span', 'rare', ...DANGER.map((word, i) => make('i', {className: i <= status ? 'on' : ''})), make('b', {textContent: DANGER[status]})), make('span', {className: 'note', textContent: note}),
+    ...Object.entries({'Lives in': home, Where: where, 'How many': many, Danger: threat}).map(([what, text]) => el('span', 'fact-row', make('b', {textContent: what + ' '}), text))];
   function next() {
     if (!lines) return;
     if (lines.length) {
-      says.textContent = lines.shift();
+      const line = lines.shift();
+      says.replaceChildren(...line.note ? card(line) : [line]);
       told.textContent = `${who.textContent}: ${says.textContent}`;
       more.textContent = lines.length ? 'Next' : 'Close';
+      /* A long card must not lie on what it is about. */
+      lift = Math.max(0, talk.offsetHeight / scale + 50 - high / 2);
+      draw();
       return lead(win, more);
     }
     const then = after;
     lines = after = undefined;
+    lift = 0;
     chat(false);
     go();
     then?.();
@@ -193,13 +235,13 @@ export function steppe(win) {
     if (!walking) return;
     const what = act(state);
     if (!what) return;
-    const {id, name, words, place, secret, tea, beside} = what;
+    const {id, name, words, place, secret, tea, animal, beside} = what;
     keep(what.news);
     hud();
     if (tea) return drink(tea);
     const song = place === 'khuur' || place === 'camels';
     play(song ? 'home' : place || secret || what.news.length ? 'good' : 'pick');
-    open(name, words, place && id !== 'ovoo' ? () => say(`${PLACES[place].name}: ${places(state)} of 12 places`) : secret ? () => say(`A secret! ${SECRET_IDS.filter(id => state.seen.has(id)).length} of 3`) : undefined);
+    open(animal?.name ?? name, animal ? [...words, animal] : words, place && id !== 'ovoo' ? () => say(`${PLACES[place].name}: ${places(state)} of ${MANY} places`) : secret ? () => say(`A secret! ${SECRET_IDS.filter(id => state.seen.has(id)).length} of 3`) : what.news.length && animal ? () => say(`Rare animals: ${animals(state)} of ${ANIMAL_IDS.length}`) : undefined);
     aside = beside && {at: beside, to: where(state, id)[0]};
   }
   function drink(which) {
@@ -209,29 +251,30 @@ export function steppe(win) {
     const medal = el('i', 'medal'), many = places(state);
     medal.style.setProperty('--n', +all);
     [main] = show(all ? 'You know the land' : 'Tea with grandma', medal, all
-      ? ['\u201cAll twelve places! Now you can tell me something new.\u201d', `You found ${SECRET_IDS.filter(id => state.seen.has(id)).length} of 3 secrets and ${bones(state)} of 12 bones.`]
+      ? [`\u201cAll ${MANY} places! Now you can tell me something new.\u201d`, `You found ${SECRET_IDS.filter(id => state.seen.has(id)).length} of 3 secrets, ${bones(state)} of 12 bones and ${animals(state)} of ${ANIMAL_IDS.length} rare animals.`]
       : [`\u201c${many} places! Sit down, drink, and tell me everything.\u201d`, 'Grandma pours the milk tea. There is still more to find: you may ride out again.'], [['Ride on', go], ['Map', () => rest()]]);
   }
 
   /* ---------- the map with its notes ---------- */
-  function rest() {
+  function rest(beasts = false) {
     if (!state || lines) return;
     halted();
     play('cloth');
-    const dot = (className, [x, y]) => { const spot = el('i', className); spot.style.left = x / LAND.wide * 100 + '%'; spot.style.top = (y - LAND.top) / (LAND.high - LAND.top) * 100 + '%'; return spot; };
-    const map = make('div', {className: 'region', role: 'img', ariaLabel: 'Map of the land'}, ...PLACE_IDS.filter(id => state.seen.has(id)).map(id => dot('pin', SPOTS[id === 'eagle' ? 'hunter' : id === 'khuur' ? 'musician' : id])), ...rides(state) ? FORDS.map(at => dot('shoal', at)) : [], dot('me', [state.x, state.y]));
-    const note = make('p', {className: 'fact', role: 'status'}), rows = PLACE_IDS.map(id => {
-      const {area, name, hint, words} = PLACES[id], known = state.seen.has(id);
-      return make('button', {className: known ? 'known' : '', textContent: known ? name : `? ${area}`, onclick: () => pick(id, known ? words.join(' ') : hint)});
+    const dot = (className, [x, y]) => { const spot = el('i', className); spot.style.left = (x - LAND.left) / (LAND.right - LAND.left) * 100 + '%'; spot.style.top = (y - LAND.top) / (LAND.low - LAND.top) * 100 + '%'; return spot; };
+    const ids = beasts ? ANIMAL_IDS : PLACE_IDS;
+    const map = make('div', {className: 'region', role: 'img', ariaLabel: 'Map of the land'}, ...ids.filter(id => state.seen.has(id)).map(id => dot('pin', SPOTS[id === 'eagle' ? 'hunter' : id === 'khuur' ? 'musician' : id])), ...rides(state) ? FORDS.map(at => dot('shoal', at)) : [], dot('me', [state.x, state.y]));
+    const note = make('p', {className: 'fact', role: 'status'}), rows = ids.map(id => {
+      const {area, name, hint, words, status, where, many} = (beasts ? ANIMALS : PLACES)[id], known = state.seen.has(id);
+      return make('button', {className: known ? 'known' : '', textContent: known ? name : `? ${area}`, onclick: () => pick(id, !known ? hint : beasts ? `${DANGER[status]}. ${where}. How many: ${many}.` : words.join(' '))});
     });
-    const pick = (id, words) => { rows.forEach((row, i) => row.setAttribute('aria-pressed', PLACE_IDS[i] === id)); note.textContent = words; };
-    const list = make('div', {className: 'notes', role: 'group', ariaLabel: 'Places'}, ...rows);
+    const pick = (id, words) => { rows.forEach((row, i) => row.setAttribute('aria-pressed', ids[i] === id)); note.textContent = words; };
+    const list = make('div', {className: 'notes', role: 'group', ariaLabel: beasts ? 'Rare animals' : 'Places'}, ...rows);
     roam(list, 'button');
-    note.textContent = 'Choose a place to read about it, or for a hint where to look.';
-    [main] = show('The land', el('div', 'atlas', map, note, list), [], [['Go on', go], ['Start again', again]]);
+    note.textContent = `Choose ${beasts ? 'an animal' : 'a place'} to read about it, or for a hint where to look.`;
+    [main] = show(beasts ? 'Rare animals' : 'The land', el('div', 'atlas', map, note, list), [], [['Go on', go], [beasts ? 'Places' : 'Animals', () => rest(!beasts)], ['Start again', again]]);
   }
   function again() {
-    [main] = show('Start again?', '', ['Everything you have found here will be forgotten: places, bones, secrets and the horse.'], [['Keep it', go], ['Forget it all', () => { forget(KEPT); state = start(); hud(); go(); }]]);
+    [main] = show('Start again?', '', ['Everything you have found here will be forgotten: places, animals, bones, secrets and the horse.'], [['Keep it', go], ['Forget it all', () => { forget(KEPT); state = start(); hud(); go(); }]]);
   }
 
   /* ---------- the way ---------- */
@@ -269,7 +312,7 @@ export function steppe(win) {
     if (type === 'round') { play('pick'); say(`${event.rounds} of 3 times round`); }
     if (type === 'deep') say(DEEP[rides(state) ? 'horse' : 'foot']);
     if (type === 'ford') play('splash');
-    if (type === 'place') { play('good'); open(event.name, event.words, () => say(`${event.name}: ${places(state)} of 12 places`)); }
+    if (type === 'place') { play('good'); open(event.name, event.words, () => say(`${event.name}: ${places(state)} of ${MANY} places`)); }
     if (type === 'there') { const {id} = target ?? {}; target = undefined; if (id && near(state)?.id === id) meet(); }
     if (event.news || type === 'kid') hud();
   }
@@ -345,9 +388,12 @@ export function steppe(win) {
   state = start(IDS.filter(id => found(KEPT + id)));
   hud();
   const known = best('steppe') > 0 || state.seen.has('hello');
-  [main] = show('Steppe Explorer', el('i', 'scenery'), ['Walk with the arrow keys, or hold a finger or the mouse where you want to go. Press Space, or tap, to talk and to look.', 'Twelve places wait for you, and a few things that nobody will tell you about.'], [[known ? 'Go on' : 'Start', go]]);
+  [main] = show('Steppe Explorer', el('i', 'scenery'), ['Walk with the arrow keys, or hold a finger or the mouse where you want to go. Press Space, or tap, to talk and to look.', 'Eighteen places and ten rare animals wait for you, and a few things that nobody will tell you about.'], [[known ? 'Go on' : 'Start', go]]);
   const wait = main, label = wait.textContent;
   wait.disabled = true;
   wait.textContent = 'Unfolding the map \u2026';
-  load().then(() => { wait.disabled = false; wait.textContent = label; lead(win, wait); fit(); });
+  /* The land around the rider comes first. */
+  const [i0, i1, j0, j1] = seenBy({x: state.x - WIDE / 2, y: state.y - HIGH / 2}, WIDE, HIGH), first = [];
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) first.push(tile(i, j).wait);
+  Promise.all([load(), ...first]).then(() => { wait.disabled = false; wait.textContent = label; lead(win, wait); fit(); });
 }

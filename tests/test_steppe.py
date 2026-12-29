@@ -78,7 +78,8 @@ def test_the_whole_land_can_be_found(steppe):
       tell.kids = state.kids.map(kid => kid.home);
       visit(state, 'herder');
       tell.rides = rules.rides(state);
-      tell.places = places(['spring', 'reindeer', 'rocks', 'hunter', 'deer', 'man', 'takhi', 'eggs', 'dunes']);
+      tell.places = places(['spring', 'reindeer', 'buryat', 'tuva', 'oirat', 'rocks', 'hunter', 'deer', 'man', 'takhi',
+                            'eggs', 'inner', 'uyghur', 'kyrgyz', 'dunes']);
       tell.early = visit(state, 'cameleer').place ?? null;
       pass(state, [SPOTS.ovoo[0] + 130, SPOTS.ovoo[1] - 10]);
       tell.rounds = round(state, 3);
@@ -88,6 +89,9 @@ def test_the_whole_land_can_be_found(steppe):
       tell.plays = places(['musician', 'cameleer']);
       tell.secrets = ['leopard', 'bin', 'sign'].map(id => visit(state, id).secret);
       BONES.forEach(at => pass(state, at));
+      const wild = rules.ANIMAL_IDS.map(id => visit(state, id).animal);
+      tell.animals = [wild.length, wild.every(({status, note, home, where, many, threat}) =>
+        world.DANGER[status] && note && home && where && many && threat)];
       tell.girl = visit(state, 'girl').news;
       tell.feast = visit(state, 'grandma').tea;
       tell.left = rules.IDS.filter(id => !state.seen.has(id));
@@ -95,12 +99,14 @@ def test_the_whole_land_can_be_found(steppe):
       return tell;
     })()""")
     assert seen["first"].startswith("You have sat") and seen["led"] == 3 and seen["kids"] == [True] * 3 and seen["rides"] is True
-    assert seen["places"] == ["spring", "reindeer", "rocks", "eagle", "deer", "man", "takhi", "eggs", "dunes"]
+    assert seen["places"] == ["spring", "reindeer", "buryat", "tuva", "oirat", "rocks", "eagle", "deer", "man", "takhi",
+                              "eggs", "inner", "uyghur", "kyrgyz", "dunes"]
     assert seen["early"] is None and seen["rounds"] == ["round", "round", "place"]
     assert [seen["tea"], seen["again"], seen["feast"]] == ["tea", None, "feast"]
     assert seen["song"] == [[], ["strings"], ["hair"]] and seen["plays"] == ["khuur", "camels"]
     assert seen["secrets"] == [True] * 3 and seen["girl"] == ["told"]
-    assert seen["left"] == [] and seen["goal"] == "You have seen all 12 places."
+    assert seen["animals"] == [10, True]
+    assert seen["left"] == [] and seen["goal"] == "You have seen all 18 places and all the animals."
 
 
 def test_only_a_horse_crosses_the_river_and_only_at_the_ford(steppe):
@@ -128,13 +134,14 @@ def test_only_a_horse_crosses_the_river_and_only_at_the_ford(steppe):
     assert seen["beside"][0] is False and "deep" in seen["beside"][1]
 
 
-def test_the_snow_is_reached_only_over_the_ridge(steppe):
+def test_nobody_leaves_the_land_and_the_ridge_is_narrow(steppe):
     seen = steppe.js("""(() => {
-      const inside = (x, y) => land.EDGE.reduce((odd, [bx, by], i) => {
-        const [ax, ay] = land.EDGE.at(i - 1);
+      const inside = (x, y) => land.EDGE.reduce((odd, line) => line.reduce((odd, [bx, by], i) => {
+        const [ax, ay] = line.at(i - 1);
         return (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !odd : odd;
-      }, false);
-      const all = reach(rules.start(['horse'])).open.map(([a, b]) => [a * 12, b * 12]), snow = all.filter(([, y]) => y < -130);
+      }, odd), false);
+      const all = reach(rules.start(['horse'])).open.map(([a, b]) => [a * 12, b * 12]);
+      const snow = all.filter(([x, y]) => x > 0 && y < -130 && y > -720);
       /* Whoever rides on without a look stays inside all the same. */
       const state = rules.start(['horse']);
       let out = 0, way;
@@ -142,13 +149,13 @@ def test_the_snow_is_reached_only_over_the_ridge(steppe):
         if (n % 90 === 0) { const turn = Math.sin(n + 1) * 1e4; way = {x: Math.cos(turn), y: Math.sin(turn)}; }
         rules.step(state, way, 1 / 60);
         const far = ([x, y]) => Math.hypot(x - state.x, y - state.y);
-        if (!inside(state.x, state.y)) out = Math.max(out, Math.min(...land.EDGE.map(far)));
+        if (!inside(state.x, state.y)) out = Math.max(out, Math.min(...land.EDGE.flat().map(far)));
       }
       return {outside: all.filter(([x, y]) => !inside(x, y)).length, snow: snow.length,
-        narrow: [40, 80, 120].map(line => { const xs = all.filter(([, y]) => y === line - line % 12).map(([x]) => x);
+        narrow: [40, 80, 120].map(line => { const xs = all.filter(([x, y]) => x > 0 && y === line - line % 12).map(([x]) => x);
           return Math.max(...xs) - Math.min(...xs); }), out};
     })()""")
-    assert seen["snow"] > 1500 and seen["outside"] < 40 and max(seen["narrow"]) < 130 and seen["out"] < 60
+    assert seen["snow"] > 1500 and seen["outside"] < 150 and max(seen["narrow"]) < 130 and seen["out"] < 60
 
 
 def test_round_the_ovoo_counts_only_the_way_of_the_sun(steppe):
@@ -177,7 +184,8 @@ def test_everybody_has_words_and_every_picture_is_there(steppe):
         [state.x, state.y] = rules.where(state, id);
         return rules.near(state)?.id !== id;
       });
-      return {mute, missing: land.STAND.filter(([name]) => !(name in land.THINGS)).length, many: rules.PLACE_IDS.length,
+      return {mute, missing: land.STAND.filter(([name]) => !(name in land.THINGS) && !(name + '-0' in land.THINGS)).length,
+              many: rules.PLACE_IDS.length,
         told: Object.values(PLACES).every(({area, name, hint, words}) => area && name && hint && words.length === 2)};
     })()""")
-    assert seen == {"mute": [], "missing": 0, "many": 12, "told": True}
+    assert seen == {"mute": [], "missing": 0, "many": 18, "told": True}

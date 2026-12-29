@@ -94,7 +94,7 @@ const GAMES = [
   ['race', 'Five races over the open steppe, against nine riders. Save your horse\u2019s strength, and mind the marmot holes.', () => best('race') ? `Among the first five in ${best('race')} of 5 races` : best('race-daaga') && 'Not yet among the first five'],
   ['archery', 'Eight arrows for a row of little leather balls, from 40, 60 and 75 metres. Mind the wind.', () => best('archery') ? `${best('archery')} of 3 rounds passed` : best('archery-near') && 'No round passed yet'],
   ['build', 'Door, walls, crown, poles, felt: put a ger together so that it holds. Four sizes, from three walls to six.', () => best('build') && `${best('build')} of 4 gers built`],
-  ['steppe', 'Walk and ride through the land from the taiga to the Gobi. Find its places, its people, and what somebody hid.', () => best('steppe') && `${best('steppe')} of 12 places seen`],
+  ['steppe', 'Walk and ride through the land from the taiga to the Gobi. Find its places, its people, and what somebody hid.', () => best('steppe') && `${best('steppe')} of 18 places seen`],
   ['khuur', 'Four songs on two strings, from a walk to a gallop. Play well, and the animals come to listen.', () => best('khuur') ? `${best('khuur')} of 4 songs played well` : best('khuur-walk') && 'No song played well yet'],
   ['aaruul', 'Grandma says which aaruul she wants. Shape, flavour and pattern have to be right before the goat reaches her.', () => best('aaruul') && 'Your best score: ' + best('aaruul')],
 ];

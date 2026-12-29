@@ -1356,7 +1356,8 @@ def test_a_ger_with_a_finger_on_a_phone(site):  # noqa: F811
 
 STEPPE = "Steppe Explorer"
 LETTER = "document.querySelector('.wander .curtain:not([hidden]) .poster')"
-AIM, LINES = "document.querySelector('.wander .aim').textContent", "document.querySelector('.talk:not([hidden]) p')?.textContent"
+AIM = "document.querySelector('.wander .aim').textContent"
+LINES = "document.querySelector('.talk:not([hidden]) .says')?.textContent"
 MEET = "document.querySelector('.wander .does:not([hidden])')"
 VISITED = "JSON.parse(localStorage.xp_progress).found"
 
@@ -1388,9 +1389,12 @@ def test_the_steppe_with_the_keys_and_its_map(desk):
     assert desk.js(VISITED) == ["steppe:hello"]
     press(desk, "Escape")
     desk.until(LETTER)
-    assert len(names(desk, ".notes button")) == 12
+    assert len(names(desk, ".notes button")) == 18
     desk.js("document.querySelector('.notes button').click()")
     assert "Walk round it three times" in desk.js("document.querySelector('.fact').textContent")
+    desk.js(f"{LETTER}.querySelectorAll('.ways button')[1].click()")
+    assert len(names(desk, ".notes button")) == 10
+    assert "Animals 0 of 10" in desk.js("document.querySelector('.wander .board').textContent")
     press(desk, "Escape")
     assert desk.js(LETTER) is None
     click(desk, "document.querySelector('#clock')")          # who looks elsewhere finds the map open and nobody lost
@@ -1398,11 +1402,11 @@ def test_the_steppe_with_the_keys_and_its_map(desk):
 
 
 def test_the_steppe_is_kept_until_one_starts_again(desk):
-    kept = ["hello", "asked", "kid-0", "kid-1", "kid-2", "horse", "ovoo"]
+    kept = ["hello", "asked", "kid-0", "kid-1", "kid-2", "horse", "ovoo", "khulan"]
     desk.js(f"""import('./desktop/progress.js').then(({{discover, score}}) => {{
         discover('cat'); {kept}.forEach(id => discover('steppe:' + id)); score('steppe', 1); }})""")
     to_the_steppe(desk)
-    assert "1 of 12 places seen" in desk.js(f"{play(STEPPE)}.closest('li').textContent")
+    assert "1 of 18 places seen" in desk.js(f"{play(STEPPE)}.closest('li').textContent")
     assert desk.js(f"{LETTER}.querySelector('.ways button').textContent") == "Go on"
     press(desk, "Enter")
     assert desk.js(AIM) == "See the land: 1 of 8 places for tea."
@@ -1410,6 +1414,10 @@ def test_the_steppe_is_kept_until_one_starts_again(desk):
     desk.until(LETTER)
     assert names(desk, ".notes .known") == ["The ovoo"]
     desk.js(f"{LETTER}.querySelectorAll('.ways button')[1].click()")
+    assert names(desk, ".notes .known") == ["Khulan, the wild ass"]
+    desk.js("document.querySelector('.notes .known').click()")
+    assert desk.js("document.querySelector('.fact').textContent").startswith("Near threatened. The southern Gobi.")
+    desk.js(f"{LETTER}.querySelectorAll('.ways button')[2].click()")
     desk.until(f"{LETTER}.textContent.includes('will be forgotten')")
     desk.js(f"{LETTER}.querySelectorAll('.ways button')[1].click()")
     desk.until(f"{AIM} === 'Talk to grandma, beside the ger.'")

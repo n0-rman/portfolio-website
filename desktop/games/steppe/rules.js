@@ -1,14 +1,14 @@
 /* The rules of Steppe Explorer. Pure: no page, no clock. Places are in units, times in seconds; y grows to the south.
    Whatever one has reached is a word in `seen`, so that is all that has to be kept. */
 import {BONES, EDGE, FORDS, KIDS, RIVER, SOLID, SPOTS} from './land.js';
-import {NAMES, PLACES, SECRETS, TALK} from './world.js';
+import {ANIMALS, NAMES, PLACES, SECRETS, TALK} from './world.js';
 
 const FOOT = 135, HORSE = 235, FORD = 46, ROUND = Math.PI * 2;
-export const TEA = 8, PLACE_IDS = Object.keys(PLACES), SECRET_IDS = Object.keys(SECRETS), KID_IDS = KIDS.map((_, i) => 'kid-' + i), BONE_IDS = BONES.map((_, i) => 'bone-' + i);
-export const IDS = [...PLACE_IDS, ...SECRET_IDS, ...KID_IDS, ...BONE_IDS, 'hello', 'asked', 'horse', 'shagai', 'told', 'strings', 'hair', 'south', 'tea', 'feast'];
+export const TEA = 8, PLACE_IDS = Object.keys(PLACES), SECRET_IDS = Object.keys(SECRETS), ANIMAL_IDS = Object.keys(ANIMALS), KID_IDS = KIDS.map((_, i) => 'kid-' + i), BONE_IDS = BONES.map((_, i) => 'bone-' + i);
+export const IDS = [...new Set([...PLACE_IDS, ...SECRET_IDS, ...ANIMAL_IDS, ...KID_IDS, ...BONE_IDS, 'hello', 'asked', 'horse', 'shagai', 'told', 'strings', 'hair', 'south', 'tea', 'feast'])];
 
 /* Who stands in the way, and from how far one can talk to or look at what is large or shy. */
-const PEOPLE = ['grandma', 'herder', 'girl', 'musician', 'cameleer', 'hunter', 'reindeer'], REACH = {ovoo: 135, takhi: 135, dunes: 110, rocks: 90, spring: 88, eggs: 80, stallion: 75, leopard: 75};
+const PEOPLE = ['grandma', 'herder', 'girl', 'musician', 'cameleer', 'hunter', 'reindeer'], REACH = {ovoo: 135, takhi: 135, dunes: 110, rocks: 90, spring: 88, eggs: 80, stallion: 75, leopard: 75, buryat: 160, uyghur: 125, kyrgyz: 95, inner: 85, tuva: 72, oirat: 80, mazaalai: 90, khavtgai: 90, khulan: 95, saiga: 95, argali: 85, khuder: 75, crane: 85, saker: 80};
 const SONG = [1340, 1612], PEN = [775, 1035];
 
 /* `seen`: what is kept from before. */
@@ -17,7 +17,7 @@ export function start(seen = []) {
   return {seen: new Set(seen), x, y, way: 'front', flip: false, going: false, gone: 0, angle: 0, rounds: 0, trail: [], kids: KIDS.map(([x, y], i) => ({x, y, flip: false, going: false, with: false, home: seen.includes('kid-' + i)})), stuck: 0, wet: 0};
 }
 const count = (state, ids) => ids.filter(id => state.seen.has(id)).length;
-export const places = state => count(state, PLACE_IDS), bones = state => count(state, BONE_IDS), rides = state => state.seen.has('horse');
+export const places = state => count(state, PLACE_IDS), bones = state => count(state, BONE_IDS), animals = state => count(state, ANIMAL_IDS), rides = state => state.seen.has('horse');
 /* The musician goes to the camels once he can play. */
 export const where = (state, id) => id === 'musician' && state.seen.has('south') ? SONG : SPOTS[id];
 
@@ -38,7 +38,7 @@ const across = ({px, py}) => FORDS.some(([x, y]) => Math.hypot(px - x, py - y) <
 export function water(x, y) { const at = shore(x, y); return at.far >= at.half ? '' : across(at) ? 'ford' : 'deep'; }
 
 /* The land is not a rectangle: `[x, y]` itself where one is inside its edge, else the nearest point of the edge. */
-const SIDES = EDGE.map(([x, y], i) => [...EDGE.at(i - 1), x, y]);
+const SIDES = EDGE.flatMap(line => line.map(([x, y], i) => [...line.at(i - 1), x, y]));
 function inland(x, y) {
   let odd = false, least = Infinity, to;
   for (const [ax, ay, bx, by] of SIDES) if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) odd = !odd;
@@ -174,12 +174,13 @@ function answer(state, id) {
     case 'cameleer': return has('camels') ? say(TALK.drinks) : has('south') ? {...say(PLACES.camels.words, 'camels'), place: 'camels'} : say(TALK.thirsty);
     case 'ovoo': return say(has('ovoo') ? PLACES.ovoo.words : TALK.round);
   }
+  if (!(id in PLACES) && !(id in SECRETS) && id in ANIMALS) return say([], id);
   if (id in SECRETS) return {...say(SECRETS[id], id), secret: !has(id)};
   const place = id === 'hunter' ? 'eagle' : id;
   return {...say(PLACES[place].words, place), place: has(place) ? undefined : place};
 }
 
-/* Talks to or looks at what is near: {id, name, words, news, place, secret, tea, beside}; nothing if nobody is there.
+/* Talks to or looks at what is near: {id, name, words, news, place, secret, tea, animal, beside}; nothing if nobody is there.
    `beside`: where one stands so as not to hide whom one talks to. */
 export function act(state) {
   const thing = near(state);
@@ -187,7 +188,7 @@ export function act(state) {
   const told = answer(state, thing.id), news = told.news.filter(id => !state.seen.has(id)), [x, y] = where(state, thing.id), dx = x - state.x, dy = y - state.y;
   news.forEach(id => state.seen.add(id));
   Object.assign(state, Math.abs(dx) > Math.abs(dy) * .8 ? {way: 'side', flip: dx > 0} : {way: dy > 0 ? 'front' : 'back'});
-  return {...thing, ...told, news, beside: PEOPLE.includes(thing.id) ? [x + (dx > 0 ? -1 : 1) * (rides(state) ? 62 : 36), y + 6] : undefined};
+  return {...thing, ...told, news, animal: ANIMALS[thing.id], beside: PEOPLE.includes(thing.id) ? [x + (dx > 0 ? -1 : 1) * (rides(state) ? 62 : 36), y + 6] : undefined};
 }
 
 /* Whether somebody has something new to say, or something new is there to see; for the sign above them. */
@@ -198,9 +199,9 @@ export function fresh(state, id) {
 
 /* What to do next, in one line. */
 export function goal({seen, kids}) {
-  const has = id => seen.has(id), many = PLACE_IDS.filter(has).length, home = KID_IDS.filter(has).length, led = kids.filter(kid => kid.with).length;
+  const has = id => seen.has(id), many = PLACE_IDS.filter(has).length, beasts = ANIMAL_IDS.filter(has).length, home = KID_IDS.filter(has).length, led = kids.filter(kid => kid.with).length;
   if (!has('hello')) return 'Talk to grandma, beside the ger.';
-  if (many === PLACE_IDS.length) return has('feast') ? 'You have seen all 12 places.' : 'All 12 places! Go home and tell grandma.';
+  if (many === PLACE_IDS.length) return !has('feast') ? `All ${many} places! Go home and tell grandma.` : beasts < ANIMAL_IDS.length ? `You know every place. Find the rare animals: ${beasts} of ${ANIMAL_IDS.length}.` : `You have seen all ${many} places and all the animals.`;
   if (many >= TEA && !has('tea')) return 'Tea is ready at grandma\u2019s ger.';
   if (led) return `Lead the ${led === 1 ? 'kid' : 'kids'} home to the herder.`;
   if (!has('asked')) return 'Talk to the herder, west of grandma\u2019s ger.';
@@ -208,5 +209,5 @@ export function goal({seen, kids}) {
   if (!has('horse')) return `Find the lost kids: ${home} of 3 are home.`;
   if (has('hair') && !has('khuur')) return 'Bring the white hair to the musician.';
   if (has('khuur') && !has('camels')) return 'Go to the camel in the south, and listen.';
-  return has('tea') ? `See the rest of the land: ${many} of 12 places.` : `See the land: ${many} of ${TEA} places for tea.`;
+  return has('tea') ? `See the rest of the land: ${many} of ${PLACE_IDS.length} places.` : `See the land: ${many} of ${TEA} places for tea.`;
 }
