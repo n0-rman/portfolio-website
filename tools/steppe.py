@@ -9,32 +9,75 @@ everything is; `things` and `ground` write that down for the game in desktop/gam
 """
 import itertools, json, math, random, sys
 
-from camp import BLACK, BLUE, HAIR, RED_ONE, SKIN, WHITE, cart, cos, cow, ger, horse, horse_line, limb, sin, walker
+from camp import BLACK, BLUE, HAIR, RED_ONE, SKIN, WHITE, cart, cos, cow, ger, horse_line, limb, sin, walker
 from ger import fiddle, horns, ring
+from race_riders import LEAP, footfall, horse as racer
 from paint import (BROWN, CREAM, DEEP, FLAME, LEAF, OCHRE, OLIVE, PINE, ROOT, RUST, SKY, SLATE, Chrome, Image,
-                   camel, clear, cloud, curve, defs, fade, grain, ink, inside, khadag, mound, ovoo, pack, paint, parts, peak, put, ribbon, shape, sheet, spot, tuft)
+                   camel, clear, cloud, curve, curve_at, defs, fade, grain, ink, inside, khadag, mound, ovoo, pack, paint, parts, peak, put, ribbon, shape, sheet, spot, tuft)
 from race_things import FIELD, FOLK, disc, goat, ground, mounted, nag, poly, sheep
 from room import bone
 
-WIDE, HIGH, SHARP = 2640, 1920, 1.6
-ACROSS, DOWN = 4, 3                                         # the ground is cut into so many pictures
-NORTH = 262                                                 # the mountains stand above this line
+WIDE, HIGH, TOP, SHARP = 2640, 1920, -960, 1.6              # beyond the mountains, north of 0, lies the taiga in the snow
+ACROSS, DOWN = 4, 6                                         # the ground is cut into so many pictures
+NORTH = 262                                                 # about here stand the mountains; north() says exactly where
 
 # the river from the mountains to the west: x, y, half its width; and where one can ride through it
 RIVER = [(1566, 236, 9), (1530, 330, 25), (1590, 470, 31), (1650, 600, 34), (1570, 730, 36), (1410, 830, 38), (1340, 960, 40), (1390, 1090, 40), (1290, 1200, 42), (1080, 1262, 44),
          (850, 1250, 44), (630, 1318, 46), (390, 1392, 47), (170, 1372, 48), (-70, 1420, 50)]
 FORDS = [(1632, 640), (965, 1258)]
+# the way through the mountains into the snow: x, y, half its width
+GORGE = [(478, 322, 74), (462, 232, 58), (540, 158, 56), (664, 122, 56), (742, 50, 56), (690, -34, 56), (596, -92, 64), (560, -176, 90)]
 
 SPOTS = {
-    "start": (905, 968), "grandma": (985, 905), "herder": (700, 985), "girl": (1165, 985), "musician": (2050, 985), "camels": (1215, 1600), "cameleer": (1090, 1562), "hunter": (205, 905), "reindeer": (455, 455),
+    "start": (905, 968), "grandma": (985, 905), "herder": (700, 985), "girl": (1165, 985), "musician": (2050, 985), "camels": (1215, 1600), "cameleer": (1090, 1562), "hunter": (205, 905), "reindeer": (470, -372),
     "ovoo": (1175, 610), "spring": (775, 470), "rocks": (120, 1235), "deer": (1885, 470), "man": (2430, 1075), "takhi": (2330, 385), "eggs": (2290, 1690), "dunes": (560, 1690),
-    "stallion": (2215, 745), "leopard": (75, 640), "bin": (185, 1790), "sign": (1690, 1370),
+    "stallion": (2215, 745), "leopard": (1212, -566), "bin": (185, 1790), "sign": (1690, 1370),
 }
 KIDS = [(300, 660), (1385, 395), (455, 1235)]
-BONES = [(1040, 735), (612, 640), (215, 330), (1445, 545), (820, 1140), (335, 1085), (1790, 640), (2560, 870), (2080, 1235), (1500, 1770), (2545, 1840), (820, 1830)]
-PATHS = [[(905, 960), (700, 1010), (430, 960), (240, 930)], [(905, 960), (1000, 780), (1140, 690)], [(700, 980), (640, 740), (720, 560), (560, 480), (470, 480)], [(905, 960), (1165, 1005), (1040, 1150), (965, 1258), (960, 1420), (1120, 1590)],
+BONES = [(1040, 735), (612, 640), (236, -540), (1445, 545), (820, 1140), (335, 1085), (1790, 640), (2560, 870), (2080, 1235), (1500, 1770), (2545, 1840), (820, 1830)]
+PATHS = [[(905, 960), (700, 1010), (430, 960), (240, 930)], [(905, 960), (1000, 780), (1140, 690)], [(700, 980), (640, 740), (720, 560), (560, 480), (486, 400), (474, 300)], [(905, 960), (1165, 1005), (1040, 1150), (965, 1258), (960, 1420), (1120, 1590)],
          [(1140, 690), (1400, 650), (1632, 640), (1830, 700), (2050, 1000), (2300, 1060), (2430, 1090)], [(1830, 700), (1885, 500)], [(2050, 1000), (1900, 1210), (1690, 1390), (1400, 1500), (1140, 1590)], [(1690, 1390), (1960, 1580), (2230, 1690)],
          [(960, 1420), (760, 1560), (580, 1700)], [(1830, 700), (2040, 590), (2150, 480), (2290, 420)]]
+TRAIL = [(474, 330), (462, 232), (540, 158), (664, 122), (742, 50), (690, -34), (596, -92), (560, -190), (500, -300), (470, -345)]      # in the snow
+LAKE = (858, -330, 168, 66)
+
+
+def banks(line):
+    """The left and the right bank of a line with half its width at every point."""
+    left, right = [], []
+    for i, (x, y, half) in enumerate(line):
+        a, b = line[max(0, i - 1)], line[min(len(line) - 1, i + 1)]
+        long = math.hypot(b[0] - a[0], b[1] - a[1])
+        nx, ny = -(b[1] - a[1]) / long * half, (b[0] - a[0]) / long * half
+        left.append((x + nx, y + ny))
+        right.append((x - nx, y - ny))
+    return left, right
+
+
+def rounded(line):
+    """The same closed line with three points for one, so that it bends."""
+    out = []
+    for i in range(len(line)):
+        a, b, c, d = (line[(i + k) % len(line)] for k in (-1, 0, 1, 2))
+        out += [tuple(round(((2 * q) + (v - p_) * t + (2 * p_ - 5 * q + 4 * v - w) * t * t + (3 * q - p_ - 3 * v + w) * t ** 3) / 2) for p_, q, v, w in zip(a, b, c, d)) for t in (0, .34, .67)]
+    return out
+
+
+# where the land ends, once round: the west wall of the gorge, the snow, the east wall, and then the great land from its north to its west
+EDGE = rounded([
+    *banks(GORGE)[1], (380, -120), (250, -96), (150, -190), (104, -330), (168, -450), (120, -580), (250, -676), (430, -636), (610, -700), (800, -650), (960, -706), (1130, -672), (1290, -640), (1310, -540), (1196, -468), (1262, -350), (1200, -214), (1050, -150), (900, -84), (740, -124), *banks(GORGE)[0][::-1],
+    (660, 286), (800, 326), (930, 304), (1080, 272), (1250, 296), (1400, 276), (1500, 262), (1640, 262), (1760, 322), (1900, 330), (2060, 284), (2250, 274), (2420, 296), (2520, 350), (2574, 452), (2530, 560), (2600, 700), (2618, 880), (2520, 960), (2508, 1130), (2612, 1220), (2570, 1370), (2470, 1440), (2540, 1530), (2624, 1640), (2596, 1800), (2500, 1892),
+    (2300, 1862), (2100, 1906), (1900, 1850), (1700, 1906), (1500, 1828), (1300, 1786), (1150, 1840), (950, 1904), (700, 1884), (420, 1906), (200, 1868), (72, 1790), (30, 1650), (110, 1540), (14, 1470), (14, 1300), (66, 1130), (24, 1000), (18, 800), (110, 700), (196, 590), (120, 480), (96, 380), (180, 306), (300, 288)])
+
+
+def in_land(x, y):
+    odd = False
+    for (ax, ay), (bx, by) in zip(EDGE, [*EDGE[1:], EDGE[0]]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            odd = not odd
+    return odd
+
+
 S = .6                                                      # people are drawn 110 high
 
 
@@ -79,11 +122,19 @@ def front(who, t=0.0, back=False, hands=None, held="", boots=True):
     return feet + put(0, -up, (arms + body if back else body + held + arms) + bonnet(who, -99, back))
 
 
+COURSER = dict(coat=RED_ONE[0], dark=RED_ONE[1], far="#9c4319", line=BROWN, mane=RED_ONE[2], hair=HAIR, hoof="#3a2618", tack="#5e2a14", rein="#5e2a14", felt=RUST, trim=OCHRE)
+STANDS = ((0, 40, 0), -14), ((0, 40, -4), -34), ((0, 40), 47, (3, -5)), ((0, 40), 38, (0, -5))
+
+
 def rider(view, t):
-    """On the brown horse: from the side (to the left), from the front, from behind."""
+    """On the brown horse: from the side (to the left, in the leap of the race), standing, from the front, from behind."""
     coat, dark, hair = RED_ONE
-    if view == "side":
-        return put(0, 24, mounted(RED_ONE, FOLK["blue"], cheer=False, under=put(0, -24, horse(t, *RED_ONE))))
+    if view in ("side", "stand"):
+        pose, legs = (LEAP[round(t * 8)], footfall(round(t * 8))) if view == "side" else ((1, 0, 0, 48, 50), STANDS)
+        rise, pitch = pose[:2]
+        running, _, _, bit = racer(COURSER, pose, t, legs, .7 if view == "side" else 0)
+        seat = (2, -7 - rise)
+        return put(0, 0, running, flip=True) + put(*seat, mounted(RED_ONE, FOLK["blue"], cheer=False, under=" ", bit=(-bit[0] - seat[0], bit[1] - seat[1])), turn=round(pitch * .5 + (7 if view == "side" else 0), 1))
     beat, back = sin(t), view == "back"
     legs = "".join(limb([(x, -34), (x + x * .1, -6 - high)], 8, dark if back else coat, BROWN) + ink(f"M{x - 4} {-3 - high}h8", HAIR, 6) for x, high in ((-10, 9 * max(0, beat)), (10, 9 * max(0, -beat))))
     chest = shape(ring(0, -44, 19, 21), coat, BROWN, fade(dark, 0, -22, 0, -56, .9), wide=3.2)
@@ -150,15 +201,28 @@ def calf():
 
 
 # ---------- what stands on the land ----------
-def larch(seed):
+SNOW, SHADOW = "#f6f8f5", "#5d7690"
+
+
+def snowed(d, y, w, deep):
+    """Snow that lies on a shape from its top at y down to `deep` below, with a hem of its own."""
+    hem = [(-w + 2 * w * k / 8, y + deep * (1 if k % 2 else .62)) for k in range(9)]
+    cap = parts([(-w - 9, y - 40), (w + 9, y - 40)], [(w + 9, y - 40), hem[-1]], hem[::-1], [hem[0], (-w - 9, y - 40)])
+    return inside(d, f'<path d="{cap}" fill="{SNOW}"/>', grain(cap, fade("#9dbccb", w, y + deep, -w * .1, y, .9)), ink(curve(hem), "#7ea9b8", 1.8))
+
+
+def larch(seed, snow=False):
     r = random.Random(seed)
     high, wide = r.uniform(128, 160), r.uniform(29, 35)
     tone, dark = [("#5f9a42", "#24482e"), ("#4c8a44", "#1f4030"), ("#7aa545", "#2f5530")][seed % 3]
-    out = ground(0, -1, 34) + ink(f"M0 0V{-high * .4}", BROWN, 11) + ink(f"M0-1V{-high * .4}", "#8a5a34", 6)
+    if snow:
+        tone, dark = [("#4f7f5e", "#1f4038"), ("#3f7058", "#183a38"), ("#5d8a66", "#254a40")][seed % 3]
+    out = ground(0, -1, 34, *([SHADOW] if snow else [])) + ink(f"M0 0V{-high * .4}", BROWN, 11) + ink(f"M0-1V{-high * .4}", "#8a5a34", 6)
     for i in range(5):                                      # from the lowest branches up
         y, w = -high * (.16 + .15 * i), wide * (1 - .17 * i)
         hem = [(-w + 2 * w * k / 6, y + (5 if k % 2 else -1) + r.uniform(-2, 2) + 5 * (1 - abs(k - 3) / 3)) for k in range(7)]
-        out += shape(parts([(0, y - high * .27), (-w * .42, y - high * .1), hem[0]], hem, [hem[-1], (w * .42, y - high * .1), (0, y - high * .27)]), tone, PINE, fade(dark, w, y + 6, -w * .4, y - high * .2, .9), wide=3)
+        tier = parts([(0, y - high * .27), (-w * .42, y - high * .1), hem[0]], hem, [hem[-1], (w * .42, y - high * .1), (0, y - high * .27)])
+        out += shape(tier, tone, None, fade(dark, w, y + 6, -w * .4, y - high * .2, .9)) + (snowed(tier, y - high * .27, w, high * .2) if snow else "") + ink(tier, PINE, 3)
     return out
 
 
@@ -172,16 +236,16 @@ def saxaul(seed):
     return out + tufts
 
 
-def boulder(seed, tones=("#a7a9b4", "#5c5a72", "#302e44")):
+def boulder(seed, tones=("#a7a9b4", "#5c5a72", "#302e44"), snow=False):
     r, (light, dark, line) = random.Random(seed), tones
     w, h = r.uniform(38, 50), r.uniform(44, 66)
     d = poly(*[(round(x * w), round(-y * h)) for x, y in ((-1, 0), (-.94, .42), (-.55, .84), (-.1, 1), (.42, .9), (.86, .5), (1, 0))])
     ridge = f"M{-.1 * w:.0f} {-h:.0f}L{.08 * w:.0f} {-.58 * h:.0f}L{-.12 * w:.0f} {-.3 * h:.0f}L{.05 * w:.0f} 0"
-    return ground(0, 0, w * 1.2) + shape(d, light, None) + inside(d, f'<path d="{ridge}H{w + 9:.0f}V{-h - 9:.0f}Z" fill="{dark}" opacity=".72"/>', grain(d, fade(line, 0, 2, 0, -h * .7, .8))) + ink(ridge + f"M{.08 * w:.0f} {-.58 * h:.0f}L{.62 * w:.0f} {-.4 * h:.0f}", line, 2.2) + ink(d, line, 3.4)
+    return ground(0, 0, w * 1.2, *([SHADOW] if snow else [])) + shape(d, light, None) + inside(d, f'<path d="{ridge}H{w + 9:.0f}V{-h - 9:.0f}Z" fill="{dark}" opacity=".72"/>', grain(d, fade(line, 0, 2, 0, -h * .7, .8))) + ink(ridge + f"M{.08 * w:.0f} {-.58 * h:.0f}L{.62 * w:.0f} {-.4 * h:.0f}", line, 2.2) + (snowed(d, -h, w, h * .5) if snow else "") + ink(d, line, 3.4)
 
 
-def crag(seed):
-    return ground(0, 0, 80) + peak(0, 2, 128, 128, ("violet", "bone", "indigo")[seed % 3], seed)
+def crag(seed, snow=0.0):
+    return ground(0, 0, 80, *([SHADOW] if snow else [])) + peak(0, 2, 128, 128, ("violet", "bone", "indigo")[seed % 3], seed, snow)
 
 
 def cliff(seed):
@@ -200,11 +264,32 @@ def hump(seed, wide=250, high=74):
     return ground(0, 0, wide * .5) + inside(f"M{-wide} {-high * 2}H{wide}V2H{-wide}Z", mound(top, 34, seed, "#b3c94e", wide=4))
 
 
+def home(who):
+    """Whose ger it is one sees from afar: the felt, the band under the roof, the door, and what is sewn on."""
+    white, line = "#fbf4e2", BROWN
+    row = lambda y, xs, size, tone, wide: "".join(horns(x, y, size, tone, wide) for x in xs)
+    looks = {
+        "grandma": dict(sign=row(-32, (-118, -70, 70, 118), 17, SKY, 4)),
+        "herder": dict(felt="#d6c7a8", shade="#8a7652", band="#7a4a28", door="#3f8d74", wood="#1d5147", flap="#8a5a34", dark="#4a2a16", sign="".join(shape(poly((x, y), (x + a, y - 4), (x + a + 4, y + b), (x + 3, y + b + 3)), tone, "#5a4a3c", wide=2.2) + ink(f"M{x + 5} {y + 5}l{a - 6}-3M{x + 7} {y + b - 3}l{a - 6}-3", "#8a7652", 1.6, 'stroke-dasharray="4 4"') for x, y, a, b, tone in ((-104, -108, 30, 18, "#b79a6a"), (62, -122, 24, 16, "#e6dabc"), (84, -44, 30, 22, "#b79a6a")))),
+        "musician": dict(band="#b8321f", door=SKY, wood="#174a70", flap="#b8321f", dark="#48121a", sign=row(-32, (-114, -66, 66, 114), 20, "#b8321f", 5) + row(-104, (-76, 76), 26, "#d9a23a", 5)),
+        "cameleer": dict(felt="#efdcae", shade="#b98f52", band=OCHRE, door="#c4453c", wood="#7c1f26", flap="#d8762f", dark="#7a3312", sign=ink("M-150-30Q0-6 -30-10M150-30Q90-14 32-11", "#c98f3e", 5, 'stroke-dasharray="1 13"') + ink("M-148-46Q-90-30-32-28M148-46Q90-30 32-28", "#c4453c", 3.4)),
+        "hunter": dict(felt="#cdc3b4", shade="#7f7264", band="#7a2030", door="#8e2f24", wood="#48121a", flap="#7a2030", dark="#3a0f16",
+                       sign=ink("M-160-14Q-90 6-30 9M160-14Q90 6 30 9", "#7a2030", 9) + row(-34, (-126, -84, -46, 46, 84, 126), 19, "#7a2030", 5) + row(-104, (-84, -30, 30, 84), 24, "#2f2a30", 5)),
+    }
+    out = ger(4, **looks[who])
+    if who == "hunter":                                     # a kiiz ui has a higher, rounder roof
+        out = f'<g transform="scale(.96 1.2)">{out}</g>'
+    if who == "herder":                                     # and power from the sun for lamp and telephone
+        panel = poly((188, -44), (246, -52), (256, -14), (196, -6))
+        out += ink("M224-30L232 6M196-8L190 6", line, 5) + shape(panel, "#2a4a80", "#16243c", fade("#16243c", 250, -10, 200, -40, .8), wide=3) + inside(panel, ink("M207-50L215 0M227-54L236 0M180-26L260-36", "#9fc0dc", 1.8))
+    return ground(0, 6, 190) + out + ("" if who != "grandma" else put(-196, 4, shape(parts([(-17, -30), (-15, -6), (-9, 0)], [(-9, 0), (9, 0)], [(9, 0), (15, -6), (17, -30)], [(17, -30), (-17, -30)]), "#b8c4c6", "#2f3b40", fade("#5c6d74", 14, 0, -6, -24, .8), wide=3) + shape(ring(0, -30, 17, 5), white, "#2f3b40", wide=2.6)))
+
+
 def orts():
     """The tent of the reindeer herders: poles, and canvas around them."""
     cone = parts([(-9, -128), (-38, -62), (-62, 0)], [(-62, 0), (0, 9), (62, 0)], [(62, 0), (38, -62), (9, -128)], [(9, -128), (-9, -128)])
     poles = "M-26-166L10-118M-8-172L2-118M12-172L-4-118M30-164L-10-118"
-    return (ground(0, 2, 78) + ink(poles, BROWN, 7) + ink(poles, "#b8692c", 3) + shape(cone, "#efe2c2", "#5a4a3c", fade("#a08c68", 62, 0, -10, -60, .95), wide=4) + inside(cone, ink("M-3-128L-24 8M8-128L36 6", "#8d7a5a", 2.4))
+    return (ground(0, 2, 78, SHADOW) + ink(poles, BROWN, 7) + ink(poles, "#b8692c", 3) + shape(cone, "#efe2c2", "#5a4a3c", fade("#a08c68", 62, 0, -10, -60, .95), wide=4) + inside(cone, ink("M-3-128L-24 8M8-128L36 6", "#8d7a5a", 2.4))
             + shape(parts([(-2, -66), (-17, 6)], [(-17, 6), (14, 6)], [(14, 6), (-2, -66)]), "#4a3428", "#2a1b18", wide=3))
 
 
@@ -285,15 +370,16 @@ sized = lambda draw, size=S, flip=False: lambda: put(260, 320, draw(), size, fli
 THINGS = {
     **{f"walk-side-{i}": sized(lambda i=i: walker(BLUE, i / 8)) for i in range(8)}, **{f"walk-{view}-{i}": sized(lambda i=i, view=view: front(BLUE, i / 8, view == "back")) for view in ("front", "back") for i in range(8)},
     **{f"ride-{view}-{i}": sized(lambda i=i, view=view: rider(view, i / 8)) for view in ("side", "front", "back") for i in range(8)},
-    "ride-stand": sized(lambda: mounted(RED_ONE, FOLK["blue"], cheer=False)), "grandma": sized(lambda: front(WHO["grandma"], hands=((-13, -58), (13, -58)), held=shape(curve([(-13, -66), (13, -66), (8, -52), (-8, -52)], True), "#fbf4e2", BROWN, wide=2.6) + ink("M-10-65H10", "#d9a679", 3))),
+    "ride-stand": sized(lambda: rider("stand", 0)), "grandma": sized(lambda: front(WHO["grandma"], hands=((-13, -58), (13, -58)), held=shape(curve([(-13, -66), (13, -66), (8, -52), (-8, -52)], True), "#fbf4e2", BROWN, wide=2.6) + ink("M-10-65H10", "#d9a679", 3))),
     "herder": sized(lambda: front(WHO["herder"], hands=((-21, -47), (25, -58)), held=ink("M25 2L25-128", BROWN, 5.4) + ink("M25 1L25-127", "#d9a85c", 2.6) + ink(curve([(25, -126), (36, -138), (44, -124), (32, -114), (25, -122)]), HAIR, 2.4))), "girl": sized(lambda: front(WHO["girl"]), .48),
     "musician-0": sized(lambda: musician(0)), "musician-1": sized(lambda: musician(1)), "cameleer": sized(lambda: front(WHO["cameleer"])), "hunter": sized(hunter), "taiga": sized(lambda: front(WHO["reindeer"])),
-    "bay": sized(lambda: nag(*RED_ONE)), "stallion": sized(lambda: nag(*WHITE)), "stallion-graze": sized(lambda: nag(*WHITE, True)), "black-graze": sized(lambda: nag(*BLACK, True)), "red-graze": sized(lambda: nag(*RED_ONE, True)), "takhi": sized(lambda: takhi(False), .56), "takhi-graze": sized(lambda: takhi(True), .56),
+    "bay": sized(lambda: put(0, 0, racer(COURSER, (1, 0, 0, 48, 50), 0, STANDS, 0)[0], flip=True)), "stallion": sized(lambda: nag(*WHITE)), "stallion-graze": sized(lambda: nag(*WHITE, True)), "black-graze": sized(lambda: nag(*BLACK, True)), "red-graze": sized(lambda: nag(*RED_ONE, True)), "takhi": sized(lambda: takhi(False), .56), "takhi-graze": sized(lambda: takhi(True), .56),
     "deer": sized(lambda: deer(False), .66), "deer-graze": sized(lambda: deer(True), .66), "camel": sized(lambda: camel("#c98548", "#94522a", "#57301a", saddle=False), .3), "camel-2": sized(lambda: camel(), .3), "calf": sized(calf, 1), "leopard": sized(leopard, .62),
     "cow": sized(lambda: cow("#a8522a", "#6a2c14", CREAM, 6), .66), "cow-2": sized(lambda: cow("#5b3a2a", "#2f1a12", "#c98a4a", -8), .66), **{f"flock-{i}": sized(lambda animal=animal: animal, .7, flip) for i, (animal, flip) in enumerate(flock())},
     "kid": sized(lambda: goat("#f3ead6", "#b3a88f"), .5), "kid-hop": sized(lambda: put(0, -9, goat("#f3ead6", "#b3a88f"), turn=8), .5),
-    "ger": sized(lambda: ground(0, 6, 190) + ger(4), .52), "orts": sized(orts, .8), "ovoo": sized(lambda: ground(0, 6, 180) + ovoo(), .5), **{f"khadag-{i}": sized(lambda i=i: khadag(i / 8), .5) for i in range(8)}, "cart": sized(cart, .55, True), "posts": sized(lambda: put(-215, -122, horse_line()), .5),
+    **{f"ger-{who}": sized(lambda who=who: home(who), .52) for who in ("grandma", "herder", "musician", "cameleer", "hunter")}, "orts": sized(orts, .8), "ovoo": sized(lambda: ground(0, 6, 180) + ovoo(), .5), **{f"khadag-{i}": sized(lambda i=i: khadag(i / 8), .5) for i in range(8)}, "cart": sized(cart, .55, True), "posts": sized(lambda: put(-215, -122, horse_line()), .5),
     **{f"larch-{i}": sized(lambda i=i: larch(i), .78) for i in range(6)}, **{f"saxaul-{i}": sized(lambda i=i: saxaul(i), .62) for i in range(3)}, **{f"boulder-{i}": sized(lambda i=i: boulder(i), .72) for i in range(3)}, **{f"crag-{i}": sized(lambda i=i: crag(i + 3), .95) for i in range(3)},
+    **{f"white-larch-{i}": sized(lambda i=i: larch(i + 6, True), .78) for i in range(6)}, **{f"white-boulder-{i}": sized(lambda i=i: boulder(i + 3, snow=True), .72) for i in range(3)}, **{f"white-crag-{i}": sized(lambda i=i: crag(i + 7, .5), .95) for i in range(3)},
     **{f"cliff-{i}": sized(lambda i=i: cliff(i), .9) for i in range(3)}, "hump-0": sized(lambda: hump(3), 1), "hump-1": sized(lambda: hump(8, 190, 60), 1), "deer-stone-0": sized(lambda: deer_stone(1), .66), "deer-stone-1": sized(lambda: deer_stone(2), .56), "stone-man": sized(stone_man, .66),
     "drawings": sized(drawings, .7), "spring": sized(spring, .8), "nest": sized(nest, .8), "bin": sized(trash, .62), "sign": sized(signpost, .7), **{f"bone-{i}": sized(lambda i=i: put(-32, -46, bone(i)), .42) for i in range(4)},
     **{f"tuft-{i}": sized(lambda i=i: tuft(0, 0, 26, i), .7) for i in range(3)},
@@ -302,19 +388,20 @@ THINGS = {
 
 # ---------- where everything stands ----------
 # how much room a thing takes on the ground: half its width, half its depth, and how far behind its foot the middle of that is
-ROOM = {"larch": (9, 6, 2), "saxaul": (15, 7, 2), "boulder": (30, 11, 7), "crag": (54, 18, 12), "cliff": (72, 20, 14), "hump-0": (106, 24, 18), "hump-1": (80, 18, 14), "ger": (84, 24, 14), "orts": (48, 16, 8), "ovoo": (80, 22, 10),
+ROOM = {"larch": (9, 6, 2), "saxaul": (15, 7, 2), "boulder": (30, 11, 7), "crag": (54, 18, 12), "white-larch": (9, 6, 2), "white-boulder": (30, 11, 7), "white-crag": (54, 18, 12), "cliff": (72, 20, 14), "hump-0": (106, 24, 18), "hump-1": (80, 18, 14), "ger": (84, 24, 14), "orts": (48, 16, 8), "ovoo": (80, 22, 10),
         "cart": (34, 9, 6), "deer-stone": (17, 7, 3), "stone-man": (16, 7, 3), "drawings": (52, 14, 8), "spring": (46, 17, 10), "sign": (6, 4, 1), "bin": (11, 6, 3), "camel": (40, 9, 5), "calf": (22, 6, 3), "cow": (24, 7, 4),
         "flock": (13, 5, 3), "takhi": (26, 7, 4), "deer": (20, 6, 3), "stallion": (28, 8, 4), "black": (28, 8, 4), "red": (28, 8, 4), "nest": (36, 13, 8)}
 # x, y; who only stands there to be looked at
 PLACED = [
-    ("ger", 880, 850), ("ger", 640, 880), ("ger", 1985, 905), ("ger", 112, 850), ("ger", 1015, 1500), ("orts", 370, 400), ("orts", 560, 345), ("cart", 775, 870), ("cart", 2110, 900), ("posts", 545, 1062), ("ovoo", *SPOTS["ovoo"]), ("spring", *SPOTS["spring"]),
+    ("ger-grandma", 880, 850), ("ger-herder", 640, 880), ("ger-musician", 1985, 905), ("ger-hunter", 116, 850), ("ger-cameleer", 1015, 1500), ("orts", 350, -452), ("orts", 634, -478), ("orts", 262, -290), ("cart", 775, 870), ("cart", 2110, 900), ("posts", 545, 1062), ("ovoo", *SPOTS["ovoo"]), ("spring", *SPOTS["spring"]),
     ("drawings", *SPOTS["rocks"]), ("deer-stone-0", *SPOTS["deer"]), ("deer-stone-1", 1945, 508), ("deer-stone-1", 1835, 436), ("deer-stone-0", 1968, 428), ("stone-man", *SPOTS["man"]), ("nest", *SPOTS["eggs"]), ("bin", *SPOTS["bin"]), ("sign", *SPOTS["sign"]),
-    ("crag-0", 172, 650), ("crag-1", 52, 742), ("crag-2", 168, 762), ("crag-1", 8, 560), ("crag-0", 26, 1010), ("crag-2", 34, 1160), ("crag-0", 222, 1172), ("crag-1", 330, 838), ("boulder-0", 260, 1240), ("boulder-1", 20, 1262),
-    ("cliff-0", 2200, 1622), ("cliff-1", 2300, 1602), ("cliff-2", 2400, 1632), ("cliff-0", 2440, 1722), ("cliff-1", 2372, 1812), ("cliff-2", 2560, 1560), ("cliff-0", 2590, 1690), ("cliff-1", 2070, 1500), ("cliff-2", 1930, 1810), ("cliff-1", 2440, 1896), ("cliff-0", 2190, 1880),
-    ("hump-0", 2060, 420), ("hump-1", 2120, 340), ("hump-0", 2300, 576), ("hump-0", 2470, 590), ("hump-0", 2590, 510), ("hump-1", 2600, 420), ("hump-0", 2590, 790), ("hump-1", 2610, 1010), ("hump-0", 2560, 1290), ("hump-1", 2390, 1330), ("hump-1", 1640, 1010), ("hump-0", 1800, 1120),
+    ("crag-0", 246, 640), ("crag-2", 190, 762), ("crag-0", 222, 1172), ("crag-1", 330, 838),
+    ("white-crag-0", 1108, -592), ("white-crag-2", 1262, -604), ("white-crag-1", 1010, -650), ("white-crag-0", 1130, -470), ("white-crag-2", 172, -604), ("white-crag-0", 1180, -262), ("white-boulder-0", 700, -238), ("white-boulder-1", 1050, -262), ("white-boulder-2", 330, -150), ("white-boulder-1", 500, 196), ("white-boulder-0", 716, 88), ("boulder-0", 260, 1240),
+    ("cliff-0", 2200, 1622), ("cliff-1", 2300, 1602), ("cliff-2", 2400, 1632), ("cliff-0", 2440, 1722), ("cliff-1", 2372, 1812), ("cliff-0", 2540, 1650), ("cliff-1", 2070, 1500), ("cliff-2", 1930, 1810), ("cliff-0", 2190, 1846),
+    ("hump-0", 2060, 420), ("hump-1", 2120, 340), ("hump-0", 2300, 576), ("hump-0", 2470, 590), ("hump-0", 2500, 800), ("hump-0", 2480, 1270), ("hump-1", 2350, 1330), ("hump-1", 1640, 1010), ("hump-0", 1800, 1120),
     ("hump-1", 2250, 1190), ("hump-1", 560, 1190), ("hump-1", 1240, 420), ("hump-0", 1050, 372), ("hump-1", 1720, 400),
     ("camel", *SPOTS["camels"]), ("camel-2", 985, 1625), ("camel-2", 1345, 1520), ("cow", 1205, 1105), ("cow-2", 1262, 1048), ("cow", 1120, 1128), ("flock-0", 770, 1062), ("flock-1", 826, 1040), ("flock-2", 742, 1108), ("flock-3", 812, 1100), ("flock-4", 872, 1080), ("flock-5", 690, 1078),
-    ("takhi", *SPOTS["takhi"]), ("takhi", 2420, 430), ("takhi", 2240, 350), ("takhi", 2465, 355), ("deer", 325, 505), ("deer", 560, 430), ("deer", 500, 540), ("black-graze", 2112, 715), ("red-graze", 2300, 700), ("black-graze", 2318, 800), ("red-graze", 2130, 800),
+    ("takhi", *SPOTS["takhi"]), ("takhi", 2420, 430), ("takhi", 2240, 350), ("takhi", 2465, 355), ("deer", 352, -350), ("deer", 590, -396), ("deer", 420, -236), ("deer", 690, -560), ("deer", 520, -560), ("deer", 246, -400), ("black-graze", 2112, 715), ("red-graze", 2300, 700), ("black-graze", 2318, 800), ("red-graze", 2130, 800),
 ]
 
 
@@ -334,17 +421,19 @@ def grown():
     marks = [*SPOTS.values(), *KIDS, *BONES]
     def free(x, y, far, gap):
         wet, half = near_line(x, y, RIVER)
-        return (wet > half + 16 and all(near_line(x, y, path)[0] > 34 for path in PATHS) and all(math.hypot(x - a, (y - b) * 1.3) > far for a, b in marks)
+        return (wet > half + 16 and all(in_land(x + a, y + b) for a, b in ((-24, 0), (24, 0), (0, -14), (0, 14))) and all(near_line(x, y, path)[0] > 34 for path in (*PATHS, TRAIL)) and math.hypot((x - LAKE[0]) / (LAKE[2] + 24), (y - LAKE[1]) / (LAKE[3] + 20)) > 1 and all(math.hypot(x - a, (y - b) * 1.3) > far for a, b in marks)
                 and not any(abs(x - a) < room(name)[0] + 12 and b - 105 < y < b for name, a, b in PLACED)      # or it seems to grow out of a roof
                 and all(math.hypot(x - a, (y - b) * 1.5) > gap + 1.1 * room(name)[0] for name, a, b in [*PLACED, *out]))
     for kind, many, gap, tries, where in (
             ("larch", 6, 26, 900, lambda: (r.uniform(24, 830), r.uniform(292, 640))), ("larch", 6, 30, 16, lambda: (r.uniform(880, 1480), r.uniform(292, 520))), ("larch", 6, 60, 26, lambda: (r.uniform(1650, 2040), r.uniform(292, 720))), ("larch", 6, 34, 40, lambda: (r.uniform(480, 1320), r.uniform(1090, 1240))), ("larch", 6, 34, 34, lambda: (r.uniform(1440, 1660), r.uniform(720, 1420))),
+            ("white-larch", 6, 30, 420, lambda: (r.uniform(110, 1290), r.uniform(-690, -90))), ("white-boulder", 3, 60, 30, lambda: (r.uniform(110, 1290), r.uniform(-690, -90))),
             ("tuft", 3, 24, 260, lambda: (r.uniform(300, 2600), r.uniform(300, 1420))),
             ("boulder", 3, 40, 24, lambda: (r.uniform(20, 440), r.uniform(700, 1240))), ("boulder", 3, 60, 14, lambda: (r.uniform(1700, 2600), r.uniform(820, 1420))), ("saxaul", 3, 60, 60, lambda: (r.uniform(40, 1980), r.uniform(1500, 1900)))):
         for _ in range(tries):
             x, y = map(round, where())
             wood, glade = (((x - 380) / 440) ** 2 + ((y - 430) / 200) ** 2, ((x - 455) / 150) ** 2 + ((y - 455) / 95) ** 2)
-            if (kind == "larch" and x < 840 and (wood > 1 or glade < 1)) or (kind == "saxaul" and x < 900 and y > 1540):
+            camp = ((x - 470) / 250) ** 2 + ((y + 400) / 150) ** 2 < 1
+            if (kind == "larch" and x < 840 and (wood > 1 or glade < 1)) or (kind == "white-larch" and camp) or (kind == "saxaul" and x < 900 and y > 1540):
                 continue
             if free(x, y, 62, gap):
                 out.append((f"{kind}-{r.randrange(many)}", x, y))
@@ -356,6 +445,7 @@ def room(name):
 
 
 STAND = sorted([*PLACED, *grown()], key=lambda thing: thing[2])
+assert all(in_land(x, y) for x, y in (*SPOTS.values(), *KIDS, *BONES)) and all(in_land(x, y) for _, x, y in PLACED), [thing for thing in (*SPOTS.values(), *KIDS, *BONES, *(p[1:] for p in PLACED)) if not in_land(*thing)]
 
 
 # ---------- the land ----------
@@ -371,27 +461,112 @@ def dune(x, y, w, h, seed):
     return shape(d, "#f0cd80", None) + inside(d, f'<path d="{lee}" fill="#d49a4a"/>', grain(lee, fade("#a5622a", x + w * .4, y, x, y - h * .8, .7)), lines, ink(curve(ridge), "#a5622a", 2)) + ink(curve(crest), "#8a4f26", 3.2)
 
 
-def banks():
-    left, right = [], []
-    for i, (x, y, half) in enumerate(RIVER):
-        a, b = RIVER[max(0, i - 1)], RIVER[min(len(RIVER) - 1, i + 1)]
-        long = math.hypot(b[0] - a[0], b[1] - a[1])
-        nx, ny = -(b[1] - a[1]) / long * half, (b[0] - a[0]) / long * half
-        left.append((x + nx, y + ny))
-        right.append((x - nx, y - ny))
-    return left, right
-
-
 def water():
     """The river as the game knows it, four points where the painter has one: x, y, half its width."""
-    left, right = banks()
+    left, right = banks(RIVER)
     along = lambda line, i, t: [((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) / 2 for a, b, c, d in zip(line[max(0, i - 1)], line[i], line[i + 1], line[min(len(line) - 1, i + 2)])]
     ends = [(along(left, i, t / 4), along(right, i, t / 4)) for i in range(len(RIVER) - 1) for t in range(4)] + [(left[-1], right[-1])]
     return [[round((a + c) / 2), round((b + d) / 2), round(math.hypot(a - c, b - d) / 2)] for (a, b), (c, d) in ends]
 
 
+def footprints():
+    """Of many who went to the reindeer and came back."""
+    r, out = random.Random(3), []
+    for i in range(0, 260):                                 # footprints of many who went there and back
+        k = i / 260
+        b = curve_at(TRAIL, k)
+        if b[1] < 200:
+            out.append(f'<ellipse cx="{f1(b[0] + (7 if i % 2 else -7) + r.uniform(-3, 3))}" cy="{f1(b[1] + r.uniform(-3, 3))}" rx="4.6" ry="3" fill="#7f9db4"/>')
+    return out
+
+
+def north(x):
+    """How low the foot of the great mountains reaches at x."""
+    return curve_y([(-60, 262), (640, 262), (800, 300), (930, 284), (1090, 252), (1260, 272), (1420, 254), (1640, 250), (1770, 300), (1900, 308), (2070, 264), (2260, 254), (2420, 276), (2520, 330), (2700, 400)], x)
+
+
+def snowfield():
+    """The taiga beyond the mountains: snow with blue shade, a frozen lake."""
+    r = random.Random(21)
+    whole = f"M-40 {TOP}H{WIDE + 40}V330H-40Z"
+    out = [f'<path d="{whole}" fill="#eef3f2"/>', *(grain(ring(x, y, a, a * .5, 16), spot("#a9c6d6", x, y, a, strong)) for x, y, a, strong in ((300, -330, 330, .7), (900, -520, 360, .8), (1120, -300, 280, .7), (620, -160, 300, .6), (180, -600, 200, .7), (1900, -300, 700, .8)))]
+    waves = ""
+    y = -700.0
+    while y < 60:
+        x = r.uniform(60, 120)
+        while x < 1340:
+            if in_land(x, y) and in_land(x + 30, y):
+                long = r.uniform(9, 20)
+                waves += f"M{f1(x)} {f1(y)}q{f1(long * .6)} {f1(-long * .32)} {f1(long * 1.6)} 0"
+            x += r.uniform(34, 100)
+        y += r.uniform(14, 24)
+    out.append(ink(waves, "#8fb4c4", 2, 'opacity=".75"'))
+    x, y, a, b = LAKE
+    ice = ring(x, y, a, b, 22)
+    out += [ink(ice, "#ffffff", 16), shape(ice, "#a9d3df", "#3f7f96", fade("#4f98b0", x, y + b, x, y - b * .6, .8), wide=3.6), inside(ice, ink("".join(curve([(x + u, y + v), (x + u + 26, y + v - 9), (x + u + 44, y + v + 7), (x + u + 78, y + v - 3)]) for u, v in ((-130, -14), (-60, 22), (-20, -34), (30, 4), (70, 34), (62, -26))), "#f2fafa", 2.6),
+                                                                                                   ink(curve([(x - 26, y + 14), (x - 40, y + 32), (x - 34, y + 50)]) + curve([(x + 66, y + 2), (x + 84, y - 14), (x + 80, y - 30)]), "#f2fafa", 2))]
+    return out
+
+
+def beyond(zone, face, dark, top, line, high, dust=""):
+    """The rock around the land inside a zone (left, top, right, bottom): one looks at its face where it lies north of the land, and on it everywhere else."""
+    a, b, c, d = zone
+    border = "M" + "L".join(f"{x} {y}" for x, y in EDGE) + "Z"
+    rest = f"M-80 {TOP - 80}H{WIDE + 80}V{HIGH + 80}H-80Z{border}"
+    defs.append(f'<clipPath id="beyond"><path clip-rule="evenodd" d="{rest}"/></clipPath>')
+    r, cracks, seams = random.Random(high), "", ""
+    for (x1, y1), (x2, y2) in zip(EDGE, [*EDGE[1:], EDGE[0]]):
+        many = max(1, round(math.hypot(x2 - x1, y2 - y1) / 11))
+        for i in range(many):
+            x, y = x1 + (x2 - x1) * i / many, y1 + (y2 - y1) * i / many
+            cracks += f"M{f1(x)} {f1(y + 4)}l{f1(r.uniform(-4, 4))} {f1(-high * r.uniform(.3, .62))}l{f1(r.uniform(-5, 5))} {f1(-high * r.uniform(.2, .5))}"
+        seams += "".join(f"M{x1} {f1(y1 - high * k)}L{x2} {f1(y2 - high * k)}" for k in (.34, .68))
+    block = f"M{a} {b}H{c}V{d}H{a}Z"
+    shadow = inside(border, ink(border, dark, 58, 'opacity=".13"'), ink(border, dark, 30, 'opacity=".2"'))
+    return inside(block, shadow, '<g clip-path="url(#beyond)">', f'<path d="{block}" fill="{face}"/>', ink(seams, dark, 5, 'opacity=".45"'), ink(cracks, dark, 3, 'opacity=".8"'),
+                  f'<g transform="translate(0 {-high})"><path d="{rest}" fill-rule="evenodd" fill="{top}"/>{grain(block, spot(dark, (a + c) / 2, (b + d) / 2, max(c - a, d - b), .3))}{dust}<path d="{border}" fill="none" stroke="{line}" stroke-width="4"/></g>', "</g>", ink(border, line, 5))
+
+
+def ranges():
+    """Mountains wherever there is room for them outside the land, green hills in the east, and clouds between those where nobody goes: (y, picture)."""
+    r, out = random.Random(5), []
+    def fits(x, y, w, h):
+        return not any(in_land(x + side * w * k, y - h * (1 - 2 * k) + 6) for k in (0, .12, .25, .38, .5) for side in (-1, 1)) and not any(in_land(x + w * k, y + 4) for k in (-.5, -.25, 0, .25, .5))
+    y = -730.0
+    while y < 250:
+        x = -20.0 + r.uniform(0, 110)
+        while x < WIDE + 60:
+            foot = y + r.uniform(-24, 24)
+            for h in ((300, 240) if x > 1500 else ()) + (200, 160, 124, 90):
+                h *= r.uniform(.86, 1.08)
+                w = h * r.uniform(1.15, 1.45)
+                if foot < north(x) - 34 and fits(x, foot, w, h):
+                    stone = r.choice(("indigo", "violet", "bone", "indigo", "violet") if foot < -60 else ("indigo", "violet", "bone", "gold", "crimson"))
+                    out.append((foot, peak(x, foot, w, h, stone, r.randrange(1, 40), r.uniform(.34, .56) if foot < 40 else r.uniform(.2, .36))))
+                    break
+            x += r.uniform(130, 230)
+        y += 88
+    for n, x, y, size in ((9, 1450, -560, .55), (4, 1980, -470, .7), (6, 2300, -690, .6), (9, 1640, -250, .7), (6, 2200, -190, .8), (4, 1420, -90, .5), (9, 2480, -330, .6), (4, 1900, 0, .55)):
+        out.append((y + 60, put(x, y, cloud(560, (2, 4), n, .1)[2], size)))
+    for x, y, h, stone in ((36, 372, 104, "bone"), (30, 452, 92, "gold"), (54, 560, 104, "violet"), (110, 640, 96, "bone"), (30, 690, 90, "gold"), (28, 1040, 70, "violet")):
+        out.append((y, peak(x, y, h * 1.25, h, stone, round(x + y))))
+    for x, y, w, h in ((2630, 376, 170, 74), (2634, 452, 130, 60), (2612, 600, 120, 50), (2636, 1060, 190, 70), (2590, 1130, 130, 50), (2640, 1420, 130, 60)):
+        out.append((y, put(x, y, hump(round(y), w, h))))
+    row, r = random.Random(7).sample(range(1, 40), 34), random.Random(7)
+    for depth, (low, high, step) in enumerate(((190, 236, 232), (120, 164, 206))):
+        x, i = -30.0 - 90 * depth, 0
+        while x < WIDE + 100:
+            h = r.uniform(low, high)
+            stone = "holy" if not depth and abs(x - 1130) < 116 else ("violet", "indigo", "bone", "crimson", "gold")[(i * 2 + depth) % 5]
+            w, foot = h * r.uniform(1.15, 1.4), north(x) + 3 * depth
+            if (abs(x - 1560) > 90 or not depth) and fits(x, foot - 8, w, h):
+                out.append((foot, peak(x, foot, w, h, stone, row[(i + 17 * depth) % 34], .42 if stone == "holy" else .24 if stone in ("violet", "indigo") and not depth else 0)))
+            x, i = x + step * r.uniform(.8, 1.1), i + 1
+    return [picture for _, picture in sorted(out, key=lambda p: p[0])]
+
+
 def land():
-    """The whole ground: meadow, forest floor, stony west, Gobi, red earth; the river, the ways, the mountains in the north."""
+    """The whole ground: snow beyond the mountains, meadow, forest floor, stony west, Gobi, red earth; the river, the ways, and what lies around it all."""
     r = random.Random(7)
     whole = f"M-40-40H{WIDE + 40}V{HIGH + 40}H-40Z"
     south = [(-40, 1512), (240, 1500), (520, 1450), (820, 1420), (1100, 1452), (1400, 1470), (1640, 1500), (1900, 1450), (2160, 1420), (2400, 1450), (2680, 1430)]
@@ -425,7 +600,7 @@ def land():
     for path in PATHS:                                      # where many have gone
         d = curve(path)
         out += [ink(d, "#dcc588", 21, 'opacity=".5"'), ink(d, "#e6d29a", 13, 'opacity=".75"'), ink(curve([(x - 3, y - 4) for x, y in path]), "#b99a5a", 1.8, 'opacity=".8" stroke-dasharray="26 14 40 18"')]
-    left, right = banks()
+    left, right = banks(RIVER)
     bed = parts(left, right[::-1])
     out += [ink(curve([p[:2] for p in RIVER]), "#c6d77c", 104, 'opacity=".55"'), shape(bed, "#4f9fb0", DEEP, fade("#1f6078", 0, 1500, 900, 800, .8), wide=4.6)]
     for x, y in FORDS:                                      # light water over gravel, and flat stones
@@ -433,20 +608,20 @@ def land():
         out.append(inside(bed, grain(shoal, spot("#eadfae", x, y, 62, 1)), grain(shoal, spot("#eadfae", x, y, 54, .9)), *(shape(ring(x + dx, y + dy, a, a * .6, 8), tone, "#3f4648", fade(SLATE, x + dx + a, y + dy + a, x + dx - a, y + dy - a, .7), wide=2.2)
                    for dx, dy, a, tone in ((-34, -8, 9, "#c9c4b2"), (-14, 9, 10, "#d8c9a4"), (6, -10, 8, "#a7aca6"), (24, 7, 10, "#c9c4b2"), (42, -9, 8, "#bda98a"), (-48, 14, 7, "#a7aca6"), (2, 24, 7, "#c9c4b2"), (-4, -28, 7, "#d8c9a4")))))
     out += [dune(x, y, w, h, i) for i, (x, y, w, h) in enumerate(((250, 1610, 330, 74), (700, 1590, 360, 84), (450, 1690, 420, 110), (820, 1712, 380, 88), (220, 1740, 320, 84), (560, 1800, 440, 104), (330, 1880, 360, 84), (760, 1890, 340, 74)))]
-    sky = f"M-40-40H{WIDE + 40}V{NORTH}H-40Z"
-    row = r.sample(range(1, 40), 34)
-    far = [f'<path d="{sky}" fill="#a9cdbf"/>', grain(sky, fade("#4f98a4", 0, -20, 0, 200, .9))]
-    far += [put(x, y, cloud(560, (2, 4), n, .1)[2], .42) for n, x, y in ((9, 120, 16), (4, 900, 4), (6, 1760, 20), (9, 2330, 6))]
-    for depth, (low, high, step) in enumerate(((190, 236, 232), (120, 164, 206))):
-        x, i = -30.0 - 90 * depth, 0
-        while x < WIDE + 100:
-            if abs(x - 1560) > 90 or not depth:
-                h = r.uniform(low, high)
-                stone = "holy" if not depth and abs(x - 1130) < 116 else ("violet", "indigo", "bone", "crimson", "gold")[(i * 2 + depth) % 5]
-                far.append(peak(x, NORTH + 3 * depth, h * r.uniform(1.15, 1.4), h, stone, row[(i + 17 * depth) % 34], .42 if stone == "holy" else .24 if stone in ("violet", "indigo") and not depth else 0))
-            x, i = x + step * r.uniform(.8, 1.1), i + 1
-    crest = curve([(x, NORTH - 6 + 7 * math.sin(x / 130) + 4 * math.sin(x / 47)) for x in range(-40, WIDE + 60, 50)])
-    out = [*far, inside(f"{crest}V{HIGH + 40}H-40Z", *out), ink(crest, PINE, 4), inside(f"M1480 {NORTH - 60}H1640V{NORTH + 60}H1480Z", shape(bed, "#4f9fb0", DEEP, fade(CREAM, 0, 220, 0, 330, .8), wide=4.6))]
+    sky = f"M-40 {TOP - 40}H{WIDE + 40}V-740H-40Z"
+    crest = curve([(x, north(x) - 6 + 7 * math.sin(x / 130) + 4 * math.sin(x / 47)) for x in range(-40, WIDE + 60, 50)])
+    walls = banks(GORGE)
+    floor = parts(walls[0], walls[1][::-1])
+    out = [f'<path d="{sky}" fill="#a9cdbf"/>', grain(sky, fade("#4f98a4", 0, TOP, 0, -740, .9)), *(put(x, y, cloud(560, (2, 4), n, .1)[2], .42) for n, x, y in ((9, 120, -950), (4, 900, -958), (6, 1760, -946), (9, 2330, -954))),
+           inside(f"M-40-706Q600-690 1300-712T{WIDE + 40}-700V340H-40Z", *snowfield()),
+           inside(f"{crest}V{HIGH + 40}H-40Z", *out), ink(crest, PINE, 4),
+           # out of the snow and into the grass
+           inside(floor, grain(floor, fade("#4c8a40", 0, 262, 0, 120, 1)), grain(floor, fade("#5a9447", 0, 262, 0, 170, 1, 0)), grain(floor, fade("#eef3f2", 0, 200, 0, 330, .7)), ink(curve([p for p in TRAIL if p[1] > 100]), "#dcc588", 13, 'opacity=".55"'), *footprints()),
+           beyond((-40, -790, WIDE + 40, 60), "#8088ab", "#39406a", "#c6d5e2", "#2c3350", 92), beyond((-40, 60, 800, 345), "#9a93a8", "#4a4462", "#c6d5e2", "#2f2a48", 92),
+           beyond((800, 60, WIDE + 40, 345), "#8a7f86", "#4a4058", "#c6d5e2", "#2f2a48", 26),
+           beyond((-40, 345, 700, 1290), "#94796a", "#4f3a3a", "#c0a274", "#3a2a2c", 46), beyond((1900, 345, WIDE + 40, 1440), "#a08252", "#5a4a2c", "#9cc05a", PINE, 40),
+           beyond((-40, 1480, WIDE + 40, HIGH + 40), "#d2703a", "#7c2a1c", "#dba557", "#7a4a24", 40, ink("".join(f"M{x} {y}q9-5 18 0t18 0" for y in range(1500, HIGH + 60, 17) for x in range(-20 + y % 40, WIDE + 40, 64)), "#a8702f", 2, 'opacity=".6"')),
+           *ranges(), inside(f"M1480 {NORTH - 70}H1640V{NORTH + 60}H1480Z", shape(bed, "#4f9fb0", DEEP, fade(CREAM, 0, 220, 0, 330, .8), wide=4.6))]
     return "".join(out)
 
 
@@ -464,7 +639,7 @@ def lay_ground():
     chrome = clear(Chrome())
     try:
         edge = 20                                           # the trembling hand frays the rim of a sheet
-        whole = sheet(chrome, WIDE + 2 * edge, HIGH + 2 * edge, put(edge, edge, land()), SHARP, 1.3).crop((round(edge * SHARP), round(edge * SHARP), round((WIDE + edge) * SHARP), round((HIGH + edge) * SHARP)))
+        whole = sheet(chrome, WIDE + 2 * edge, HIGH - TOP + 2 * edge, put(edge, edge - TOP, land()), SHARP, 1.3).crop((round(edge * SHARP), round(edge * SHARP), round((WIDE + edge) * SHARP), round((HIGH - TOP + edge) * SHARP)))
     finally:
         chrome.close()
         defs.clear()
@@ -481,9 +656,11 @@ def write(spots):
     lists = lambda rows: ",\n".join("  " + ", ".join(json.dumps(row).replace('"', "'") for row in rows[i:i + 8]) for i in range(0, len(rows), 8))
     table = lambda rows: ",\n".join(f"  '{name}': {spot}" for name, spot in rows.items())
     (ROOT / "desktop" / "games" / "steppe" / "land.js").write_text(f"""/* Written by tools/steppe.py. The land in units; y grows to the south, and a thing stands on its y. */
-export const LAND = {{wide: {WIDE}, high: {HIGH}, north: {NORTH + 6}, across: {ACROSS}, down: {DOWN}}};
+export const LAND = {{wide: {WIDE}, top: {TOP}, high: {HIGH}, across: {ACROSS}, down: {DOWN}}};
 /* x, y, half the width. Where one can ride through: x, y. */
 export const RIVER = {water()}, FORDS = {[list(p) for p in FORDS]};
+/* Where the land ends, once round: x, y. */
+export const EDGE = {[list(p) for p in EDGE]};
 export const SPOTS = {{
 {table({name: list(spot) for name, spot in SPOTS.items()})},
 }};
@@ -524,8 +701,8 @@ if __name__ == "__main__":
         for name, x, y in STAND:
             px, py, w, h, left, top = spots[name]
             thing = sprites.crop((px, py, px + w, py + h)).resize((round(w / 2 * SHARP), round(h / 2 * SHARP)))
-            whole.alpha_composite(thing, (max(0, round((x + left) * SHARP)), max(0, round((y + top) * SHARP)))) if x + left >= 0 else None
-        whole.convert("RGB").resize((880, 640), Image.LANCZOS).save(folder / "chart.webp", quality=78, method=6)
+            whole.alpha_composite(thing, (max(0, round((x + left) * SHARP)), max(0, round((y - TOP + top) * SHARP)))) if x + left >= 0 else None
+        whole.convert("RGB").resize((880, 960), Image.LANCZOS).save(folder / "chart.webp", quality=78, method=6)
         if "--keep" in sys.argv:
             whole.convert("RGB").save("whole.png")
     if "medal" in chosen:

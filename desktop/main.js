@@ -26,7 +26,7 @@ const entry = id => make('button', {className: 'entry', onclick() { closeStart()
 /* Only what does not lie on the desktop. */
 function buildStart() {
   start.replaceChildren(
-    make('header', {}, Object.assign(new Image(40, 48), {src: 'me.webp', alt: ''}), make('b', {textContent: 'Altanbagana'})),
+    make('header', {}, make('i'), make('b', {textContent: 'Altanbagana'})),
     make('i', {className: 'strip'}),
     make('ul', {}, ...['settings', 'impressum', 'privacy', ...mine ? ['details'] : []].map(id => make('li', {}, entry(id)))),
     make('p', {textContent: '\u00a9 2026 Altanbagana. All rights reserved.'}));

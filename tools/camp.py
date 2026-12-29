@@ -186,8 +186,9 @@ def toys(t):
 
 
 # ---------- the camp ----------
-def ger(stage):
-    """1 the lattice wall and the door, 2 the crown on its posts and the roof poles, 3 half the felt, 4 finished. The middle of the floor is 0, 0."""
+def ger(stage, felt=FELT, shade="#b7a98c", band=SKY, door=FLAME, wood=RUST, flap=SKY, dark="#143b5c", sign=""):
+    """1 the lattice wall and the door, 2 the crown on its posts and the roof poles, 3 half the felt, 4 finished. The middle of the floor is 0, 0.
+    The colours: of the felt and its shade, the band under the roof, the door and its shade, the flap and its line. `sign`: what is sewn on the felt."""
     side, eave, top = 158, -76, -146
     ring = lambda wide, y, deep: [(wide * -cos(i / 20), y + deep * sin(i / 20)) for i in range(11)]
     rim = ring(side + 4, eave, 15)
@@ -216,21 +217,21 @@ def ger(stage):
         roof = parts([(-side - 9, eave + 5), (-104, eave - 36), (-38, top - 2)], [(-38, top - 2), (0, top + 8), (38, top - 2)], [(38, top - 2), (104, eave - 36), (side + 9, eave + 5)],
                      ring(side + 9, eave + 5, 18)[::-1])
         line = "#5a4a3c"
-        felt = [shape(wall, FELT, line, fade("#b7a98c", side, 0, 40, -30, .9), fade("#c9bda0", 0, 12, 0, -40, .7), wide=4)]
+        cover = [shape(wall, felt, line, fade(shade, side, 0, 40, -30, .9), fade("#c9bda0", 0, 12, 0, -40, .7), wide=4)]
         for y in (-26, -52):
-            felt.append(ink(curve(ring(side + 1, y - 10, 17)), line, 5) + ink(curve(ring(side + 1, y - 10, 17)), "#d9b878", 2))
-        felt += [shape(roof, FELT, line, fade("#b7a98c", side, eave, 40, top + 20, .9), fade("#cfc3a6", 0, eave + 26, 0, eave - 20, .7), wide=4),
-                 inside(roof, ink(curve(ring(side + 9, eave - 1, 16)), SKY, 9),
+            cover.append(ink(curve(ring(side + 1, y - 10, 17)), line, 5) + ink(curve(ring(side + 1, y - 10, 17)), "#d9b878", 2))
+        cover += [shape(roof, felt, line, fade(shade, side, eave, 40, top + 20, .9), fade("#cfc3a6", 0, eave + 26, 0, eave - 20, .7), wide=4),
+                 inside(roof, ink(curve(ring(side + 9, eave - 1, 16)), band, 9),
                         ink(curve(ring(side + 9, eave - 1, 16)), CREAM, 2, 'stroke-dasharray="2 9"'),
                         *(ink(curve([(x * .24, top), (x * .7, (top + eave) / 2 - 4), (x, eave + 20)]), line, 2.2, 'opacity=".75"') for x in (-120, -66, 66, 120)))]
         half = f"M{-side - 30}-190L14-190L-10 20L{-side - 30} 20Z"
-        out.append(inside(half, *felt) if stage == 3 else "".join(felt))
+        out.append(inside(half, *cover) if stage == 3 else "".join(cover) + sign)
         if stage == 4:                                      # the blue flap over the crown, and the stovepipe
-            flap = parts([(-46, top + 4), (0, top - 17), (46, top + 4)], [(46, top + 4), (24, top + 24), (0, top + 47)], [(0, top + 47), (-24, top + 24), (-46, top + 4)])
-            out += [ink(f"M13 {top - 4}L13 {top - 34}", HAIR, 11) + ink(f"M13 {top - 4}L13 {top - 34}", SLATE, 6), shape(flap, SKY, "#143b5c", fade("#174a70", 40, top + 10, -20, top, .9), wide=3.4),
+            cap = parts([(-46, top + 4), (0, top - 17), (46, top + 4)], [(46, top + 4), (24, top + 24), (0, top + 47)], [(0, top + 47), (-24, top + 24), (-46, top + 4)])
+            out += [ink(f"M13 {top - 4}L13 {top - 34}", HAIR, 11) + ink(f"M13 {top - 4}L13 {top - 34}", SLATE, 6), shape(cap, flap, dark, fade("#174a70" if flap == SKY else dark, 40, top + 10, -20, top, .9), wide=3.4),
                     ink(curve([(-9, top + 12), (-9, top + 2), (0, top - 3), (9, top + 2), (9, top + 12), (0, top + 17), (-9, top + 12)]), CREAM, 2.8), ink(f"M0 {top - 3}L0 {top + 17}M-9 {top + 7}L9 {top + 7}", CREAM, 2.8)]
-    door = parts([(-25, 9), (-25, -58)], [(-25, -58), (25, -58)], [(25, -58), (25, 9)], [(25, 9), (-25, 9)])
-    out += [shape(door, FLAME, BROWN, fade(RUST, 25, 9, -10, -30, .9), wide=4.4), ink("M-16 1L-16-49L-3-49L-3 1ZM16 1L16-49L3-49L3 1Z", BROWN, 2.4)]
+    leaf = parts([(-25, 9), (-25, -58)], [(-25, -58), (25, -58)], [(25, -58), (25, 9)], [(25, 9), (-25, 9)])
+    out += [shape(leaf, door, BROWN, fade(wood, 25, 9, -10, -30, .9), wide=4.4), ink("M-16 1L-16-49L-3-49L-3 1ZM16 1L16-49L3-49L3 1Z", BROWN, 2.4)]
     out += [ink(curve([(x - 4, -34), (x, -39), (x + 4, -34), (x, -28), (x - 4, -34)]), "#f6d079", 2.6) + ink(f"M{x}-28L{x}-12", "#f6d079", 2.4) for x in (-9.5, 9.5)]
     return "".join(out)
 
@@ -278,7 +279,18 @@ def cow(coat, dark, patch, seed):
             + inside(body, shape(curve([(-10 + seed, -48), (12 + seed, -50), (16 + seed, -34), (0 + seed, -28), (-12 + seed, -36)], True), patch, None)) + horns + shape(face, coat, BROWN, fade(dark, -66, -4, -48, -26, .8), wide=3.2))
 
 
-def herd():
+def resting(coat, dark, patch, seed):
+    """The same cow at night: her legs under her, her chin on the ground."""
+    body = curve([(-42, -14), (-36, -28), (-18, -34), (10, -33), (32, -35), (45, -26), (47, -9), (36, -1), (0, 1), (-32, 0)], True)
+    face = curve([(-42, -21), (-54, -17), (-68, -8), (-73, -2), (-66, 1), (-52, 0), (-40, -6)], True)
+    horns = ink(curve([(-46, -19), (-55, -26), (-53, -35)]), BROWN, 5) + ink(curve([(-46, -19), (-55, -26), (-53, -35)]), CREAM, 2.4)
+    legs = "".join(ink(d, BROWN, 9.5) + ink(d, tone, 5) for d, tone in (("M-34-4L-22 0L-38 1", coat), ("M38-7L24 0L40 1", dark)))
+    return (ink(curve([(45, -24), (53, -14), (46, -1), (34, 1)]), BROWN, 4) + shape(body, coat, BROWN, fade(dark, 0, 2, 0, -30, .8), wide=3.4)
+            + inside(body, shape(curve([(-10 + seed, -36), (12 + seed, -38), (16 + seed, -22), (0 + seed, -16), (-12 + seed, -24)], True), patch, None)) + legs
+            + shape(face, coat, BROWN, fade(dark, -70, 2, -48, -18, .8), wide=3.2) + horns + ink("M-59-10Q-56-7.500-52.500-9", HAIR, 2.6))
+
+
+def herd(cow=cow):
     return put(62, 62, cow("#a8522a", "#6a2c14", CREAM, 6), .62) + put(150, 54, cow("#5b3a2a", "#2f1a12", "#c98a4a", -8), .5) + put(212, 74, cow("#d9b27a", "#8e5f2f", "#f6ead0", 2), .7, flip=True)
 
 
@@ -304,10 +316,31 @@ def horse(t, coat, dark, mane):
 BAY, DUN, WHITE, BLACK, RED_ONE = ("#9a4f28", "#5e2a14", "#2a1b18"), ("#d9a85c", "#9a672c", "#4a2d1a"), ("#f3ead6", "#b3a88f", "#d8ccb0"), ("#4a3a38", "#241a1a", "#1c1412"), ("#c9652c", "#8a3514", "#6a2812")
 
 
+ADUU = ((150, 88, .74, .3, BLACK), (330, 86, .72, .7, DUN), (470, 90, .74, .15, RED_ONE), (80, 116, .9, 0, BAY), (250, 114, .88, .45, WHITE), (400, 118, .92, .85, BAY), (520, 122, .56, .55, DUN))
+
+
 def gallop(t):
     """Aduu: six horses and a foal, each at its own point of the leap."""
-    return "".join(put(x, y, horse(t + shift, *coat), size) for x, y, size, shift, coat in (
-        (150, 88, .74, .3, BLACK), (330, 86, .72, .7, DUN), (470, 90, .74, .15, RED_ONE), (80, 116, .9, 0, BAY), (250, 114, .88, .45, WHITE), (400, 118, .92, .85, BAY), (520, 122, .56, .55, DUN)))
+    return "".join(put(x, y, horse(t + shift, *coat), size) for x, y, size, shift, coat in ADUU)
+
+
+def splash(t):
+    """The water that the same horses throw up at the same time: a crown of drops where each pair of feet comes down, and foam round the legs."""
+    r, out = random.Random(4), ""
+    for x, y, size, shift, _ in ADUU:
+        one = ""
+        for hip, phase in ((-24, 0), (26, .5)):             # as the near legs in horse()
+            age = (t + shift + phase - .5) % 1
+            drops = [(way * r.uniform(10, 52), r.uniform(36, 78), r.uniform(4, 7.6)) for way in (-1, 1, 1, -.6, .5, 1.2, .2)]
+            flight = [(f"M{hip - 20 + dx * age * .7:.1f} {-high * 4 * age * (1 - age) * .8 - 3:.1f}L{hip - 20 + dx * (age + .1):.1f} {-high * 4 * (age + .08) * (.92 - age) - 3:.1f}", wide * (1.25 - age)) for dx, high, wide in drops]
+            crown = "".join(ink(d, "#2f7f96", wide + 3.4) for d, wide in flight) + "".join(ink(d, "#f4fbf6", wide) for d, wide in flight)
+            one += crown + ink(ring_(hip - 20 + 34 * age, -1, 14 + 26 * age, 4 + 4 * age), "#f4fbf6", 4.5 * (1.1 - age))
+        out += put(x, y, one, size)
+    return out
+
+
+def ring_(x, y, a, b):
+    return curve([(x + a * cos(i / 10), y + b * sin(i / 10)) for i in range(10)], True)
 
 
 beats = lambda draw, many, *more: [put(80, 146, draw(i / many, *more)) for i in range(many)]
@@ -315,8 +348,8 @@ walk = lambda who, *pails: (160, 156, [put(80, 146, walker(who, i / 8, *pails)) 
 LAYERS = {
     "ger": lambda: (370, 210, [put(185, 194, ger(stage)) for stage in (1, 2, 3, 4)]),
     "lamp": lambda: (370, 210, put(185, 194, lamp())),
-    "cart": lambda: (210, 110, put(44, 102, cart())), "posts": lambda: (430, 206, put(0, 16, horse_line())), "herd": lambda: (270, 90, herd()),
-    "gallop": lambda: (580, 130, [gallop(i / 8) for i in range(8)]),
+    "cart": lambda: (210, 110, put(44, 102, cart())), "posts": lambda: (430, 206, put(0, 16, horse_line())), "herd": lambda: (270, 90, herd()), "herd-asleep": lambda: (270, 90, herd(resting)),
+    "gallop": lambda: (580, 130, [gallop(i / 8) for i in range(8)]), "splash": lambda: (580, 130, [splash(i / 8) for i in range(8)]),
     "lift": lambda: (210, 200, [put(132, 190, lifting(i / 8)) for i in range(8)]), "pull": lambda: (190, 156, [put(110, 146, pulling(i / 8)) for i in range(8)]),
     "carry": lambda: (160, 156, [put(80, 146, walker(GREY, i / 8, over=felt_roll(), arms=((-22, -66), (12, -70)))) for i in range(8)]),
     "scrub": lambda: (170, 116, [put(110, 108, scrubbing(i / 8)) for i in range(8)]), "hang": lambda: (160, 156, beats(hanging, 8)), "line": lambda: (250, 116, [put(0, 110, washing_line(i / 8)) for i in range(8)]),

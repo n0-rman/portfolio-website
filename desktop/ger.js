@@ -5,6 +5,7 @@ import {hour} from './clock.js';
 import {details, follow, say} from './details.js';
 import {discover, found} from './progress.js';
 import {bow, play} from './settings.js';
+import {print} from './viewer.js';
 import {make, roam} from './windows.js';
 
 const p = (...words) => make('p', {}, ...words);
@@ -16,9 +17,7 @@ const PHOTO = /^([0-9a-f]{12}\.jpg)\s*(.*)$/;
 function photos() {
   const shots = lines('photos').map(line => line.match(PHOTO)).filter(Boolean);
   return [p('The crown is the only window of a ger. Light comes in through it, and where the light falls tells the hour.'),
-    shots.length ? make('div', {className: 'photos'}, ...shots.map(([, file, words]) => make('figure', {},
-      make('a', {href: 'desktop/photos/' + file, target: '_blank', rel: 'noopener'}, Object.assign(new Image(), {src: 'desktop/photos/' + file, alt: words || 'Photo of Mongolia', loading: 'lazy'})),
-      make('figcaption', {textContent: words})))) : p(say('photos', 'Photos of Mongolia'))];
+    shots.length ? make('div', {className: 'photos'}, ...shots.map(([, file, words]) => print('desktop/photos/' + file, words, words || 'Photo of Mongolia'))) : p(say('photos', 'Photos of Mongolia'))];
 }
 
 /* ---------- the map: from Mongolia to Germany, a flag for every stop ---------- */

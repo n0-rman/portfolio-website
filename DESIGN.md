@@ -33,8 +33,8 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 - Arrow keys walk over icons and lists as they lie on the screen, Enter opens. The icon in a title bar holds the window menu: Move and Size with the arrows, Enter keeps, Escape puts back.
 
 ## Motion
-- Title bar zooms to its taskbar button in 200ms. Clouds and cranes drift, the sun's flames turn, the river flows, a herd of horses gallops by, khadag and lilies wave.
-- The wind is small: a pale streak runs along a wave somewhere in the sky, lifts in a curl and is gone (`scene.js`). It is the only thing here that is not a painted picture.
+- Title bar zooms to its taskbar button in 200ms. Clouds and cranes drift, the sun's flames turn, the river flows, a herd of horses gallops from one side of the screen to the other and splashes through it, khadag and lilies wave.
+- The wind is small: a pale streak runs along a wave somewhere in the sky, lifts in a curl and is gone; all winds blow the same way and now and then turn together (`scene.js`). It is the only thing here that is not a painted picture.
 - Whoever works or walks is a film of eight frames, set in steps, so it looks printed and not animated by a computer.
 - Day to night: 600ms crossfade, the sun sinks and the moon rises. `prefers-reduced-motion`: instant and still.
 
@@ -44,7 +44,7 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 
 ## The games and My Ger
 - The same print as the wallpaper: ink line, flat colour, sprayed shade, edges cut with a knife. No 3D, no gloss. In Grandma's Aaruul colour is flavour (white aarts, blue blueberry, orange sea buckthorn) and the four patterns follow real aaruul moulds.
-- The Naadam race runs through the valley of the wallpaper: peaks, mounds, open grass, no track. Riders wear helmet and vest, horses a trimmed mane and a tied tail, as at a real Naadam; nobody falls and nobody hits a horse. Each of the five races has its own light. What is dark and low is in the way, what is bright and upright is worth fetching. The archery stands in the same valley: a row of plaited surs with a red middle, blunt arrows, judges who sing uukhai. The ger is built as it really is: door, walls, inner rope, crown, poles, felt, cover, ropes; every part is painted where it stands.
+- The Naadam race runs through the valley of the wallpaper: peaks, mounds, open grass, no track. Riders wear helmet and vest, horses a trimmed mane and a tied tail, as at a real Naadam; nobody falls and nobody hits a horse. Each of the five races has its own light. What is dark and low is in the way, what is bright and upright is worth fetching. The archery stands in the same valley: a row of plaited surs with a red middle, blunt arrows, judges who sing uukhai. The ger is built as it really is: door, walls, inner rope, crown, poles, felt, cover, ropes; every part is painted where it stands. The land of Steppe Explorer is no rectangle: `EDGE` in `tools/steppe.py` is its rim, and the reindeer live in the snow beyond a gorge.
 - In My Ger one stands at the door and looks north: morin khuur and airag in the west, the hoimor at the back, books in the east, the stove in the middle. What can be touched is a button with its own picture, and answers when it is looked at; it leads to a sheet of paper in front of the room (the laptop to Projects), four hidden things only play. The light of the crown wanders with the hour, by night there is the fire.
 
 ## Date and time
@@ -53,7 +53,7 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 ## Files
 - `tools/paint.py` paints the land, `tools/camp.py` the camp and its people, `tools/ger.py` Grandma's Aaruul, `tools/room.py` My Ger, `tools/race_*.py` the race, `tools/archery.py` the archery, `tools/build.py` the ger that one builds; all into `desktop/art/` (needs Chrome, Pillow, only when a picture changes)
 - `desktop.html` page and wallpaper layers, `desktop/desktop.css` look, `art.js` icons and cursors
-- `scene.js` who is in the wallpaper and when, `windows.js` window manager, `apps.js` the one list of programs and the small ones, `projects.js` Projects and the FX tool's window, `main.js` icons, start menu, tray
+- `scene.js` who is in the wallpaper and when, `windows.js` window manager, `apps.js` the one list of programs and the small ones, `projects.js` Projects and the FX tool's window, `viewer.js` Photo Viewer, `main.js` icons, start menu, tray
 - `settings.js` theme and sound, `clock.js` tray clock and Date and Time, `game.js` Grandma's Aaruul, `games/race/`, `archery/`, `build/`, `steppe/` and `khuur/` (`rules.js` without a page, `view.js` draws it), `games/stage.js` what games share, `ger.js` My Ger, `progress.js` best scores and finds
 - `docs/steppe_plan.md` what gets built next, and what is still needed for it
 - `details.js` and `tools/details.py` what the owner fills in: `desktop/details.json` and `desktop/photos/` (never in Git), printed through `docs/cv.html` into the PDF

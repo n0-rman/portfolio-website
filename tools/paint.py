@@ -573,9 +573,9 @@ def snore():
 
 
 def name():
-    """Altanbagana in Mongolian script, which runs from top to bottom: "altan" and "bagan-a", golden pillar. A mask for the start menu."""
+    """Altanbagana in Mongolian script, which runs from top to bottom: one word, as its owner writes it. A mask for the start menu."""
     return 48, 206, ('<g id="plain"><text transform="translate(15 4) rotate(90)" font-family="Noto Sans Mongolian" font-size="37">'
-                     '\u1820\u182f\u1832\u1820\u1828 \u182a\u1820\u182d\u1820\u1828\u180e\u1820</text></g>')
+                     '\u1820\u182f\u1832\u1820\u1828\u182a\u1820\u182d\u1820\u1828\u180e\u1820</text></g>')
 
 
 def spray():

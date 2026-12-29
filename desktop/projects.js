@@ -2,6 +2,7 @@
 import {launch} from './apps.js';
 import {cursors, icon} from './art.js';
 import {follow, say} from './details.js';
+import {print} from './viewer.js';
 import {make, message, roam} from './windows.js';
 
 const FX = 'FX Forecaster / Backtester';
@@ -25,8 +26,6 @@ export function projects(win) {
   const open = make('button', {className: 'btn go', textContent: 'Start'});
   let shown = PROJECTS[0];
   const part = (title, ...inside) => make('section', {}, make('h3', {textContent: title}), ...inside);
-  const shot = ([file, label]) => make('figure', {}, make('a', {href: 'desktop/' + file, target: '_blank', rel: 'noopener'},
-    Object.assign(new Image(1200, 750), {src: 'desktop/' + file, alt: label, loading: 'lazy'})), make('figcaption', {textContent: label}));
   const first = group('Projects', list(links)), opening = group('Open', open), stack = make('div');
   function show(project) {
     shown = project;
@@ -36,7 +35,7 @@ export function projects(win) {
     stack.replaceChildren(list(project.stack.map(text)));
     page.replaceChildren(
       make('header', {}, icon(project.icon, 48), make('div', {}, make('h3', {textContent: project.name}), text(project.kind))),
-      part('What it is', text(project.what)), part('What I did', did), part('Screenshots', ...project.shots.map(shot)));
+      part('What it is', text(project.what)), part('What I did', did), part('Screenshots', ...project.shots.map(([file, label]) => print('desktop/' + file, label, label, [1200, 750]))));
     page.scrollTop = 0;
     write();
   }

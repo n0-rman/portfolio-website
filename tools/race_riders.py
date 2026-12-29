@@ -279,15 +279,20 @@ def ride(who, pose, t, legs, lean, seat=0.0, wind=1):
     return "".join(out) + ink(strap, HAIR, 2) + ink(stick, HAIR, 4.8) + ink(stick, "#d08a45", 2.2) + sleeve(body(.6, -23.4), hand, dress, False) + fist(hand)
 
 
-def leap(who, i, slow=False):
-    """Picture i of the leap. `slow`: of the canter, which is shorter and lower; the neck is up and the child sits."""
-    step, (rise, pitch, tuck, up, down) = CANTER if slow else STEP, LEAP[i]
+def footfall(i, slow=False):
+    """The four legs in picture i of the leap: far and near hind leg, far and near foreleg."""
+    step = CANTER if slow else STEP
     def foot(table, lands, toe):
         p = (i - lands) % 8
         if p > 2:
             return (table[p][0] * (.8 if slow else 1), *table[p][1:]), None
         return (*table[p][:2], *(a * step / STEP for a in table[p][2:])), toe - STEP + step - step * p
-    legs = foot(HIND, 0, -1), foot(HIND, 1, 3), (*foot(FORE, 3, 65), ELBOW[i - 3]), (*foot(FORE, 4, 69), ELBOW[i - 4])
+    return foot(HIND, 0, -1), foot(HIND, 1, 3), (*foot(FORE, 3, 65), ELBOW[i - 3]), (*foot(FORE, 4, 69), ELBOW[i - 4])
+
+
+def leap(who, i, slow=False):
+    """Picture i of the leap. `slow`: of the canter, which is shorter and lower; the neck is up and the child sits."""
+    (rise, pitch, tuck, up, down), legs = LEAP[i], footfall(i, slow)
     if slow:
         return ride(who, (rise * .5, pitch, tuck * .6, up + 10, down + 6), i / 8, legs, 17 + 4 * cos(i / 8 - .42), .6 * cos(i / 8 - .5), .55)
     return ride(who, LEAP[i], i / 8, legs, 38 + 5 * cos(i / 8 - .42), 1.5 * cos(i / 8 - .5))

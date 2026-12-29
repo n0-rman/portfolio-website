@@ -65,6 +65,7 @@ a{color:var(--link)}
 .flames{animation:turn 160s linear infinite}
 @keyframes turn{to{rotate:1turn}}
 /* the wind (scene.js): a stroke runs along its line; three strokes on each other make it thin at both ends */
+.west .wind{transform:scaleX(-1)}
 .wind{position:absolute;overflow:visible;fill:none;stroke:#d3dbd6;stroke-linecap:round;opacity:.8}
 [data-theme=dark] .wind{opacity:.45}
 .wind path{stroke-width:var(--wide);stroke-dasharray:var(--long) 300;stroke-dashoffset:calc(var(--long)*1px + 2px);animation:blow var(--t) var(--late) cubic-bezier(.35,.1,.5,.9) both}
@@ -82,14 +83,16 @@ a{color:var(--link)}
 @keyframes flow{to{background-position-x:114.2857%}}
 .mist{animation:mist var(--t) ease-in-out infinite alternate}
 @keyframes mist{from{transform:translateX(-16%)}to{transform:translateX(22%)}}
-/* aduu: they come round the hill of the camp and are gone behind the hill of the ovoo; both hills and the ovoo are cut out here */
+/* aduu: from beyond the right edge of the screen, behind the hill of the camp, through the river, behind the hill of the ovoo and out on the
+   left; both hills and the ovoo are cut out here. The splashes are a second film on the first, seen only where the river is */
 .plain{position:absolute;inset:0;clip-path:var(--between)}
 .plain{--between:polygon(0.0% 0.0%,0.0% 65.0%,2.5% 62.9%,6.7% 60.8%,10.8% 60.0%,15.0% 59.2%,18.2% 60%,19.8% 53.6%,23.5% 53.6%,26.4% 65.5%,27.1% 66.2%,30.8% 70.0%,33.3% 75.0%,35.8% 80.0%,36.7% 85.6%,37.5% 91.2%,37.5% 97.5%,37.5% 100.0%,59.2% 100.0%,59.4% 99.4%,59.6% 95.0%,60.6% 90.6%,61.7% 86.2%,64.4% 81.4%,67.1% 76.5%,71.0% 72.0%,75.0% 67.5%,79.6% 64.1%,84.2% 60.8%,88.8% 59.8%,93.3% 58.8%,97.5% 60.6%,100.0% 62.5%,100.0% 0.0%)}
-.gallop{--x:1980;--y:512;--w:250;--beat:.62s;animation:gallop 46s 9s linear infinite backwards}
-@keyframes gallop{from{transform:none}40%,to{transform:translateX(-680%)}}
+.wade{mask:linear-gradient(90deg,#0000 var(--from),#000 calc(var(--from) + 1.2%) calc(var(--till) - 1.2%),#0000 var(--till));--from:40.6%;--till:49.6%}
+.gallop{--x:2440;--y:541;--w:250;--run:-1096%;--beat:.62s;animation:gallop 62s 7s linear infinite backwards}
+@keyframes gallop{from{transform:none}46%,to{transform:translateX(var(--run))}}
 .herd{--x:1395;--y:548;--w:168}.cart{--x:1938;--y:664;--w:186}.posts{--x:1866;--y:790;--w:290}
 .camel{--x:580;--y:745;--w:317}.camel.asleep{--x:512;--w:403}.camel-2{--x:1955;--y:503;--w:158}.camel-2.asleep{--x:1928;--w:202}
-.khadag{--x:468;--y:457;--w:273;--beat:1.5s}
+.khadag{--x:468;--y:457;--w:273;--beat:1.5s;transform-origin:18.9% 0;transition:transform 2.4s ease-in-out}.west .khadag{transform:scaleX(-1)}
 .ger,.lamp{--x:1596;--y:676;--w:370;aspect-ratio:37/21}.ger>i{inset:0;overflow:hidden}.ger img{width:400%!important;transform:translateX(calc(var(--stage,3)*-25%));animation:none!important}
 .rising>i{animation:appear 1.2s calc(var(--stage)*6s) both}
 @keyframes appear{from{opacity:0}}
@@ -97,7 +100,7 @@ a{color:var(--link)}
 @keyframes sway{from{transform:rotate(-2.4deg)}to{transform:rotate(3.4deg) skewX(-1.6deg)}}
 .z{--at:calc(var(--k)*34%);transform:translate(var(--at),calc(var(--k)*-95%)) scale(calc(.6 + var(--k)*.25));animation:snore 5.4s calc(var(--k)*1.8s) linear infinite backwards}
 @keyframes snore{0%{opacity:0;transform:scale(.35)}16%{opacity:1}70%{opacity:1}to{opacity:0;transform:translate(130%,-420%) rotate(14deg) scale(1.25)}}
-.z.near{--x:540;--y:690;--w:34}.z.far{--x:1945;--y:482;--w:18}
+.z.near{--x:540;--y:690;--w:34}.z.far{--x:1945;--y:482;--w:18}.z.cows{--x:1404;--y:520;--w:15}
 
 /* the people */
 .act{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s}.act.on{opacity:1;visibility:visible;transition:opacity 1.2s}
@@ -121,7 +124,7 @@ a{color:var(--link)}
   .stars{inset:18% 0 auto;height:60%;object-position:67% 0}
   .land{inset:25% 0 0;--across:760;--down:1000;--at:.5}.ground:not(.peaks){--art:url(art/land-tall.webp)}.peaks{inset:11.5% auto auto -66%;width:260%}
   .river{--x:210;--y:1006;--w:500;aspect-ratio:500/490;background-image:url(art/river-tall.webp)}.plain{--between:polygon(0.0% 0.0%,0.0% 57.0%,0.4% 57.1%,6.0% 57.2%,12.4% 58.0%,14.1% 58.1%,15.9% 56.2%,18.1% 56.2%,18.1% 52.7%,16.7% 49.8%,16.7% 47.7%,22.8% 47.7%,23% 50.3%,21.3% 52.7%,21.3% 56.2%,23.5% 56.2%,29% 62.5%,29.4% 63.5%,33.7% 66.2%,35.3% 70.8%,36.8% 75.5%,37.4% 80.7%,37.6% 86.3%,37.5% 92.0%,37.2% 98.0%,36.8% 100.0%,58.7% 100.0%,57.9% 98.0%,57.1% 92.0%,57.1% 86.9%,57.6% 82.1%,58.6% 77.7%,60.9% 73.9%,63.2% 70.0%,68.8% 67.1%,74.4% 64.2%,80.8% 62.2%,87.6% 60.6%,94.0% 59.7%,99.6% 59.8%,100.0% 60.0%,100.0% 0.0%)}
-  .gallop{--x:640;--y:566;--w:150}.mist{--w:190!important;--x:20!important;--y:410!important}.mist+.mist{--x:520!important;--y:370!important}.mist+.mist+.mist{display:none}
+  .gallop{--x:790;--y:584;--w:150;--run:-640%}.wade{--from:40%;--till:57%}.mist{display:none}.z.cows{--x:566;--y:572;--w:12}
   .camel-2,.z.far{display:none!important}
   .herd{--x:560;--y:588;--w:104}.cart{--x:452;--y:966;--w:118}.posts{--x:545;--y:992;--w:186}.khadag{--x:116;--y:581;--w:182}
   .camel{--x:48;--y:808;--w:205}.camel.asleep{--x:44;--w:240}.z.near{--x:62;--y:770;--w:26}
@@ -226,7 +229,7 @@ noscript p{position:fixed;inset:0;display:grid;place-content:center;color:#fff;f
 #start{position:fixed;left:0;bottom:var(--taskbar);z-index:5;display:grid;grid-template-columns:32px 1fr;width:250px;max-width:100vw;border:2px solid var(--frame);border-bottom:0;border-radius:7px 7px 0 0;background:var(--menu);box-shadow:3px 0 0 #0003}
 #start header,#start>p{grid-column:1/-1}
 #start header{display:flex;align-items:center;gap:10px;height:62px;padding:0 10px;border-radius:5px 5px 0 0;background:var(--title);color:#fff;font:700 15px/1 var(--caption);text-shadow:1px 1px 0 #0009}
-#start header img{object-fit:cover;border:2px solid #fbf3df;border-radius:3px}
+#start header i{width:40px;height:48px;background:url(../me.webp) 50% 27%/270%;border:2px solid #fbf3df;border-radius:3px}
 /* alkhan khee, the hammer pattern: the only ornament in the shell */
 #start>ul{padding:18px 6px 6px;background:linear-gradient(#b8461f,#b8461f) 0 0/100% 12px no-repeat;position:relative}
 #start>ul::before{content:"";position:absolute;inset:0 0 auto;height:12px;background:#fbdc9c;mask:var(--hammer) 0 0/16px 12px repeat-x}
@@ -246,7 +249,7 @@ noscript p{position:fixed;inset:0;display:grid;place-content:center;color:#fff;f
 
 /* about me: the one window that is never closed */
 .body.about{background:var(--group)}
-.about>img{display:block;flex:none;width:210px;height:220px;margin:14px auto 0;object-fit:cover;border:8px solid #fffdf6;border-bottom-width:24px;box-shadow:1px 1px 0 #0005;transform:rotate(-2.5deg)}
+.about>img{display:block;flex:none;width:210px;height:252px;margin:14px auto 0;object-fit:cover;object-position:50% 0;border:8px solid #fffdf6;border-bottom-width:24px;box-shadow:1px 1px 0 #0005;transform:rotate(-2.5deg)}
 .about p{padding:14px 14px 0;font-size:12px;line-height:1.5}
 .contact{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);padding:var(--s3) 14px 14px}
 .contact a{display:flex;align-items:center;gap:var(--s2);min-height:max(32px,var(--tap));padding:0 10px;border:1px solid var(--btn-line);border-radius:7px;background:var(--btn);color:var(--ink);font-size:12px;text-decoration:none}
@@ -266,7 +269,10 @@ noscript p{position:fixed;inset:0;display:grid;place-content:center;color:#fff;f
 .read section>h3{padding-bottom:3px;margin-bottom:var(--s2);border-bottom:1px solid var(--group)}
 .read header{display:flex;align-items:center;gap:var(--s3)}.read header h3{font-size:22px;line-height:1.1;color:var(--ink)}.read header p{color:var(--dim)}
 .dots{padding-left:16px;list-style:square}
-figure+figure{margin-top:var(--s3)}figure img{display:block;width:100%;height:auto;border:1px solid var(--edge)}figcaption{margin-top:4px;color:var(--dim);font-size:max(12px,var(--small))}
+figure+figure{margin-top:var(--s3)}figure img{display:block;width:100%;height:auto;border:1px solid var(--edge)}.print{display:block;width:100%}.print:hover img{border-color:var(--link);box-shadow:0 0 0 1px var(--link)}figcaption{margin-top:4px;color:var(--dim);font-size:max(12px,var(--small))}
+/* photo viewer: the picture in the middle, and wherever one likes once it is larger than its window */
+.lens{flex:1;min-height:0;display:grid;overflow:auto;padding:8px;background:#d9dfe3}.lens img{display:block;max-width:none;height:auto;margin:auto}.lens:focus-visible{outline-offset:-3px;box-shadow:none}
+.lens+.tools{justify-content:center;gap:var(--s2)}.lens+.tools .btn{display:flex;align-items:center;gap:6px}.lens+.tools output{min-width:4em;text-align:center}
 /* the blue pane that Luna puts at the left of a folder */
 .split{flex:1;min-height:0;display:grid;grid-template-columns:172px 1fr}
 .pane{overflow:auto;padding:var(--s3);background:var(--pane)}.group+.group{margin-top:var(--s3)}
@@ -331,7 +337,7 @@ legend{padding:0 4px;color:var(--group-ink)}
   html{cursor:var(--arrow)}
   a[href]{cursor:var(--hand)}
   :is(input:not([type=radio]),textarea,.read :is(p,h3,li,figcaption),.notepad,.address,.message p){cursor:var(--beam)}
-  .read a[href]{cursor:var(--hand)}
+  .read a[href]{cursor:var(--hand)}.lens{cursor:var(--zoomin)}.lens.out{cursor:var(--zoomout)}
   :disabled{cursor:var(--no)}
   .n,.s{cursor:var(--ns)}.w,.e{cursor:var(--ew)}.nw,.se{cursor:var(--nwse)}.ne,.sw{cursor:var(--nesw)}
   .dragging .title{cursor:var(--move)}
@@ -499,15 +505,15 @@ legend{padding:0 4px;color:var(--group-ink)}
 .talk{position:absolute;inset:auto 12px 12px;z-index:0;display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:end;min-height:112px;padding:26px 16px 14px;border:3px solid var(--line);border-radius:var(--cut);background:var(--sheet);font-size:15px;line-height:1.45}.talk[hidden]{display:none}
 .talk::before{content:"";position:absolute;inset:6px 8px auto;height:12px;background:var(--rust);mask:var(--hammer) 0 0/16px 12px repeat-x}
 .talk h3{grid-column:1/-1;color:var(--rust);font:700 19px/1.2 var(--caption)}.talk p{align-self:start;min-height:2.9em}.wander .talk .send{min-width:104px;min-height:44px;margin:0 0 3px}
-.scenery{display:block;width:100%;aspect-ratio:11/4;border:2px solid var(--line);border-radius:var(--cut);background:url(art/steppe/chart.webp) 50% 12%/cover}
+.scenery{display:block;width:100%;aspect-ratio:11/4;border:2px solid var(--line);border-radius:var(--cut);background:url(art/steppe/chart.webp) 50% 46%/cover}
 .wander .medal{background-image:url(art/steppe/medal.webp);background-size:200% 100%;background-position-x:calc(var(--n)*100%)}
-.wander .poster:has(.atlas){max-width:min(700px,100%);width:100%;gap:4px}.atlas{display:grid;grid-template-columns:3fr 2fr;gap:6px 14px;width:100%;text-align:left}
-.region{position:relative;align-self:start;aspect-ratio:11/8;border:2px solid var(--line);border-radius:var(--cut);background:url(art/steppe/chart.webp) 0 0/100% 100%}
+.wander .poster:has(.atlas){max-width:min(700px,100%);width:100%;gap:4px}.atlas{display:grid;grid-template:auto 1fr/minmax(0,300px) 1fr;gap:8px 14px;width:100%;text-align:left}
+.region{position:relative;grid-row:1/3;align-self:start;aspect-ratio:11/12;border:2px solid var(--line);border-radius:var(--cut);background:url(art/steppe/chart.webp) 0 0/100% 100%}
 .region i{position:absolute;width:12px;height:12px;margin:-6px;border:2px solid var(--line);border-radius:50% 45% 55% 50%;background:var(--ochre)}.region .shoal{width:16px;height:7px;margin:-4px -8px;background:var(--sheet)}.region .me{width:16px;height:16px;margin:-16px -8px 0;border-radius:50% 50% 0;rotate:45deg;background:#2b77b0;border-color:var(--sheet);outline:2px solid var(--line)}
-.notes{display:grid;grid-auto-rows:1fr;gap:3px;grid-area:1/2/3/3}.notes button{min-height:max(24px,var(--tap));padding:1px 9px;border:2px solid #0000;border-radius:var(--cut);color:#7a5a3c;font-size:13px;line-height:1.25;text-align:left}.notes .known{border-color:var(--line);background:#fffaf0;color:inherit;font-weight:700}.notes button:hover{background:#fffaf0}.notes [aria-pressed=true]{border-color:var(--line);background:var(--ochre);color:inherit}
+.notes{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:3px;grid-area:1/2}.notes button{min-height:max(24px,var(--tap));padding:1px 9px;border:2px solid #0000;border-radius:var(--cut);color:#7a5a3c;font-size:13px;line-height:1.25;text-align:left}.notes .known{border-color:var(--line);background:#fffaf0;color:inherit;font-weight:700}.notes button:hover{background:#fffaf0}.notes [aria-pressed=true]{border-color:var(--line);background:var(--ochre);color:inherit}
 .fact{min-height:6em;font-size:13px}
-@media(max-width:767px){.wander .board{gap:10px;margin-bottom:8px}.wander .board .small{margin-left:auto}.wander .word{top:12px}.aim{max-width:calc(100% - 150px)}.talk{grid-template-columns:1fr}.talk p{min-height:5.8em}.atlas{grid-template-columns:1fr}.notes{grid-area:auto;grid-template-columns:1fr 1fr}.fact{min-height:7.5em}}
-@media(max-height:480px) and (min-width:600px){.wander .board{gap:12px}.wander .poster:has(.atlas){padding:8px 12px 4px}.poster:has(.atlas)::before,.poster:has(.atlas) h3{display:none}.atlas{grid-template-columns:230px 1fr}.region{grid-row:1/3}.notes{grid-area:2/2;grid-template-columns:1fr 1fr}.fact{grid-area:1/2;min-height:6em}.talk{grid-template-columns:1fr auto;min-height:0;padding-bottom:8px}.talk p{min-height:2.9em}.scenery{aspect-ratio:12/1}.wander .board{margin:0}}
+@media(max-width:767px){.wander .board{gap:10px;margin-bottom:8px}.wander .board .small{margin-left:auto}.wander .word{top:12px}.aim{max-width:calc(100% - 150px)}.talk{grid-template-columns:1fr}.talk p{min-height:5.8em}.atlas{grid-template:none/1fr}.region{grid-row:auto;width:min(100%,230px);justify-self:center}.notes{grid-area:auto}.fact{min-height:7.5em}}
+@media(max-height:480px) and (min-width:600px){.wander .board{gap:12px}.wander .poster:has(.atlas){padding:8px 12px 4px}.poster:has(.atlas)::before,.poster:has(.atlas) h3{display:none}.atlas{grid-template-columns:160px 1fr}.notes{grid-area:2/2}.fact{grid-area:1/2;min-height:4.4em}.talk{grid-template-columns:1fr auto;min-height:0;padding-bottom:8px}.talk p{min-height:2.9em}.scenery{aspect-ratio:12/1}.wander .board{margin:0}}
 
 /* The morin khuur: two buttons as wide as the window, one for each string */
 .fiddler .board{top:12px;gap:12px}.fiddler .board b{font:700 16px/1.2 var(--caption)}.fiddler .rank{min-width:46px;text-align:right}.fiddler .meter{width:110px;height:14px}.row{min-width:76px;font-variant-numeric:tabular-nums}

@@ -1,6 +1,6 @@
 /* The rules of Steppe Explorer. Pure: no page, no clock. Places are in units, times in seconds; y grows to the south.
    Whatever one has reached is a word in `seen`, so that is all that has to be kept. */
-import {BONES, FORDS, KIDS, LAND, RIVER, SOLID, SPOTS} from './land.js';
+import {BONES, EDGE, FORDS, KIDS, RIVER, SOLID, SPOTS} from './land.js';
 import {NAMES, PLACES, SECRETS, TALK} from './world.js';
 
 const FOOT = 135, HORSE = 235, FORD = 46, ROUND = Math.PI * 2;
@@ -37,6 +37,18 @@ const across = ({px, py}) => FORDS.some(([x, y]) => Math.hypot(px - x, py - y) <
 /* Whether one is in the water: '' for dry land, 'ford' or 'deep'. */
 export function water(x, y) { const at = shore(x, y); return at.far >= at.half ? '' : across(at) ? 'ford' : 'deep'; }
 
+/* The land is not a rectangle: `[x, y]` itself where one is inside its edge, else the nearest point of the edge. */
+const SIDES = EDGE.map(([x, y], i) => [...EDGE.at(i - 1), x, y]);
+function inland(x, y) {
+  let odd = false, least = Infinity, to;
+  for (const [ax, ay, bx, by] of SIDES) if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) odd = !odd;
+  if (odd) return [x, y];
+  for (const [ax, ay, bx, by] of SIDES) {
+    const dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))), px = ax + dx * k, py = ay + dy * k, far = Math.hypot(x - px, y - py);
+    if (far < least) { least = far; to = [px, py]; }
+  }
+  return to;
+}
 /* Where one stands who wants to go to x, y: beside whatever is there. `wet`: the river was in the way. */
 function clear(state, x, y) {
   let wet = false;
@@ -52,8 +64,7 @@ function clear(state, x, y) {
       x = px + (far ? (x - px) / far : 1) * bank;
       y = py + (far ? (y - py) / far : 0) * bank;
     }
-    x = Math.max(16, Math.min(LAND.wide - 16, x));
-    y = Math.max(LAND.north + 12, Math.min(LAND.high - 8, y));
+    [x, y] = inland(x, y);
   }
   return {x, y, wet};
 }

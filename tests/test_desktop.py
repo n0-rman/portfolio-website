@@ -244,8 +244,8 @@ def test_the_wallpaper_is_not_touched():
     """The owner has called it finished. Whoever paints a layer again has to mean it, and change this number."""
     art = ROOT / "desktop" / "art"
     files = [art / f"{name}.webp" for name in PICTURES.split()] + sorted((art / "camp").glob("*.webp"))
-    assert len(files) == 42
-    assert hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:16] == "30aa2c3dcbeda0b6"
+    assert len(files) == 44
+    assert hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:16] == "0d1a2680f26c60a2"
 
 
 def test_the_wind_winds_itself_up_and_starts_again_elsewhere(browser, site):  # noqa: F811
@@ -260,6 +260,72 @@ def test_the_wind_winds_itself_up_and_starts_again_elsewhere(browser, site):  # 
     assert browser.errors() == []
 
 
+def test_the_wind_turns_for_all_at_once(browser, site):  # noqa: F811
+    arrive(browser, site, calm=False)
+    seen = browser.js("""(async () => {
+        const ways = [], west = () => document.querySelector('#scene').classList.contains('west');
+        for (let n = 0; n < 300 && ways.length < 40; n++) {
+            const winds = [...document.querySelectorAll('.wind')];
+            ways.push([west(), new Set(winds.map(w => getComputedStyle(w).transform)).size, winds.length]);
+            winds.forEach(w => w.lastElementChild.getAnimations().forEach(a => a.finish()));
+            await new Promise(done => setTimeout(done, 40));
+        }
+        return ways; })()""")
+    assert {way for way, _, _ in seen} == {True, False} and all(ways == 1 and many <= 6 for _, ways, many in seen)
+    assert "matrix(-1" in browser.js("""document.querySelector('#scene').classList.add('west'),
+        document.querySelector('.day .khadag').style.transition = 'none',
+        getComputedStyle(document.querySelector('.day .khadag')).transform""")
+    assert browser.errors() == []
+
+
+@pytest.mark.parametrize("size", [(1440, 900), (390, 844), (2200, 900)])
+def test_the_horses_come_from_outside_and_leave_the_screen(browser, site, size):  # noqa: F811
+    arrive(browser, site, *size, phone=size[0] < 500, calm=False)
+    seen = browser.js("""(() => {
+        const films = [...document.querySelectorAll('.day .gallop')], runs = films.map(f => f.getAnimations()[0]);
+        const at = ms => { runs.forEach(a => { a.pause(); a.currentTime = ms; });
+            return films.map(f => f.getBoundingClientRect()).map(r => [r.left, r.right]); };
+        const {delay, duration} = runs[0].effect.getTiming(), first = at(0), last = at(delay + duration * .47);
+        return {first, last, half: at(delay + duration * .25)}; })()""")
+    assert all(left >= size[0] for left, _ in seen["first"]) and all(right <= 0 for _, right in seen["last"])
+    assert seen["half"][0] == seen["half"][1]                    # the splashes stay with the hooves
+
+
+def test_at_night_the_cows_sleep_too(desk):
+    herds = "['day', 'night'].map(time => document.querySelector(`.${time} .herd`).getAttribute('src').split('/').pop())"
+    assert desk.js(herds) == ["herd.webp", "herd-asleep.webp"]
+
+
+def test_a_screenshot_opens_in_the_photo_viewer(desk):
+    click(desk, icon("Projects"), 2)
+    desk.js("document.querySelector('.print').scrollIntoView()")
+    assert desk.js("[...document.querySelectorAll('.read a')].length") == 0                 # nothing leads out of the desktop
+    click(desk, "document.querySelector('.print')")
+    title = "Forecaster, on invented prices - Photo Viewer"
+    assert titles(desk) == ["About Me", "Projects", title]
+    size, picture = "document.querySelector('.lens + .tools output').textContent", "document.querySelector('.lens img')"
+    desk.until(size)
+    before, whole = desk.js(size), box(desk, title)
+    assert desk.js("document.querySelector('.lens + .tools .btn').disabled") is True         # all of it is seen: no smaller
+    x, y, w, h = desk.js(RECT.format(picture))
+    assert whole[0] <= x and x + w <= whole[0] + whole[2] and h < whole[3]
+    point = [x + w * .25, y + h * .3]
+    for kind in ("Pressed", "Released"):
+        mouse(desk, kind, *point)
+    a, b, c, d = desk.js(RECT.format(picture))
+    assert c == pytest.approx(w * 1.5, rel=.01) and [(point[0] - a) / c, (point[1] - b) / d] == pytest.approx([.25, .3], abs=.03)
+    click(desk, "document.querySelector('.lens + .tools .btn')")
+    assert desk.js(size) == before and desk.js("document.querySelector('.lens').className") == "lens out"
+    for _ in range(12):
+        press(desk, "+")
+    assert desk.js(size) == "400%"
+    press(desk, "0")
+    assert desk.js(size) == before
+    for kind in ("Pressed", "Released"):  # the glass is still the one that enlarges
+        mouse(desk, kind, *point)
+    assert desk.js(size) != before
+
+
 def test_nothing_moves_for_who_wants_no_motion(desk):
     assert desk.js("document.getAnimations().length") == 0
     drawn = """[...document.querySelectorAll('.wind path')].map(p => getComputedStyle(p))
@@ -267,7 +333,7 @@ def test_nothing_moves_for_who_wants_no_motion(desk):
     assert desk.js(drawn) == 0                               # no half a wind that stands still in the sky
 
 
-KEYS = {" ": 32, "Enter": 13, "Escape": 27, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40}
+KEYS = {" ": 32, "Enter": 13, "Escape": 27, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40, "0": 48, "+": 187}
 
 
 def press(page, *keys):

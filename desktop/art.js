@@ -30,6 +30,8 @@ function gear(x, y, r, teeth) {
 }
 const candle = (tone, x, y, h) => line(MATERIALS[tone][3], `M${x + 2.5} ${y - 4}v${h + 8}`, 1.4) + solid(tone, `M${x} ${y}h5v${h}h-5z`, 'tube');
 
+const LENS = line('#3d1a0c', 'M29 29l13 13', 8) + line('#d08a45', 'M29.500 29.500l12 12', 4.6) + solid('paper', disc(18, 18, 13)) + `<circle cx="18" cy="18" r="13" fill="#a9dcf0" fill-opacity=".55" stroke="#586d77" stroke-width="3"/>` + line('#fff', 'M9.500 15q2-6 7.500-7', 2.2);
+
 const ICONS = {
   computer: solid('plastic', 'M35 5l7 4v18l-7 5z') + shade('M35 5l7 4v18l-7 5z') + solid('plastic', 'M4 6q0-2 2-2h28q2 0 2 2v24q0 2-2 2H6q-2 0-2-2z') + solid('sky', 'M8 8.5q0-1 1-1h22q1 0 1 1v18q0 1-1 1H9q-1 0-1-1z') +
     solid('gold', disc(25.5, 13.5, 3), 'round') + p('#6f9a35', 'M8.7 22q6-6 11-2t11.7-3v9q0 .8-.8.8H9.5q-.8 0-.8-.8z') + gloss('M8.7 8.2h15Q14 13 11 26.8H8.7z', .38) + p('#83ae40', disc(32, 29.8, .9)) +
@@ -48,6 +50,10 @@ const ICONS = {
   legal: solid('paper', 'M10 8h27v31H10z') + line('#8a7a58', 'M15 15h17M15 19.5h17M15 24h17M15 28.5h9', 1.4) + solid('plastic', 'M7 3.5h32a3.7 3.7 0 0 1 0 7.4H7a3.7 3.7 0 0 1 0-7.4z') + gloss('M7 4.7h31v1.8H7z', .7) +
     solid('plastic', 'M7 36.5h32a3.7 3.7 0 0 1 0 7.4H7a3.7 3.7 0 0 1 0-7.4z') + gloss('M7 37.7h31v1.8H7z', .7) + solid('rust', 'M27 31l-2 9 4-2 4 2-2-9z') + solid('rust', disc(29, 29, 4.3), 'round'),
   privacy: solid('steel', 'M23 2.5q8 5 18 5Q43 34 23 45 3 34 5 7.5q10 0 18-5z') + solid('teal', 'M23 7q6.5 4 14 4.3Q38 32 23 40.5 8 32 9 11.3 16.5 11 23 7z') + gloss('M23 7.7q-6.5 3.9-13.4 4.2Q9 20 12 26q8-1 11-8z', .3) + solid('gold', 'M18.5 33l2.2-9.5a5.3 5.3 0 1 1 4.6 0L27.5 33z', 'round'),
+  photo: solid('paper', 'M6 5l31-2 3 28-31 3z') + solid('sky', 'M9.500 8.300l24.700-1.600 1.900 17.600-24.700 1.900z') + solid('gold', disc(28, 12.500, 3), 'round') + solid('leaf', 'M10.800 22.500l7-7.500 6 6 4-3.500 7.700 6.300.300.600-24.700 1.900z') +
+    line('#3d1a0c', 'M31 33l10 10', 6.4) + line('#d08a45', 'M31.500 33.500l9 9', 3.4) + `<circle cx="25" cy="27" r="9" fill="#d2f0fb" fill-opacity=".72" stroke="#26353d" stroke-width="4"/><circle cx="25" cy="27" r="9" fill="none" stroke="#b7c6cc" stroke-width="1.8"/>` + line('#fff', 'M19.500 25.500q1.500-4 5.500-4.500', 1.8),
+  zoomin: LENS + line('#26353d', 'M12 18h12M18 12v12', 3),
+  zoomout: LENS + line('#26353d', 'M12 18h12', 3),
   folder: solid('gold', 'M3 12q0-2 2-2h11.5q1 0 1.7.8l2.3 2.7H37q2 0 2 2V38H3z') + shade('M3 12q0-2 2-2h11.5q1 0 1.7.8l2.3 2.7H37q2 0 2 2V38H3z', .18) + solid('paper', 'M8 15l28-1.5V36H8z') + solid('gold', 'M2.5 39.5l5.5-19q.5-1.5 2-1.5h33q1.7 0 1.3 1.5l-5 17.5q-.5 1.5-2 1.5z') + gloss('M9 20.5h34l-.5 1.5h-34z', .6),
   ger: line('#3b434c', 'M31 15V4', 4.4) + line('#8b959e', 'M30.4 14V5', 1.6) + solid('paper', 'M4 24q19 7 38 0v13.5q-19 7.5-38 0z', 'tube') + shade('M30 26.4q7-.8 12-2.4v13.5q-5 2.1-12 3z', .16) + solid('sky', 'M4 23.6q19 7 38 0v3.6q-19 7-38 0z', 'tube') +
     solid('paper', 'M2.5 23.5Q9 15 18.5 11.5h9Q37 15 43.5 23.5q-20.500 7.500-41 0z', 'round') + shade('M27.5 11.500Q37 15 43.500 23.500q-7 2.600-13 3.300Q31 17 27.500 11.500z', .13) + line('#b9a67f', 'M20.500 12.500Q15 18 13.500 26M25.500 12.500Q31 18 32.500 26', 1.1) + solid('gold', oval(23, 11.300, 6.200, 2.600), 'round') + line('#5f3208', 'M17.500 11.300h11M23 9v4.600', .9) +
@@ -97,6 +103,7 @@ const shape = d => `<path fill="#fff" stroke="#000" d="${d}"/>`;
 const ARROW = 'M1.5 1.5v17l4-4 3 7 3-1-3-7h6z', ways = 'M3.5 16.5l5-5v3h15v-3l5 5-5 5v-3h-15v3z';
 const turned = (angle, inside) => `<g transform="rotate(${angle} 16.5 16.5)">${inside}</g>`;
 const glass = shape('M8.5 7.5h15v3l-6 6 6 6v3h-15v-3l6-6-6-6z') + p('#e0a32e', 'M11 11h10l-5 5zM10 25v-2l6-4 6 4v2z') + shape('M6.5 3.5h19v4h-19zM6.5 25.5h19v4h-19z') + p('#5b8be8', 'M8 5h16v1H8zM8 27h16v1H8z');
+const lens = inside => line('#000', 'M19.500 19.500l9 9', 6) + line('#fff', 'M20 20l8 8', 3) + '<circle cx="12.500" cy="12.500" r="9" fill="#fff" stroke="#000" stroke-width="2"/>' + p('#000', inside);
 const CURSORS = {
   arrow: [shape(ARROW), 1, 1, 'default'],
   hand: [shape('M9.5 3.5l1-1h2l1 1v8h1l1-1h1l1 1v1l1-1h1l1 1v1l1-1h1l1 1v9l-2 4v3h-10v-3l-7-9v-2l2-1 3 3z') + line('#000', 'M13.5 11v5M17.5 12v4M21.5 13v3'), 11, 2, 'pointer'],
@@ -106,6 +113,7 @@ const CURSORS = {
   move: [shape('M16.5 2.5l5 5h-3v7h7v-3l5 5-5 5v-3h-7v7h3l-5 5-5-5h3v-7h-7v3l-5-5 5-5v3h7v-7h-3z'), 16, 16, 'move'],
   ew: [shape(ways), 16, 16, 'ew-resize'], ns: [turned(90, shape(ways)), 16, 16, 'ns-resize'],
   nwse: [turned(45, shape(ways)), 16, 16, 'nwse-resize'], nesw: [turned(-45, shape(ways)), 16, 16, 'nesw-resize'],
+  zoomin: [lens('M8 11.500h9v2h-9zM11.500 8h2v9h-2z'), 12, 12, 'zoom-in'], zoomout: [lens('M8 11.500h9v2h-9z'), 12, 12, 'zoom-out'],
   no: [`<circle cx="16" cy="16" r="10" fill="none" stroke="#fff" stroke-width="6"/><path stroke="#fff" stroke-width="6" d="M9 9l14 14"/><circle cx="16" cy="16" r="10" fill="none" stroke="#c22b1f" stroke-width="3"/><path stroke="#c22b1f" stroke-width="3" d="M9 9l14 14"/>`, 16, 16, 'not-allowed'],
 };
 async function pixels(svg, size = 32, scale = 1) {

@@ -3,7 +3,7 @@
 import {best, discover, forget, found, score} from '../../progress.js';
 import {play, reduced} from '../../settings.js';
 import {make, roam} from '../../windows.js';
-import {away, gallery, lead, loop, measure, pop, poster, within} from '../stage.js';
+import {away, gallery, lead, loop, measure, mod, pop, poster, within} from '../stage.js';
 import {BONES, FORDS, LAND, RIVER, SPOTS, STAND, THINGS} from './land.js';
 import {BONE_IDS, IDS, PLACE_IDS, SECRET_IDS, act, bones, fresh, goal, near, places, rides, start, step, water, where} from './rules.js';
 import {PLACES} from './world.js';
@@ -45,7 +45,7 @@ export function steppe(win) {
     ctx.drawImage(sheet, sx, sy, w, h, left, top, w / 2, h / 2);
   }
   function hero() {
-    const {way, gone, going, flip, x, y} = state, on = rides(state), frame = going ? Math.floor(gone / (on ? 13 : 7)) % 8 : 0;
+    const {way, gone, going, flip, x, y} = state, on = rides(state), frame = going ? Math.floor(gone / (on ? 16.8 : 7)) % 8 : 0;
     if (on) return put(way === 'side' && !going ? 'ride-stand' : `ride-${way}-${frame}`, x, y, way === 'side' && flip);
     put(way === 'side' && !going ? 'walk-side-2' : `walk-${way}-${frame}`, x, y, way === 'side' && flip);
   }
@@ -75,15 +75,30 @@ export function steppe(win) {
     ctx.setLineDash([]);
   }
 
+  /* It snows beyond the mountains, and less and less in the gorge. */
+  function snow() {
+    const thick = within((180 - state.y) / 260, 0, 1);
+    if (!thick) return;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    for (let i = 0; i < 90 * thick; i++) {
+      const near = 1 + i % 3 * .5, fall = reduced.matches ? 0 : age * 26 * near, x = mod(i * 97.3 + Math.sin(age * .8 + i) * 9 - camera.x * near * .8 - fall * .4, wide + 20) - 10, y = mod(i * 61.7 + fall - camera.y * near * .8, high + 20) - 10;
+      ctx.moveTo(x + 2 * near, y);
+      ctx.arc(x, y, 1.3 * near, 0, 7);
+    }
+    ctx.fill();
+  }
+
   function draw() {
     if (!state || !k) return;
-    const calm = reduced.matches, {x, y} = state, tile = [LAND.wide / LAND.across, LAND.high / LAND.down], beat = calm ? 0 : Math.floor(age * 8) % 8, slow = calm ? 0 : Math.floor(age / 2.6);
-    camera = {x: within(x - wide / 2, 0, Math.max(0, LAND.wide - wide)), y: within(y - 30 - high / 2, 0, Math.max(0, LAND.high - high))};
-    for (let i = Math.floor(camera.x / tile[0]); i * tile[0] < camera.x + wide && i < LAND.across; i++) for (let j = Math.floor(camera.y / tile[1]); j * tile[1] < camera.y + high && j < LAND.down; j++) {
-      const picture = pictures[`ground-${j * LAND.across + i}`], left = Math.round((i * tile[0] - camera.x) * k), top = Math.round((j * tile[1] - camera.y) * k);
+    const calm = reduced.matches, {x, y} = state, tall = LAND.high - LAND.top, tile = [LAND.wide / LAND.across, tall / LAND.down], beat = calm ? 0 : Math.floor(age * 8) % 8, slow = calm ? 0 : Math.floor(age / 2.6);
+    camera = {x: within(x - wide / 2, 0, Math.max(0, LAND.wide - wide)), y: within(y - 30 - high / 2, LAND.top, Math.max(LAND.top, LAND.high - high))};
+    for (let i = Math.floor(camera.x / tile[0]); i * tile[0] < camera.x + wide && i < LAND.across; i++) for (let j = Math.floor((camera.y - LAND.top) / tile[1]); LAND.top + j * tile[1] < camera.y + high && j < LAND.down; j++) {
+      const picture = pictures[`ground-${j * LAND.across + i}`], left = Math.round((i * tile[0] - camera.x) * k), top = Math.round((LAND.top + j * tile[1] - camera.y) * k);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       /* Whole pixels, or a seam shows between two pictures. */
-      const w = Math.round(((i + 1) * tile[0] - camera.x) * k) - left, h = Math.round(((j + 1) * tile[1] - camera.y) * k) - top;
+      const w = Math.round(((i + 1) * tile[0] - camera.x) * k) - left, h = Math.round((LAND.top + (j + 1) * tile[1] - camera.y) * k) - top;
       if (picture) ctx.drawImage(picture, left, top, w, h); else { ctx.fillStyle = '#7fb04f'; ctx.fillRect(left, top, w, h); }
     }
     river();
@@ -118,6 +133,7 @@ export function steppe(win) {
       ctx.ellipse(0, -3, 30 + (state.going && !calm ? Math.sin(age * 14) * 4 : 0), 8, 0, 0, 7);
       ctx.stroke();
     }
+    snow();
     for (const id of news) { const [a, b] = where(state, id); if (Math.abs(a - x) < wide && Math.abs(b - y) < high) sign(a, b - (HEAD[id] ?? 88)); }
   }
 
@@ -202,7 +218,7 @@ export function steppe(win) {
     if (!state || lines) return;
     halted();
     play('cloth');
-    const dot = (className, [x, y]) => { const spot = el('i', className); spot.style.left = x / LAND.wide * 100 + '%'; spot.style.top = y / LAND.high * 100 + '%'; return spot; };
+    const dot = (className, [x, y]) => { const spot = el('i', className); spot.style.left = x / LAND.wide * 100 + '%'; spot.style.top = (y - LAND.top) / (LAND.high - LAND.top) * 100 + '%'; return spot; };
     const map = make('div', {className: 'region', role: 'img', ariaLabel: 'Map of the land'}, ...PLACE_IDS.filter(id => state.seen.has(id)).map(id => dot('pin', SPOTS[id === 'eagle' ? 'hunter' : id === 'khuur' ? 'musician' : id])), ...rides(state) ? FORDS.map(at => dot('shoal', at)) : [], dot('me', [state.x, state.y]));
     const note = make('p', {className: 'fact', role: 'status'}), rows = PLACE_IDS.map(id => {
       const {area, name, hint, words} = PLACES[id], known = state.seen.has(id);

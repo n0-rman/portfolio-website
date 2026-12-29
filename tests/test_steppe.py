@@ -8,16 +8,21 @@ pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs 
 WALKER = """Promise.all(['rules', 'land', 'world'].map(name =>
     import(`./desktop/games/steppe/${name}.js`))).then(([rules, land, world]) => {
   const GRID = 12, key = (a, b) => a + ' ' + b, {SPOTS} = land;
-  /* Every point of a grid to which one can walk from here, each with the one before it. */
-  const reach = state => {
+  /* Every point of a grid to which one can walk from here, each with the one before it.
+     The search ends where `there(state)` is so. */
+  const reach = (state, there = () => false) => {
     const from = [Math.round(state.x / GRID), Math.round(state.y / GRID)], open = [from];
     const before = new Map([[key(...from), null]]);
-    for (const [a, b] of open) for (const [c, d] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) {
-      if (before.has(key(c, d)) || !rules.free(state, c * GRID, d * GRID)) continue;
-      before.set(key(c, d), [a, b]);
-      open.push([c, d]);
+    let end;
+    for (const [a, b] of open) {
+      if (there({...state, x: a * GRID, y: b * GRID})) { end = [a, b]; break; }
+      for (const [c, d] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) {
+        if (before.has(key(c, d)) || !rules.free(state, c * GRID, d * GRID)) continue;
+        before.set(key(c, d), [a, b]);
+        open.push([c, d]);
+      }
     }
-    return {before, open};
+    return {before, open, end};
   };
   const go = (state, x, y, events) => {
     for (let n = 0; n < 60; n++) {
@@ -28,8 +33,7 @@ WALKER = """Promise.all(['rules', 'land', 'world'].map(name =>
   };
   /* Walks step by step to the nearest point from which `there(state)` is so. Returns all that happened. */
   const walk = (state, there) => {
-    const {before, open} = reach(state), events = [], way = [];
-    const end = open.find(([a, b]) => there({...state, x: a * GRID, y: b * GRID}));
+    const {before, end} = reach(state, there), events = [], way = [];
     if (!end) throw Error('no way there');
     for (let at = end; at; at = before.get(key(...at))) way.unshift(at);
     for (const [a, b] of way) go(state, a * GRID, b * GRID, events);
@@ -122,6 +126,29 @@ def test_only_a_horse_crosses_the_river_and_only_at_the_ford(steppe):
     assert [seen["foot"], seen["horse"], seen["deep"]] == [False, True, 0]
     assert seen["walks"][0] is False and "deep" in seen["walks"][1] and seen["rides"] == [[True, ["ford"]]] * 3
     assert seen["beside"][0] is False and "deep" in seen["beside"][1]
+
+
+def test_the_snow_is_reached_only_through_the_gorge(steppe):
+    seen = steppe.js("""(() => {
+      const inside = (x, y) => land.EDGE.reduce((odd, [bx, by], i) => {
+        const [ax, ay] = land.EDGE.at(i - 1);
+        return (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !odd : odd;
+      }, false);
+      const all = reach(rules.start(['horse'])).open.map(([a, b]) => [a * 12, b * 12]), snow = all.filter(([, y]) => y < -130);
+      /* Whoever rides on without a look stays inside all the same. */
+      const state = rules.start(['horse']);
+      let out = 0, way;
+      for (let n = 0; n < 20000; n++) {
+        if (n % 90 === 0) { const turn = Math.sin(n + 1) * 1e4; way = {x: Math.cos(turn), y: Math.sin(turn)}; }
+        rules.step(state, way, 1 / 60);
+        const far = ([x, y]) => Math.hypot(x - state.x, y - state.y);
+        if (!inside(state.x, state.y)) out = Math.max(out, Math.min(...land.EDGE.map(far)));
+      }
+      return {outside: all.filter(([x, y]) => !inside(x, y)).length, snow: snow.length,
+        narrow: [40, 80, 120].map(line => { const xs = all.filter(([, y]) => y === line - line % 12).map(([x]) => x);
+          return Math.max(...xs) - Math.min(...xs); }), out};
+    })()""")
+    assert seen["snow"] > 1500 and seen["outside"] < 40 and max(seen["narrow"]) < 420 and seen["out"] < 60
 
 
 def test_round_the_ovoo_counts_only_the_way_of_the_sun(steppe):

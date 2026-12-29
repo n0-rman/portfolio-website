@@ -83,7 +83,7 @@ const CONTACT = [
 function aboutMe(win) {
   win.body.classList.add('about');
   win.body.append(
-    Object.assign(new Image(600, 800), {src: 'me.webp', alt: 'Pink lilies', draggable: false}),
+    Object.assign(new Image(430, 573), {src: 'me.webp', alt: 'Altanbagana in a long black coat in front of an old town hall', draggable: false}),
     make('p', {textContent:
       'Hello welcome and here is my portfolio, I am Altanbagana and I am interested in Economics, Programming / Development and AI. I am 18 and I would love to work with you!'}),
     list('contact', CONTACT.map(([logo, name, href]) => make('a', {href, title: href.replace(/^mailto:|^https:\/\/(www\.)?/, ''), ...href.startsWith('http') && {target: '_blank', rel: 'noopener noreferrer'}}, icon(logo, 20), name))));
