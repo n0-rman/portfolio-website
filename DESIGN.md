@@ -5,7 +5,7 @@ Everything is drawn here: no Microsoft assets, no downloads, no copied picture.
 
 ## Rules
 - The print leads. Ink outline in a darker shade of its own colour, flat fill, sprayed grain for shade. Nothing is a perfect circle or a clean ruler line.
-- What is in it: the sun and the moon with faces, a holy mountain among sharp peaks in violet, indigo, crimson, gold and bone, golden mounds with green feet and dark creases, a river, an ovoo with blue khadag scarves, Bactrian camels, red saraana lilies, cranes, the Seven Gods (Big Dipper), and a camp by the river: a ger, an uher tereg (ox cart), and an aduunii zogsool, posts on ground the horses have eaten bare.
+- What is in it: the sun and the moon with faces, a holy mountain among sharp peaks in violet, indigo, crimson, gold and bone, fresh green mounds with the sun on their tops, a river, an ovoo with blue khadag scarves, Bactrian camels, red saraana lilies, cranes, the Seven Gods (Big Dipper), and a camp by the river: a ger, an uher tereg (ox cart), and an aduunii zogsool, posts on ground the horses have eaten bare.
 - It is lived in. By day men put up the ger, once per visit; then women wash, go milking, come back with full buckets, and children play, round and round. By night all sleep, the camels too, and the ger is lit.
 - XP keeps its shapes: blue taskbar, green start button, beveled windows. Its blues and greys are mixed from the print's colours; the start button has Luna's own green, with the hammer pattern pressed into it. No glass, pills or emoji.
 - Icons are from 2001, not from the print: seen a little from the side, lit from the top left, shaded, a thin dark edge, a soft shadow. Smooth, never pixels.
@@ -34,7 +34,7 @@ All colours are custom properties at the top of `desktop/desktop.css`, once for 
 
 ## Motion
 - Title bar zooms to its taskbar button in 200ms. Clouds and cranes drift, the sun's flames turn, the river flows, a herd of horses gallops by, khadag and lilies wave.
-- The wind is small: a pastel breath appears somewhere in the sky, winds itself up in a spiral and is gone (`scene.js`). It is the only thing here that is not a painted picture.
+- The wind is small: a pale streak runs along a wave somewhere in the sky, lifts in a curl and is gone (`scene.js`). It is the only thing here that is not a painted picture.
 - Whoever works or walks is a film of eight frames, set in steps, so it looks printed and not animated by a computer.
 - Day to night: 600ms crossfade, the sun sinks and the moon rises. `prefers-reduced-motion`: instant and still.
 

@@ -12,7 +12,7 @@ const WIDE = 500, HIGH = 404;
 /* Pictures: width, height, frames, where in a frame its foot is. */
 const ART = {
   '../sun': [600, 600], '../flames': [600, 600], '../spray': [320, 320], '../cloud-1': [620, 220], '../cloud-3': [560, 220], '../race/far': [1800, 230], '../race/hills': [1600, 200], '../archery/field': [1400, 300],
-  '../camp/lift': [210, 200, 8, 132, 190], '../camp/pull': [190, 156, 8, 110, 146], '../camp/cart': [210, 110, 1, 105, 102], '../camp/herd': [270, 90, 1, 135, 84], '../race/dust': [90, 60, 4, 45, 52], parts: [950, 0],
+  hold: [120, 150, 11, 80, 140], '../camp/pull': [190, 156, 8, 110, 146], '../camp/cart': [210, 110, 1, 105, 102], '../camp/herd': [270, 90, 1, 135, 84], '../race/dust': [90, 60, 4, 45, 52], parts: [950, 0],
 };
 const {pictures, load} = gallery('build', Object.keys(ART));
 /* The light of each ger: morning, noon, afternoon, evening. The sun: how far across, how far above the horizon, how large. */
@@ -30,7 +30,9 @@ const SINGLE = Object.keys(KINDS).filter(kind => !(kind in FILLS)), ORDER = Obje
 const TILE = {walls: 0, poles: 1, felt: 2, hammer: 3, horns: 4, wave: 5, door: 6, red: 7, blue: 8, gold: 9};
 /* The door is narrower than the other parts. Where part n begins, in degrees clockwise from the middle of the door. */
 const edge = n => n ? GER.door + (n - 1) * GER.step : -GER.door, RAD = Math.PI / 180, FAR = [6, 5, 7, 4, 8], NEAR = [3, 9, 2, 10, 1, 11];
-const front = n => n > 6 ? 12 - n : -n;         /* the ornament counts from the door to both sides */
+/* The ornament counts from the door to both sides. How far to the right of the door the middle of a piece of it is. */
+const front = n => n > 6 ? 12 - n : -n, rim = half => Math.sign(half) * GER.side * Math.sin(GER.eave[Math.floor(Math.abs(half))] * RAD);
+const aside = (at, long) => { const all = covers(at, long).map(front); return (rim(Math.min(...all) - .5) + rim(Math.max(...all) + .5)) / 2; };
 
 export function construct(win) {
   const el = (tag, className, ...inside) => make(tag, {className}, ...inside);
@@ -122,9 +124,15 @@ export function construct(win) {
     each(band, [3, 9, 2, 10, 1, 11, 0], (n, {pattern}) => `${pattern}-${front(n)}`);
     flap.forEach(piece => drawn(piece, 'flap'));
   }
+  /* Two who help. One has ready what comes next; the other pulls a rope tight as soon as it lies, until the next piece stands. */
+  function help(beat) {
+    const next = ORDER.findIndex(kind => !full(state, kind)), rope = {girth: GER.wall - 14, ropes: 66}[state.set.at(-1)?.kind], x = Math.min(292, wide / 2 - 26);
+    if (next >= 0 && (hand?.kind !== ORDER[next] || hand.long)) put('hold', next, wide / 2 - x, foot + (x < 292 ? 112 : 84) - (beat % 4 > 1), 1, -1);
+    if (rope) put('../camp/pull', beat, wide / 2 + x, foot + spot(Math.asin((x - 86) / GER.side) / RAD, rope)[1] + 87, .95);
+  }
   function draw() {
     if (!state || !k) return;
-    const calm = reduced.matches, light = LIGHT[state.level], beat = calm ? 0 : Math.floor(age * 4) % 8, covered = full(state, 'poles');
+    const calm = reduced.matches, light = LIGHT[state.level], beat = calm ? 0 : Math.floor(age * 4) % 8;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(backdrop, 0, 0);
     ['../cloud-1', '../cloud-3'].forEach((name, i) => {
@@ -140,8 +148,7 @@ export function construct(win) {
     put('../camp/herd', 0, wide / 2 - 236, horizon + 34, .5);
     put('../camp/cart', 0, wide / 2 + 252, horizon + 66, .78, -1);
     ger();
-    /* Two who help: first they lift poles, then they pull at ropes. */
-    if (!ending) put(covered ? '../camp/pull' : '../camp/lift', beat, wide / 2 + 292, foot + 78, .95);
+    if (!ending) help(beat);
     for (const {x, y, age: old, size} of puffs) { ctx.globalAlpha = 1 - old * .6; put('../race/dust', Math.min(3, Math.floor(old * 4)), wide / 2 + x, foot + y, size); }
     ctx.globalAlpha = 1;
     if (light.land !== '#ffffff') {
@@ -222,8 +229,8 @@ export function construct(win) {
     const box = canvas.getBoundingClientRect(), x = (clientX - box.x) / scale - wide / 2, y = (clientY - box.y) / scale - foot, free = places(state, piece);
     if (!(piece.kind in FILLS)) return 0;
     if (piece.kind === 'band') {
-      const middle = -Math.asin(within(x / GER.side, -1, 1)) / RAD / GER.place, from = at => covers(at, piece.long).reduce((sum, n) => sum - front(n), 0) / piece.long;
-      return free.sort((a, b) => Math.abs(from(a) - middle) - Math.abs(from(b) - middle))[0];
+      const off = at => Math.abs(aside(at, piece.long) - x);
+      return free.sort((a, b) => off(a) - off(b))[0];
     }
     const angle = mod(Math.atan2(-x, (y + (piece.kind === 'poles' ? 150 : 52)) / GER.flat) / RAD + GER.door, 360), across = 2 * GER.door;
     const from = (angle < across ? angle / across : 1 + (angle - across) / GER.step) - piece.long / 2, off = at => Math.abs(mod(at - from + 6, 12) - 6);
@@ -299,7 +306,7 @@ export function construct(win) {
 
   /* ---------- building ---------- */
   function middle({kind, at, long}) {
-    if (kind === 'band') return spot(-covers(at, long).reduce((sum, n) => sum + front(n), 0) / long * GER.place, GER.wall);
+    if (kind === 'band') return spot(-Math.asin(aside(at, long) / GER.side) / RAD, GER.wall);
     if (!(kind in FILLS)) return [0, -60];
     return spot((edge(at) + edge(at) + long * GER.step) / 2, kind === 'poles' ? GER.wall + 30 : 40);
   }

@@ -11,29 +11,28 @@ const ger = make('i', {className: 'ger'}, ...[0, 1, 2, 3].map(stage => { const i
 const around = () => [picture('camp/herd', 'herd'), picture('camp/cart', 'cart'), picture('camp/posts', 'posts')];
 const swaying = () => [film('khadag', 'khadag'), ...[1, 2, 3].map(n => picture(`lily-${n}`, `lily lily-${n}`))];
 
-/* A breath of wind somewhere in the sky: it comes in along a wave, winds itself up in a spiral and is gone. Then the next one, elsewhere. */
+/* A breath of wind somewhere in the sky: a pale streak that runs along a wave, lifts at its end in a small curl and is gone. Then the next
+   one, elsewhere. */
 const any = (from, to) => from + Math.random() * (to - from);
-const PASTEL = ['#f3b3c3', '#c8b4e6', '#b2dfc6', '#fbe0a0', '#a9d8f0', '#f7c9a8', '#fffaf0'];
-function line(wide, high, turns, shift) {
-  const points = [], wave = any(5, 11), run = 130;
-  for (let i = 0; i < 24; i++) points.push([run * i / 24, high + shift + wave * Math.sin(i / 4) * (1 - i / 24) ** 2]);
-  for (let a = 0; a <= turns; a += 1 / 24) {
-    const up = a / turns, r = wide * (1 - up) ** .7, turn = a * 2 * Math.PI;
-    points.push([run + r * Math.sin(turn), high + shift * (1 - up) - high * up ** 1.2 - r * .4 * (1 - Math.cos(turn))]);
+function line(wave, shift) {
+  const points = [];
+  for (let i = 0; i <= 30; i++) points.push([5 * i, 70 + shift - wave * Math.sin(i / 30 * 2.1 * Math.PI)]);
+  const [x, y] = points.at(-1);
+  for (let a = .5; a <= 8.5; a += .25) {
+    const r = 17 * (1 - a / 11);
+    points.push([x + r * Math.sin(a), y - 1.6 * a - r * (1 - Math.cos(a))]);
   }
   return `M${points.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L')}`;
 }
 function wind(late = any(0, 5)) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), first = Math.floor(any(0, PASTEL.length));
-  const wide = any(28, 40), high = any(95, 130), turns = any(3, 4.4), strands = Math.random() < .5 ? 2 : 3;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), wave = any(7, 13);
   svg.setAttribute('class', 'wind');
-  svg.setAttribute('viewBox', '0 0 180 140');
-  svg.style.cssText = `width:${any(120, 200)}px;left:${any(2, 86)}%;top:${any(3, 34)}%;--t:${any(5, 8)}s`;
-  if (Math.random() < .4) svg.style.transform = 'scaleX(-1)';
-  svg.innerHTML = Array.from({length: strands}, (_, n) => {
-    const d = line(wide * (1 - n * .22), high, turns, n * 8 - 8);
-    return [[46, 1.4], [35, 2.7], [20, 4]].map(([long, thick]) => `<path pathLength="100" d="${d}" style="--c:${PASTEL[(first + n) % PASTEL.length]};--long:${long};--wide:${thick};--late:${late + n * .18}s"/>`).join('');
-  }).join('');
+  svg.setAttribute('viewBox', '0 0 180 110');
+  svg.style.cssText = `width:${any(110, 210)}px;left:${any(2, 86)}%;top:${any(3, 34)}%;--t:${any(5, 8)}s`;
+  if (Math.random() < .25) svg.style.transform = 'scaleX(-1)';
+  /* the streak, and a scrap of it that runs ahead or behind */
+  svg.innerHTML = [[0, 1, 0], [any(-22, -14), .4, any(-.5, .7)]].map(([shift, size, after]) => [[40, 2.6], [31, 5], [18, 7]]
+    .map(([long, thick]) => `<path pathLength="100" d="${line(wave, shift)}" style="--long:${long * size};--wide:${thick * (.5 + size / 2)};--late:${late + .6 + after}s"/>`).join('')).join('');
   svg.lastElementChild.onanimationend = () => svg.replaceWith(wind());
   return svg;
 }

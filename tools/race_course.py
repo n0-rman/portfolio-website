@@ -73,7 +73,7 @@ def far():
 
 # ---------- the mounds in front of them ----------
 def hill(x, y, left, right, seed, flip=False, **more):
-    """A mound with its crest at x, y, which runs out to the left and to the right of it. Mirrored, its creases fall the other way."""
+    """A mound with its crest at x, y, which runs out to the left and to the right of it."""
     side, foot = ((1.04, 1.02), (.78, .8), (.52, .46), (.26, .13)), 128
     west, east = (right, left) if flip else (left, right)
     line = [(-west * a, y + (foot - y) * b) for a, b in side] + [(0, y)] + [(east * a, y + (foot - y) * b) for a, b in side[::-1]]
@@ -83,11 +83,11 @@ def hill(x, y, left, right, seed, flip=False, **more):
 def hills():
     wide = 1600
     crest = [(x, 117 + 5 * math.sin(math.tau * x / 800) + 3 * math.sin(math.tau * x / 320 + 1)) for x in range(-40, wide + 41, 40)]
-    far_ones = {"gold": "#dcc070", "green": "#93a352"}
-    behind = hill(372, 74, 170, 240, 3, creases=.6, flip=True, **far_ones) + hill(820, 64, 250, 190, 4, creases=0, **far_ones) + hill(1420, 70, 210, 230, 8, creases=0, **far_ones)
-    before = hill(120, 58, 330, 250, 1, creases=1) + hill(600, 66, 200, 330, 2, creases=.7, flip=True) + hill(1130, 52, 370, 240, 5, creases=1.2)
+    far_ones = {"gold": "#c9cb78", "green": "#7bab58"}
+    behind = hill(372, 74, 170, 240, 3, flip=True, **far_ones) + hill(820, 64, 250, 190, 4, **far_ones) + hill(1420, 70, 210, 230, 8, **far_ones)
+    before = hill(120, 58, 330, 250, 1) + hill(600, 66, 200, 330, 2, flip=True) + hill(1130, 52, 370, 240, 5)
     d = curve(crest) + f"L{wide + 40} 230L-40 230Z"
-    plain = shape(d, "#bdb866", None, fade("#7f9444", 0, 196, 0, 120, .95), fade("#6f8a3e", 0, 230, 0, 150, .8)) + ink(curve(crest), PINE, 2.6)
+    plain = shape(d, "#a6bf5c", None, fade("#619a42", 0, 196, 0, 120, .95), fade("#4f8d3a", 0, 230, 0, 150, .8)) + ink(curve(crest), PINE, 2.6)
     return tile(wide, 200, behind, before, [plain], strokes(3, wide, 130, 200, 8, 70, PINE, .34, 1.4))
 
 
@@ -103,7 +103,7 @@ def grass():
     wide, high = 1400, 290
     r = random.Random(11)
     sheet = f"M-20 14H{wide + 20}V{high + 20}H-20Z"
-    base = shape(sheet, "#c3bf68", None, fade("#b2b057", 0, 0, 0, high, .5, .5), fade("#8ea146", 0, 240, 0, 138, .9), fade("#6f8a3e", 0, 340, 0, 180, .9), fade(GOLD, 0, 8, 0, 50, .95)) + ink(f"M-20 14H{wide + 20}", PINE, 3.6)
+    base = shape(sheet, "#a9c25c", None, fade("#97b850", 0, 0, 0, high, .5, .5), fade("#6ea244", 0, 240, 0, 138, .9), fade("#4f8d3a", 0, 340, 0, 180, .9), fade(GOLD, 0, 8, 0, 50, .95)) + ink(f"M-20 14H{wide + 20}", PINE, 3.6)
     paths, hooves = "", ""
     for y, x in ((49, 40), (90, 210), (134, -60)):          # where many have run before, the grass is worn
         while x < wide - 60:

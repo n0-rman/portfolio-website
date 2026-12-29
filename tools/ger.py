@@ -35,7 +35,7 @@ def horns(x, y, size, colour, wide=4):
 def outside():
     """What one sees through the open door."""
     return (f'<path d="{box(190, 190, 140, 220)}" fill="#8dbcbb"/>' + grain(box(190, 190, 140, 220), fade(DEEP, 0, 180, 0, 320, .6)) + peak(232, 352, 120, 118, "violet", 7, .26) + peak(300, 352, 90, 74, "crimson", 3)
-            + mound([(180, 356), (225, 338), (275, 334), (340, 350)], 420, 3, creases=0, wide=4))
+            + mound([(180, 356), (225, 338), (275, 334), (340, 350)], 420, 3, wide=4))
 
 
 def fiddle():
@@ -102,7 +102,7 @@ def room():
     out += [shape(leaf, "#cf5a2c", BROWN, fade(RUST, 122, 430, 180, 260, .9), wide=5), ink("M176 222L134 233V310L176 300ZM176 318L134 329V408L176 396Z", OCHRE, 4), ink("M155 246V292M144 270L166 264M155 340V388M144 366L166 360", "#f6d079", 4)]
     # what hangs and stands along the wall
     out += [put(398, 392, airag_skin()), put(737, 408, fiddle(), 1.08), chest(842, 306, 142, 98), chest(990, 306, 142, 98),
-            shape(box(934, 232, 106, 74), OCHRE, BROWN, fade(RUST, 1040, 306, 950, 240, .8), wide=4.4), shape(box(945, 243, 84, 52), "#8dbcbb", BROWN, wide=3), inside(box(945, 243, 84, 52), peak(987, 298, 66, 46, "holy", 2, .4), mound([(940, 292), (985, 284), (1034, 292)], 310, 2, creases=0, wide=3))]
+            shape(box(934, 232, 106, 74), OCHRE, BROWN, fade(RUST, 1040, 306, 950, 240, .8), wide=4.4), shape(box(945, 243, 84, 52), "#8dbcbb", BROWN, wide=3), inside(box(945, 243, 84, 52), peak(987, 298, 66, 46, "holy", 2, .4), mound([(940, 292), (985, 284), (1034, 292)], 310, 2, wide=3))]
     # posts, stove and its pipe
     for x in (494, 676):
         d = box(x - 11, 62, 22, 366)

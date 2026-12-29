@@ -245,7 +245,7 @@ def test_the_wallpaper_is_not_touched():
     art = ROOT / "desktop" / "art"
     files = [art / f"{name}.webp" for name in PICTURES.split()] + sorted((art / "camp").glob("*.webp"))
     assert len(files) == 42
-    assert hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:16] == "2093cb74b0df84c8"
+    assert hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:16] == "30aa2c3dcbeda0b6"
 
 
 def test_the_wind_winds_itself_up_and_starts_again_elsewhere(browser, site):  # noqa: F811

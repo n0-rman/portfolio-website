@@ -51,7 +51,7 @@ def altar():
     hanging = box(488, 300, 224, 80)                        # a wall carpet with two horses
     out.insert(0, shape(hanging, "#8e2f24", BROWN, fade("#4d1511", 0, 380, 0, 310, .8), wide=4.4) + ink(box(497, 309, 206, 62), OCHRE, 3))
     frame = lambda x, w, h, what: shape(box(x, 380 - h, w, h), OCHRE, BROWN, fade(RUST, x + w, 380, x, 380 - h, .8), wide=4) + inside(box(x + 8, 388 - h, w - 16, h - 16), what) + ink(box(x + 8, 388 - h, w - 16, h - 16), BROWN, 2.6)
-    view = f'<path d="{box(640, 300, 90, 80)}" fill="#8dbcbb"/>' + peak(684, 372, 66, 40, "violet", 3, .3) + mound([(630, 366), (680, 358), (740, 366)], 384, 2, creases=0, wide=3)
+    view = f'<path d="{box(640, 300, 90, 80)}" fill="#8dbcbb"/>' + peak(684, 372, 66, 40, "violet", 3, .3) + mound([(630, 366), (680, 358), (740, 366)], 384, 2, wide=3)
     family = f'<path d="{box(470, 300, 90, 80)}" fill="#ead9b0"/>' + "".join(ink(f"M{x} {y}V380", tone, 17) + f'<circle cx="{x}" cy="{y - 11}" r="7.4" fill="#dfa070" stroke="{BROWN}" stroke-width="2.4"/>' for x, y, tone in ((497, 352, "#3a74a8"), (519, 355, "#3f8d74"), (508, 367, "#c4453c")))
     out += [frame(476, 66, 60, family), frame(648, 74, 56, view)]
     out.append(shape(parts([(560, 380), (554, 366), (570, 362)], [(570, 362), (586, 366), (580, 380)], [(580, 380), (560, 380)]), "#e8b13c", BROWN, wide=3) + shape(parts([(563, 362), (570, 340)], [(570, 340), (577, 362)], [(577, 362), (563, 362)]), FLAME, RUST, wide=2.4))

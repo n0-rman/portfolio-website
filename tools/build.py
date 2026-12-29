@@ -9,7 +9,7 @@ cut out. `parts` packs them into one picture and writes down in desktop/games/bu
 """
 import math, sys
 
-from camp import HAIR
+from camp import BLUE, HAIR, person
 from ger import hammers, horns
 from paint import (BROWN, CREAM, DEEP, FLAME, OCHRE, PINE, ROOT, RUST, SKY, SLATE, Chrome, Image,
                    clear, curve, defs, fade, grain, ink, inside, mound, paint, parts, peak, put, sheet, shape, spiral, tuft)
@@ -167,11 +167,7 @@ def canvas():
 
 
 def ropes():
-    out = rope(FRONT_SPANS, 66, 5.6, "#e6d3a0", SIDE + 8) + rope(FRONT_SPANS, 34, 5.6, "#e6d3a0", SIDE + 8)
-    for a, b in ((20, 62), (62, 20), (-20, -62), (-62, -20)):
-        d = curve([at(a, HUB + 2, TOP), at((a + b) / 2, 138, 160), at(b, SIDE + 12, WALL - 4)])
-        out += ink(d, HAIR, 4.6) + ink(d, "#e6d3a0", 2.2)
-    return out
+    return rope(FRONT_SPANS, 66, 5.6, "#e6d3a0", SIDE + 8) + rope(FRONT_SPANS, 34, 5.6, "#e6d3a0", SIDE + 8)
 
 
 def flap():
@@ -182,8 +178,9 @@ def flap():
     return (ink(pipe, HAIR, 15) + ink(pipe, SLATE, 9) + ink(f"M{X + 14} {y - 50}H{X + 30}", HAIR, 6) + shape(d, "#2f7fae", "#143b5c", fade("#174a70", X + 60, y + 30, X - 30, y, .9), wide=4) + inside(d, ink(d, CREAM, 11), ink(d, "#2f7fae", 8.4)) + horns(X, y + 16, 26, CREAM, 3.6))
 
 
-# ---------- the ornament over the eave: seven places on the front ----------
-PLACE = 156 / 7
+# ---------- the ornament over the eave: seven places on the front, from one side of the ger to the other ----------
+EAVE = (10.5, 32, 55, 90)                                   # where they end, in degrees to both sides of the door; at the sides one sees them from the edge
+rim = lambda half: math.copysign(EAVE[int(abs(half))], half)
 
 
 def wave(x, y, size, colour, wide):
@@ -201,12 +198,13 @@ GROUND = {"hammer": ("#2f6f9e", "#143b5c"), "horns": ("#a8321f", "#48120c"), "wa
 
 def trim(kind, n):
     """Place n of the ornament, -3 to 3 from left to right."""
-    a, b = -(n - .5) * PLACE, -(n + .5) * PLACE
+    a, b = -rim(n - .5), -rim(n + .5)
+    turn = math.degrees(math.asin((math.sin(math.radians(rim(n - .5))) + math.sin(math.radians(rim(n + .5)))) / 2))
     fill, line = GROUND[kind]
     d = face(a, b, WALL - 4, WALL + 13, SIDE + 13, SIDE - 18)
-    x, y = at(-n * PLACE, SIDE - 2, WALL + 4.500)
-    thin = max(.42, math.cos(math.radians(n * PLACE)))
-    lean = -math.degrees(math.atan(FLAT * math.tan(math.radians(n * PLACE)))) * .8
+    x, y = at(-turn, SIDE - 2, WALL + 4.500)
+    thin = max(.42, math.cos(math.radians(turn)))
+    lean = -math.degrees(math.atan(FLAT * math.tan(math.radians(turn)))) * .8
     return shape(d, fill, line, wide=3) + inside(d, f'<g transform="translate({x:.1f} {y:.1f}) rotate({lean:.1f}) scale({thin:.2f} 1)">{motif(kind, 0, 0, 11)}</g>')
 
 
@@ -259,7 +257,7 @@ def pack():
     target = ROOT / "desktop" / "art" / "build" / "parts.webp"
     whole.save(target, quality=78, method=6)
     lines = ",\n".join(f"  '{name}': {spots[name]}" for name in SPRITES)
-    geometry = f"export const GER = {{side: {SIDE}, flat: {FLAT}, wall: {WALL}, hub: {HUB}, top: {TOP}, door: {DOOR}, step: {STEP:.4f}, place: {PLACE:.4f}}};"
+    geometry = f"export const GER = {{side: {SIDE}, flat: {FLAT}, wall: {WALL}, hub: {HUB}, top: {TOP}, door: {DOOR}, step: {STEP:.4f}, eave: {list(EAVE)}}};"
     (ROOT / "desktop" / "games" / "build" / "parts.js").write_text(f"/* Written by tools/build.py. The ger in units, and for each part of it: x, y, width and height in parts.webp, 2 pixels a unit, and where its\n   upper left corner is, in units from the middle of the floor. */\n{geometry}\nexport const PARTS = {{\n{lines},\n}};\n")
     print(whole.size, target.stat().st_size // 1024, "KB")
 
@@ -291,6 +289,11 @@ def kinds():
     return [mini(door(), 36, 9, .44), flat_wall(10, 12, 52, 36, 10), coil("#f0d9a0"), mini(crown(), 36, 142, .54), bundle, roll, mini(roof(), 36, 53, .145), folded, coil("#b98a4a"), mini(flap(), 36, 122, .44), strip]
 
 
+def hold():
+    """He who helps, and what he has ready: a sheet for every kind."""
+    return [put(80, 140, person(BLUE, ((-16, -49), (-42, -50)), lean=-4, nod=4, elbow=-1, over=put(-62, -98, what, .86))) for what in kinds()]
+
+
 def built():
     """The whole ger."""
     return "".join((floor(), canvas(), ropes(), *(trim(kind, n) for kind, n in zip(("horns", "hammer", "hammer", "horns", "hammer", "hammer", "horns"), range(-3, 4))), door(), flap()))
@@ -298,13 +301,13 @@ def built():
 
 def medal():
     """0: the ger stands. 1: the same in fewest moves, with a khadag under it."""
-    scene = lambda sky_: (grain(FIELD, fade(sky_, 0, 20, 0, 120, .9)) + inside(FIELD, peak(56, 124, 74, 76, "violet", 7, .3), peak(150, 124, 82, 62, "gold", 4), mound([(0, 126), (60, 116), (130, 118), (200, 128)], 200, 5, creases=0, wide=3),
+    scene = lambda sky_: (grain(FIELD, fade(sky_, 0, 20, 0, 120, .9)) + inside(FIELD, peak(56, 124, 74, 76, "violet", 7, .3), peak(150, 124, 82, 62, "gold", 4), mound([(0, 126), (60, 116), (130, 118), (200, 128)], 200, 5, wide=3),
              f'<g transform="translate(100 146) scale(.27)"><g transform="translate({-X} {-Y})">{built()}</g></g>', *(tuft(x, y, 12, x) for x, y in ((48, 168), (92, 176), (150, 170)))))
     scarf = shape(parts([(6, 158), (50, 170), (100, 166)], [(100, 166), (150, 170), (194, 158)], [(194, 158), (186, 174), (194, 188)], [(194, 188), (150, 194), (100, 186)], [(100, 186), (50, 194), (6, 188)], [(6, 188), (14, 174), (6, 158)]), SKY, "#143b5c", fade("#174a70", 0, 196, 0, 166, .8), wide=4) + horns(100, 177, 14, CREAM, 2.6)
     return [disc("#5c9aa6", (CREAM, SKY), "#8dbcbb", PINE) + scene(DEEP), disc(RUST, (OCHRE, CREAM), "#f6c26a", BROWN) + scene(FLAME) + scarf]
 
 
-LAYERS = {"tiles": lambda: (44, 60, tiles()), "kinds": lambda: (72, 60, kinds()), "medal": lambda: (200, 200, medal())}
+LAYERS = {"tiles": lambda: (44, 60, tiles()), "kinds": lambda: (72, 60, kinds()), "hold": lambda: (120, 150, hold()), "medal": lambda: (200, 200, medal())}
 
 if __name__ == "__main__":
     (ROOT / "desktop" / "art" / "build").mkdir(exist_ok=True)

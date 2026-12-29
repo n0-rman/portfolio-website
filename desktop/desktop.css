@@ -64,10 +64,10 @@ a{color:var(--link)}
 @keyframes south{from{transform:translateX(105vw)}to{transform:translateX(-18vw)}}
 .flames{animation:turn 160s linear infinite}
 @keyframes turn{to{rotate:1turn}}
-/* the wind (scene.js): a stroke runs along its line and up the spiral at the end; three strokes on each other make it thin at both ends */
-.wind{position:absolute;overflow:visible;fill:none;stroke-linecap:round;opacity:.95}
+/* the wind (scene.js): a stroke runs along its line; three strokes on each other make it thin at both ends */
+.wind{position:absolute;overflow:visible;fill:none;stroke:#d3dbd6;stroke-linecap:round;opacity:.8}
 [data-theme=dark] .wind{opacity:.45}
-.wind path{stroke:var(--c);stroke-width:var(--wide);stroke-dasharray:var(--long) 300;stroke-dashoffset:calc(var(--long)*1px + 2px);animation:blow var(--t) var(--late) cubic-bezier(.35,.1,.5,.9) both}
+.wind path{stroke-width:var(--wide);stroke-dasharray:var(--long) 300;stroke-dashoffset:calc(var(--long)*1px + 2px);animation:blow var(--t) var(--late) cubic-bezier(.35,.1,.5,.9) both}
 @keyframes blow{from{stroke-dashoffset:calc(var(--long)*.5px + 24px)}to{stroke-dashoffset:calc(var(--long)*.5px - 124px)}}
 
 /* the painting; what stands on it is placed in the painting's units: left edge, lower edge, width */
@@ -82,9 +82,9 @@ a{color:var(--link)}
 @keyframes flow{to{background-position-x:114.2857%}}
 .mist{animation:mist var(--t) ease-in-out infinite alternate}
 @keyframes mist{from{transform:translateX(-16%)}to{transform:translateX(22%)}}
-/* aduu: they come round the hill of the camp and are gone behind the hill of the ovoo */
+/* aduu: they come round the hill of the camp and are gone behind the hill of the ovoo; both hills and the ovoo are cut out here */
 .plain{position:absolute;inset:0;clip-path:var(--between)}
-.plain{--between:polygon(0.0% 0.0%,0.0% 65.0%,2.5% 62.9%,6.7% 60.8%,10.8% 60.0%,15.0% 59.2%,19.2% 60.9%,23.3% 62.5%,27.1% 66.2%,30.8% 70.0%,33.3% 75.0%,35.8% 80.0%,36.7% 85.6%,37.5% 91.2%,37.5% 97.5%,37.5% 100.0%,59.2% 100.0%,59.4% 99.4%,59.6% 95.0%,60.6% 90.6%,61.7% 86.2%,64.4% 81.4%,67.1% 76.5%,71.0% 72.0%,75.0% 67.5%,79.6% 64.1%,84.2% 60.8%,88.8% 59.8%,93.3% 58.8%,97.5% 60.6%,100.0% 62.5%,100.0% 0.0%)}
+.plain{--between:polygon(0.0% 0.0%,0.0% 65.0%,2.5% 62.9%,6.7% 60.8%,10.8% 60.0%,15.0% 59.2%,18.2% 60%,19.8% 53.6%,23.5% 53.6%,26.4% 65.5%,27.1% 66.2%,30.8% 70.0%,33.3% 75.0%,35.8% 80.0%,36.7% 85.6%,37.5% 91.2%,37.5% 97.5%,37.5% 100.0%,59.2% 100.0%,59.4% 99.4%,59.6% 95.0%,60.6% 90.6%,61.7% 86.2%,64.4% 81.4%,67.1% 76.5%,71.0% 72.0%,75.0% 67.5%,79.6% 64.1%,84.2% 60.8%,88.8% 59.8%,93.3% 58.8%,97.5% 60.6%,100.0% 62.5%,100.0% 0.0%)}
 .gallop{--x:1980;--y:512;--w:250;--beat:.62s;animation:gallop 46s 9s linear infinite backwards}
 @keyframes gallop{from{transform:none}40%,to{transform:translateX(-680%)}}
 .herd{--x:1395;--y:548;--w:168}.cart{--x:1938;--y:664;--w:186}.posts{--x:1866;--y:790;--w:290}
@@ -120,8 +120,8 @@ a{color:var(--link)}
   .sun,.moon{left:52%;top:13%;height:auto;width:44%}.cloud{top:calc(26% + var(--y)/3);width:calc(var(--w)*2.2vw)}.cranes{top:25%;width:29%}
   .stars{inset:18% 0 auto;height:60%;object-position:67% 0}
   .land{inset:25% 0 0;--across:760;--down:1000;--at:.5}.ground:not(.peaks){--art:url(art/land-tall.webp)}.peaks{inset:11.5% auto auto -66%;width:260%}
-  .river{--x:210;--y:1006;--w:500;aspect-ratio:500/490;background-image:url(art/river-tall.webp)}.plain{--between:polygon(0.0% 0.0%,0.0% 57.0%,0.4% 57.1%,6.0% 57.2%,12.4% 58.0%,19.2% 59.2%,25.1% 60.9%,29.4% 63.5%,33.7% 66.2%,35.3% 70.8%,36.8% 75.5%,37.4% 80.7%,37.6% 86.3%,37.5% 92.0%,37.2% 98.0%,36.8% 100.0%,58.7% 100.0%,57.9% 98.0%,57.1% 92.0%,57.1% 86.9%,57.6% 82.1%,58.6% 77.7%,60.9% 73.9%,63.2% 70.0%,68.8% 67.1%,74.4% 64.2%,80.8% 62.2%,87.6% 60.6%,94.0% 59.7%,99.6% 59.8%,100.0% 60.0%,100.0% 0.0%)}
-  .gallop{--x:640;--y:566;--w:150}.mist{--w:190!important;--x:20!important;--y:470!important}.mist+.mist{--x:520!important;--y:430!important}.mist+.mist+.mist{display:none}
+  .river{--x:210;--y:1006;--w:500;aspect-ratio:500/490;background-image:url(art/river-tall.webp)}.plain{--between:polygon(0.0% 0.0%,0.0% 57.0%,0.4% 57.1%,6.0% 57.2%,12.4% 58.0%,14.1% 58.1%,15.9% 56.2%,18.1% 56.2%,18.1% 52.7%,16.7% 49.8%,16.7% 47.7%,22.8% 47.7%,23% 50.3%,21.3% 52.7%,21.3% 56.2%,23.5% 56.2%,29% 62.5%,29.4% 63.5%,33.7% 66.2%,35.3% 70.8%,36.8% 75.5%,37.4% 80.7%,37.6% 86.3%,37.5% 92.0%,37.2% 98.0%,36.8% 100.0%,58.7% 100.0%,57.9% 98.0%,57.1% 92.0%,57.1% 86.9%,57.6% 82.1%,58.6% 77.7%,60.9% 73.9%,63.2% 70.0%,68.8% 67.1%,74.4% 64.2%,80.8% 62.2%,87.6% 60.6%,94.0% 59.7%,99.6% 59.8%,100.0% 60.0%,100.0% 0.0%)}
+  .gallop{--x:640;--y:566;--w:150}.mist{--w:190!important;--x:20!important;--y:410!important}.mist+.mist{--x:520!important;--y:370!important}.mist+.mist+.mist{display:none}
   .camel-2,.z.far{display:none!important}
   .herd{--x:560;--y:588;--w:104}.cart{--x:452;--y:966;--w:118}.posts{--x:545;--y:992;--w:186}.khadag{--x:116;--y:581;--w:182}
   .camel{--x:48;--y:808;--w:205}.camel.asleep{--x:44;--w:240}.z.near{--x:62;--y:770;--w:26}

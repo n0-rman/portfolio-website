@@ -285,15 +285,14 @@ def curve_at(points, t):
     return ax + (bx - ax) * (t - i), ay + (by - ay) * (t - i)
 
 
-def mound(top, floor, seed, gold="#dfae49", green="#7d9440", dark=PINE, creases=1.0, wide=5):
-    """A round hill as the steppe painters see it: golden on top, green at its foot, a dark line along the crest that runs in
-    creases down the slope, and short strokes of grass."""
+def mound(top, floor, seed, gold="#c6c24e", green="#5b963c", dark=PINE, wide=5):
+    """A round hill as the steppe painters see it: the sun on its top, green below, a dark line along the crest and short strokes of grass."""
     r = random.Random(seed)
     (x0, _), (x1, _) = top[0], top[-1]
     d = curve(top) + f"L{x1} {floor}L{x0} {floor}Z"
-    sx, sy = min(top, key=lambda p: p[1])
+    sy = min(y for _, y in top)
     deep = floor - sy
-    out = [shape(d, gold, None, fade(green, 0, floor, 0, sy + deep * .12, 1), fade(green, 0, floor, 0, sy + deep * .4, 1), fade(dark, 0, floor + deep * .2, 0, sy + deep * .6, .75), fade("#f6d98a", 0, sy, 0, sy + deep * .22, .8))]
+    out = [shape(d, gold, None, fade(green, 0, floor, 0, sy + deep * .12, 1), fade(green, 0, floor, 0, sy + deep * .4, 1), fade(dark, 0, floor + deep * .2, 0, sy + deep * .6, .75), fade("#f0e08a", 0, sy, 0, sy + deep * .2, .7))]
     grass, y = "", sy + 16
     while y < floor:                                        # rows of grass, thinner towards the viewer
         x = x0 + r.uniform(0, 40)
@@ -304,18 +303,6 @@ def mound(top, floor, seed, gold="#dfae49", green="#7d9440", dark=PINE, creases=
             x += r.uniform(22, 60)
         y += r.uniform(10, 15)
     lines = [ink(grass, dark, 1.8, 'opacity=".42"'), ink(curve([(x, y + 12 + 3 * math.sin(x / 40)) for x, y in top]), dark, 2.2, 'opacity=".55" stroke-dasharray="90 16 40 22"')]
-    def crease(x, y, angle, long, thick, forks=1):
-        """A fold of the ground: a stroke that starts at the crest and runs out downhill, with a side stroke or two."""
-        bend = r.uniform(.25, .5) * (1 if angle < math.pi / 2 else -1)
-        points = [(x, y)]
-        for k in range(5):
-            x, y = x + math.cos(angle + bend * k) * long / 5, y + math.sin(angle + bend * k) * long / 5
-            points.append((x, y))
-        up, low = [(px, py) for px, py in points], [(px + thick * (1 - k / 5) * .8, py + thick * (1 - k / 5) * .6) for k, (px, py) in enumerate(points)]
-        side = "".join(crease(*points[k], angle + turn, long * .5, thick * .7, 0) for k, turn in ((1, -.7), (2, .6))) if forks else ""
-        return f'<path d="{parts(up, low[::-1])}" fill="{dark}" stroke="{dark}" stroke-width="1.4" stroke-linejoin="round"/>' + side
-    if creases:
-        lines += [crease(sx + dx, sy + 3, math.pi / 2 + turn, deep * .36 * creases * size, 7 * size) for dx, turn, size in ((0, .25, 1), (-70 * creases, .8, .7), (78 * creases, -.8, .75))]
     return "".join(out) + inside(d, *lines) + ink(curve(top), dark, wide)
 
 
@@ -528,12 +515,12 @@ def land():
     out = [
         mound([(1520, 520), (1690, 452), (1830, 388), (1960, 344), (2050, 338), (2150, 372), (2290, 436), (2460, 480)], 640, 1),
         mound([(-60, 440), (60, 386), (170, 338), (250, 330), (350, 366), (480, 426), (620, 470), (780, 510)], 640, 2),
-        mound([(600, 520), (710, 474), (800, 428), (870, 412), (950, 436), (1030, 474), (1120, 520)], 600, 3, gold="#d9b558", creases=.8),
-        mound([(1040, 526), (1160, 478), (1290, 424), (1400, 392), (1480, 398), (1590, 442), (1720, 490), (1860, 530)], 640, 4, gold="#d9b558", creases=.9),
-        mound([(-40, 500), (300, 506), (700, 500), (1068, 480), (1400, 500), (1800, 510), (2440, 500)], 830, 5, gold="#b9b465", green="#7f9444", creases=0, wide=3),
+        mound([(600, 520), (710, 474), (800, 428), (870, 412), (950, 436), (1030, 474), (1120, 520)], 600, 3, gold="#cdc552"),
+        mound([(1040, 526), (1160, 478), (1290, 424), (1400, 392), (1480, 398), (1590, 442), (1720, 490), (1860, 530)], 640, 4, gold="#cdc552"),
+        mound([(-40, 500), (300, 506), (700, 500), (1068, 480), (1400, 500), (1800, 510), (2440, 500)], 830, 5, gold="#a3bd58", green="#5f9a42", wide=3),
         water(*RIVER),
         # the hill of the ovoo on the left, the hill of the camp on the right; who stands on them is a layer of its own
-        mound(NEAR, 830, 6, gold="#d6b14f", green="#7c9440", creases=0), mound(NEAR_RIGHT, 830, 7, gold="#d6b14f", green="#839440", creases=0),
+        mound(NEAR, 830, 6, gold="#aabf4a", green="#4f9039"), mound(NEAR_RIGHT, 830, 7, gold="#aabf4a", green="#549339"),
         put(520, 540, ovoo(), .78)]
     out += [tuft(x, y, size, i) for i, (x, y, size) in enumerate(((700, 590, 32), (1470, 742, 26), (1392, 806, 40), (2230, 560, 30), (2330, 600, 38), (300, 560, 30), (120, 580, 36), (820, 650, 26)))]
     out += [feather_grass(x, 830, h, lean, i) for i, (x, h, lean) in enumerate(((2250, 200, 90), (2330, 260, 120), (80, 260, 100), (10, 200, 80)))]
@@ -548,9 +535,9 @@ TALL_RIGHT = [(446, 1040), (432, 900), (440, 790), (480, 700), (580, 632), (700,
 def land_tall():
     """The same valley for a phone held upright: the river comes straight towards us."""
     out = [
-        mound([(-200, 560), (-60, 500), (70, 470), (190, 492), (300, 536), (400, 570)], 700, 1, creases=.8), mound([(340, 570), (470, 510), (600, 470), (720, 486), (900, 540)], 700, 4, creases=.8),
-        mound([(-40, 548), (200, 552), (366, 526), (560, 550), (800, 546)], 1040, 5, gold="#b9b465", green="#7f9444", creases=0, wide=3), water(*RIVER_TALL),
-        mound(TALL, 1040, 6, gold="#d6b14f", green="#7c9440", creases=0), mound(TALL_RIGHT, 1040, 7, gold="#d6b14f", green="#839440", creases=0),
+        mound([(-200, 560), (-60, 500), (70, 470), (190, 492), (300, 536), (400, 570)], 700, 1), mound([(340, 570), (470, 510), (600, 470), (720, 486), (900, 540)], 700, 4),
+        mound([(-40, 548), (200, 552), (366, 526), (560, 550), (800, 546)], 1040, 5, gold="#a3bd58", green="#5f9a42", wide=3), water(*RIVER_TALL),
+        mound(TALL, 1040, 6, gold="#aabf4a", green="#4f9039"), mound(TALL_RIGHT, 1040, 7, gold="#aabf4a", green="#549339"),
         put(150, 636, ovoo(), .52), tuft(190, 700, 30, 1), tuft(690, 640, 32, 4), tuft(640, 1040, 90, 21), tuft(360, 1040, 60, 24)]
     return 760, 1000, "".join(out)
 

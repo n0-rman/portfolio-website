@@ -278,7 +278,7 @@ def field():
     wide, high = 1400, 300
     r = random.Random(21)
     sheet = f"M-20 9H{wide + 20}V{high + 20}H-20Z"
-    base = shape(sheet, "#b9bb60", None, fade("#a9ae55", 0, 0, 0, high, .5, .5), fade("#86a046", 0, 230, 0, 70, .95), fade("#5f8038", 0, 360, 0, 150, .95), fade(GOLD, 0, 4, 0, 40, .8))
+    base = shape(sheet, "#a3c158", None, fade("#93b84e", 0, 0, 0, high, .5, .5), fade("#66a043", 0, 230, 0, 70, .95), fade("#458335", 0, 360, 0, 150, .95), fade(GOLD, 0, 4, 0, 40, .8))
     lane = lambda k: parts([(700 - 3 * k, 9), (696 - 7 * k, 60), (694 - 34 * k, 160), (700 - 84 * k, 330)], [(700 - 84 * k, 330), (700 + 84 * k, 330)], [(700 + 84 * k, 330), (712 + 34 * k, 160), (703 + 7 * k, 60), (700 + 3 * k, 9)], [(700 + 3 * k, 9), (700 - 3 * k, 9)])
     worn = "".join(grain(lane(k), fade("#d8cb84", 700, 340, 700, 0, .26, .42)) for k in (1.15, .9, .65))
     blades, y = [], 24.0
@@ -313,7 +313,7 @@ def master():
 def row():
     """Not yet: the row still stands."""
     line = "#2b3f4a"
-    sky = f'<path d="{FIELD}" fill="#8dbcbb"/>' + grain(FIELD, fade("#3f8f99", 100, 20, 100, 92, .95)) + peak(62, 100, 74, 52, "violet", 9, .2) + peak(140, 102, 88, 62, "holy", 2, .42) + mound([(16, 102), (60, 94), (110, 97), (150, 92), (190, 100)], 190, 3, creases=0, wide=3)
+    sky = f'<path d="{FIELD}" fill="#8dbcbb"/>' + grain(FIELD, fade("#3f8f99", 100, 20, 100, 92, .95)) + peak(62, 100, 74, 52, "violet", 9, .2) + peak(140, 102, 88, 62, "holy", 2, .42) + mound([(16, 102), (60, 94), (110, 97), (150, 92), (190, 100)], 190, 3, wide=3)
     tall = "".join(put(x, 146 - h * 29, small(-30, -54, sur(x == 100, False), 1, 1.25), .72) for x in (32, 66, 100, 134, 168) for h in (0, 1))
     mark = ink(curve([(20, 156), (100, 160), (180, 156)]), "#fbf4e2", 3.4)
     return disc("#94a6ae", ("#e3eaea", SKY), "#8dbcbb", line) + inside(FIELD, sky, ground(100, 144, 80), tall, mark) + ink(FIELD, line, 3.4)
@@ -321,7 +321,7 @@ def row():
 
 def uukhai():
     """All three rounds: the old man sings."""
-    back = f'<path d="{FIELD}" fill="#f6d99c"/>' + grain(FIELD, fade(FLAME, 100, 20, 100, 110, .9)) + mound([(16, 138), (60, 126), (110, 130), (190, 122)], 200, 3, creases=0, wide=3) + put(48, 142, ger(4), .11)
+    back = f'<path d="{FIELD}" fill="#f6d99c"/>' + grain(FIELD, fade(FLAME, 100, 20, 100, 110, .9)) + mound([(16, 138), (60, 126), (110, 130), (190, 122)], 200, 3, wide=3) + put(48, 142, ger(4), .11)
     man = small(100, 220, guest(FOLK["olive"], ((-35, -104), (32, -108)), True), 1.36, 1.1)
     return disc("#8a4a26", ("#e3b06a", "#c47a3a"), "#f3cf8e", BROWN) + inside(FIELD, back, man) + ink(FIELD, BROWN, 3.4)
 

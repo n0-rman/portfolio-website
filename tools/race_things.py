@@ -407,7 +407,7 @@ def five():
     line, wood, silver = "#3a1c10", "#a8602c", "#e3eaea"
     at = lambda a, far=0: (100 + (112 + far) * math.sin(math.radians(a)), 194 - (112 + far) * math.cos(math.radians(a)))
     crest = [at(a) for a in range(-44, 45, 8)]
-    hill = mound(crest, 200, 6, creases=0, wide=3.4)
+    hill = mound(crest, 200, 6, wide=3.4)
     run = "".join(put(*at(a, far), racer(t, *coat), size, turn=a * .8) for a, far, t, size, coat in ((-29, 1, .06, .8, BAY), (29, 1, .02, .8, BLACK), (-14.5, 0, -.05, .84, DUN), (14.5, 0, .08, .84, RED_ONE), (0, -2, 0, .92, WHITE)))
     end = lambda way: shape(parts([(100 + way * 40, 149), (100 + way * 52, 151), (100 + way * 64, 160)], [(100 + way * 64, 160), (100 + way * 54, 168), (100 + way * 49, 180)], [(100 + way * 49, 180), (100 + way * 30, 172), (100 + way * 8, 165)], [(100 + way * 8, 165), (100 + way * 40, 149)]), SILK, INDIGO, fade("#174a70", 100 + way * 14, 164, 100 + way * 50, 168, .9), wide=3)
     silk = end(-1) + end(1) + shape(parts([(56, 152), (100, 144), (144, 152)], [(144, 152), (122, 166), (100, 169), (78, 166), (56, 152)]), SKY, INDIGO, fade("#174a70", 100, 172, 100, 148, .9), wide=3)
@@ -426,7 +426,7 @@ def home():
     twin = lambda draw: draw(lambda x: x) + draw(lambda x: 224 - x)
     sky = (f'<path d="{FIELD}" fill="#f6d99c"/>' + grain(FIELD, fade(FLAME, 100, 20, 100, 104, .85)) + shape(ring(45, 88, 13, 13, 14), "#dc5a2a", RUST, fade("#8e2f24", 45, 104, 45, 80, .8), wide=2.6)
            + peak(88, 122, 58, 40, "violet", 9) + peak(34, 122, 50, 34, "crimson", 12) + peak(146, 124, 88, 78, "holy", 2, .42)
-           + mound([(16, 124), (44, 116), (84, 114), (130, 118), (190, 112)], 200, 3, creases=0, wide=3))
+           + mound([(16, 124), (44, 116), (84, 114), (130, 118), (190, 112)], 200, 3, wide=3))
     path = shape(parts([(84, 186), (72, 166), (55, 154), (61, 142), (57, 130)], [(57, 130), (62, 130)], [(62, 130), (69, 142), (68, 152), (92, 160), (124, 186)], [(124, 186), (84, 186)]), "#f0dba6", None, fade("#c98f4c", 100, 186, 60, 130, .8))
     puff = curve([(61, 107), (64, 100), (59, 93), (64, 85), (60, 77)])
     smoke, tent = ink(puff, BROWN, 5.4) + ink(puff, CREAM, 3), put(59, 129, ger(4), .115)
