@@ -1,12 +1,12 @@
 /* Naadam, the rules of the race: ten horses, how strong they still are and what lies in their way. No page, no clock and no chance
    that cannot be repeated: the same seed and the same keys give the same race. view.js draws it. Lengths in units, time in seconds. */
-export const LANES = 3;
+const LANES = 3;
 
 /* gap: the room between two rows of trouble; pairs: how often a row blocks two lanes; price: how often a bonus is hard to get;
    steep: the hills; pace, skill: the others from the weakest to the best, how fast their horses are and how well they ride. */
 export const RACES = [
-  {id: 'daaga', name: 'Daaga', what: 'two-year-olds', km: 12, length: 15600, gap: [820, 1150], pairs: 0, price: 0, steep: .08, pace: [.9, 1.06], skill: [0, .5]},
-  {id: 'shudlen', name: 'Sh\u00fcdlen', what: 'three-year-olds', km: 14, length: 17800, gap: [730, 1010], pairs: .25, price: .2, steep: .105, pace: [.93, 1.09], skill: [.15, .65]},
+  {id: 'daaga', name: 'Daaga', what: 'two-year-olds', km: 12, length: 15600, gap: [820, 1150], pairs: 0, price: 0, steep: .08, pace: [.83, 1.09], skill: [0, .6]},
+  {id: 'shudlen', name: 'Sh\u00fcdlen', what: 'three-year-olds', km: 14, length: 17800, gap: [730, 1010], pairs: .25, price: .2, steep: .105, pace: [.9, 1.12], skill: [.1, .7]},
   {id: 'khyazaalan', name: 'Khyazaalan', what: 'four-year-olds', km: 17, length: 20200, gap: [650, 890], pairs: .4, price: .3, steep: .125, pace: [.95, 1.11], skill: [.3, .8]},
   {id: 'soyoolon', name: 'Soyoolon', what: 'five-year-olds', km: 22, length: 22600, gap: [570, 790], pairs: .5, price: .4, steep: .145, pace: [.97, 1.115], skill: [.5, .95]},
   {id: 'ikhnas', name: 'Ikh nas', what: 'six and older', km: 25, length: 24800, gap: [500, 700], pairs: .6, price: .45, steep: .165, pace: [.95, 1.13], skill: [.65, 1]},
@@ -20,8 +20,8 @@ const COST = 13, REST = 8.5, TRIP = 12, DRINK = 30;
 export const READY = 30;
 /* Seconds of a stumble and of flying; how far the forelegs are ahead of x. */
 const STUN = .7, BOOST = 2.2, REACH = 45;
-/* Where they stand before the start: lane, x, off. No nose is over the line at 250, and nobody hides the player's horse. */
-const LINE_UP = [[1, 0, 0], [0, -185, 4], [0, -70, -5], [0, 40, 6], [0, 140, -3], [1, -240, 3], [1, -125, -6], [1, 125, 5], [2, -190, -4], [2, 120, 7]];
+/* Where they stand before the start: lane, x. No nose is over the line at 250, and nobody hides the player's horse. */
+const LINE_UP = [[1, 0], [0, -185], [0, -70], [0, 40], [0, 140], [1, -240], [1, -125], [1, 125], [2, -190], [2, 120]];
 
 const within = (n, low, high) => Math.max(low, Math.min(high, n));
 const ease = t => { t = within(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -77,14 +77,14 @@ function course({length, gap, pairs, price}, first, roll) {
 export function start(race, seed) {
   let count = 0;
   const own = RACES[race], roll = (from = 0, to = 1) => from + (to - from) * chance(seed, race, count++), turn = Math.floor(roll(0, 9));
-  const horse = ([lane, x, off]) => ({x, lane, y: lane, off, v: 0, pace: 1, stamina: 100, spent: false, gallop: false, boost: 0, stun: 0, lee: false, done: null, under: null, late: 0, at: 0});
+  const horse = ([lane, x]) => ({x, lane, y: lane, v: 0, pace: 1, stamina: 100, spent: false, gallop: false, boost: 0, stun: 0, lee: false, done: null, under: null, late: 0, at: 0});
   /* The nine others are spread evenly from weak to strong, but who is strong changes from race to race. Mostly the strong ones reach for airag and khadag. */
   const rival = i => {
     const rank = ((i * 4 + turn) % 9 + roll()) / 9, from = ([weak, best]) => weak + (best - weak) * rank, skill = from(own.skill), low = roll(3, 25);
     return {pace: from(own.pace), sight: .55 + .43 * skill, feel: 400 * skill, look: roll(330, 480), low, high: low + roll(20, 65), nerve: roll(25, 38), late: roll(.02, .35), want: .3 * rank ** 3, resting: false, home: false, think: 0, wants: -1};
   };
   const waves = [[.65, 400], [.28, 230], [.07, 110]].map(([part, long]) => [part * own.steep * long, long, roll(0, 2 * Math.PI)]);
-  return {race, seed, time: -2.4, length: own.length, over: false, horses: LINE_UP.map((place, i) => ({...horse(place), ...i && rival(i)})), waves, ...course(own, !race, roll), khadags: 0};
+  return {race, seed, time: -2.4, length: own.length, over: false, horses: LINE_UP.map((place, i) => ({...horse(place), ...i && rival(i)})), waves, ...course(own, !race, roll)};
 }
 
 /* What one of the others presses: the same keys as the player. It has a feeling for hills, rests from `low` to `high`, lets go in water
@@ -111,10 +111,9 @@ function steer({seed, time, things, ground, horses}, h, i) {
 }
 
 function move(state, h, i, press, seconds, events) {
-  const tell = type => events.push({type, horse: i}), free = h.done === null, was = h.x;
-  const lane = within(h.lane + (free ? press.lane : 0), 0, LANES - 1);
-  if (lane !== h.lane) { h.lane = lane; tell('lane'); }
-  h.y += within((lane - h.y) * 10, -4, 4) * seconds;
+  const tell = (type, kind) => events.push({type, kind, horse: i}), free = h.done === null, was = h.x;
+  h.lane = within(h.lane + (free ? press.lane : 0), 0, LANES - 1);
+  h.y += within((h.lane - h.y) * 10, -4, 4) * seconds;
 
   /* The next horse ahead in this lane keeps the wind off; the others do not ride into it. */
   const front = Math.min(...state.horses.map(({x, y}) => x > h.x && Math.abs(y - h.y) < .5 ? x - h.x : Infinity)), pace = h.pace * (i && front < 80 ? .92 : 1);
@@ -129,7 +128,7 @@ function move(state, h, i, press, seconds, events) {
 
   /* A horse that still runs fast still tires, so letting go for a moment wins nothing. While it flies it rests, while it stumbles it does not. */
   const effort = flies ? 0 : h.gallop ? 1 : within((h.v - canter) / (gallop - canter), 0, 1);
-  if (free && !h.stun) h.stamina = within(h.stamina + ((1 - effort) * REST * (h.spent && press.gallop ? .6 : 1) - effort * COST * (1 + up * 5) * (h.lee ? .5 : 1) * (under === 'sand' ? 2.4 : 1)) * seconds, 0, 100);
+  if (free && !h.stun) h.stamina = within(h.stamina + ((1 - effort) * REST * (h.spent ? press.gallop ? .6 : 1.4 : 1) - effort * COST * (1 + up * 5) * (h.lee ? .5 : 1) * (under === 'sand' ? 2.4 : 1)) * seconds, 0, 100);
   h.boost = Math.max(0, h.boost - seconds);
   h.stun = Math.max(0, h.stun - seconds);
 
@@ -138,11 +137,11 @@ function move(state, h, i, press, seconds, events) {
   for (let n = h.at; free && state.things[n]?.x < h.x + REACH; n++) {
     const thing = state.things[n], {kind, x, taken} = thing, aside = Math.abs(h.y - thing.lane);
     if (trips(kind)) {
-      if (!flies && was + REACH <= x && aside < .45) { h.stun = STUN; h.stamina = Math.max(0, h.stamina - TRIP); tell('trip'); }
+      if (!flies && was + REACH <= x && aside < .45) { h.stun = STUN; h.stamina = Math.max(0, h.stamina - TRIP); tell('trip', kind); }
     } else if (!taken && aside < .6 && (!i || h.wants === n)) {
       thing.taken = true;
       if (kind === 'airag') h.stamina = Math.min(100, h.stamina + DRINK);
-      else { h.boost = BOOST; h.stun = 0; if (!i) state.khadags++; }
+      else { h.boost = BOOST; h.stun = 0; }
       tell(kind);
     }
   }

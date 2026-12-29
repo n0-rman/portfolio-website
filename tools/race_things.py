@@ -18,11 +18,11 @@ SILK, INDIGO, STONE, MILK = "#5fa8cf", "#143b5c", "#262347", "#fffdf4"
 poly = lambda *points: "M" + "L".join(f"{x} {y}" for x, y in points) + "Z"
 
 
-def cut(what):
+def cut(what, rim=CREAM):
     """A pale edge, as if the thing were cut out of paper: it has to be seen in time."""
-    defs.append(f'<filter id="cut" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.7"/><feComponentTransfer result="far"><feFuncA type="linear" slope="14" intercept="-1.6"/></feComponentTransfer>'
-                f'<feFlood flood-color="{CREAM}"/><feComposite in2="far" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
-    return f'<g filter="url(#cut)">{what}</g>'
+    defs.append(f'<filter id="cut{rim[1:]}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.7"/><feComponentTransfer result="far"><feFuncA type="linear" slope="14" intercept="-1.6"/></feComponentTransfer>'
+                f'<feFlood flood-color="{rim}"/><feComposite in2="far" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
+    return f'<g filter="url(#cut{rim[1:]})">{what}</g>'
 
 
 def ground(x, y, wide, colour="#4a5424", strong=.9):
@@ -30,7 +30,7 @@ def ground(x, y, wide, colour="#4a5424", strong=.9):
     return f'<g transform="translate({x} {y}) scale(1 .13)">{grain(ring(0, 0, wide, wide), spot(colour, 0, 0, wide, strong))}</g>'
 
 
-def calm(what, strong=.74, haze=.12):
+def calm(what, strong=.9, haze=.05):
     """Takes some of the colour away, so that the riders in front of it stay the brightest."""
     row = lambda own, tone: " ".join(f"{(1 - haze) * ((1 - strong) * grey + strong * (i == own)):.3f}" for i, grey in enumerate((.3, .59, .11))) + f" 0 {haze * tone:.3f} "
     defs.append(f'<filter id="calm" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feColorMatrix values="{row(0, .93)}{row(1, .87)}{row(2, .68)}0 0 0 1 0"/></filter>')
@@ -77,7 +77,7 @@ def hole():
     rim, mouth = curve([(6, 42), (17, 49.5), (45, 53), (73, 49.5), (83, 42), (73, 35), (45, 32), (17, 35)], True), ring(45, 41, 31, 8.2)
     clods = [shape(poly((x - a, y + 1), (x - 1, y - a), (x + a, y), (x + 1, y + a * .8)), earth, line, wide=2) for x, y, a in ((10, 25, 3.4), (79, 23, 3.6), (73, 13, 3), (17, 15, 2.8))]
     front = "M0-20H90V41H76" + curve([(76, 41), (67, 46.6), (45, 49.2), (23, 46.6), (14, 41)], start="L") + "H0Z"
-    return 90, 60, cut(shape(heap, earth, line, fade(dark, 45, 48, 45, 24, .9), wide=2.8) + "".join(clods) + shape(rim, earth, line, fade(dark, 45, 58, 45, 44, .9), wide=2.8) + shape(mouth, "#1d0d07", line, wide=2.4) + inside(front, put(45, 40.6, marmot(), .95)) + sprig(14, 51, 12, 3) + sprig(73, 51, 12, 5))
+    return 90, 60, cut(shape(heap, earth, line, fade(dark, 45, 48, 45, 24, .9), wide=2.8) + "".join(clods) + shape(rim, earth, line, fade(dark, 45, 58, 45, 44, .9), wide=2.8) + shape(mouth, "#1d0d07", line, wide=2.4) + inside(front, put(45, 40.6, marmot(), .95)) + sprig(14, 51, 12, 3) + sprig(73, 51, 12, 5), "#35180d")
 
 
 def stone():
@@ -89,7 +89,7 @@ def stone():
     big = rock([(21, 50), (17, 37), (23, 21), (33, 9), (43, 7), (52, 18), (55, 33), (58, 50)], [(14, 40), (22, 20), (33, 8), (43, 7), (37, 20), (29, 33), (24, 44)], [(43, 7), (54, 16), (60, 52), (42, 52), (45, 34), (37, 20)], "M43 7L37 20L45 34L42 50M37 20L29 33L24 44", ((27, 27, 4, "#e9a13a"), (32, 17, 2.6, "#d8d27a"), (49, 27, 3.2, "#e9a13a")))
     right = rock([(52, 51), (52, 39), (60, 29), (71, 26), (79, 35), (84, 51)], [(50, 40), (60, 28), (71, 26), (67, 35), (56, 42)], [(71, 26), (81, 34), (86, 52), (70, 52), (72, 42), (67, 35)], "M71 26L67 35L72 42L70 51M67 35L56 42", ((61, 34, 3, "#d8d27a"), (77, 41, 3.4, "#e9a13a")))
     small = rock([(6, 52), (8, 41), (17, 34), (27, 39), (32, 52)], [(6, 43), (17, 34), (27, 39), (19, 43), (9, 46)], [(27, 39), (34, 54), (19, 54), (19, 43)], "M27 39L19 43L19 52M19 43L9 46", ((14, 40, 2.8, "#e9a13a"),))
-    return 90, 60, ground(45, 51, 42) + cut(big + right + small + sprig(41, 54, 12, 2) + sprig(77, 53, 11, 4))
+    return 90, 60, ground(45, 51, 42) + cut(big + right + small + sprig(41, 54, 12, 2) + sprig(77, 53, 11, 4), STONE)
 
 
 def cup(x, y, a, deep, foot, sign="", wide=3):
@@ -160,11 +160,11 @@ def gate(n):
     pole = box(69, 34, 12, 282)
     turns = ink("".join(f"M66 {y}L84 {y - 13}" for y in range(56, 330, 26)), SKY if n else RUST, 7)
     tones = (("#c4453c", "#7c1f26"), ("#e8b13c", "#a5622a"), ("#3f8d74", "#1d5147")) if n else (("#e8b13c", "#a5622a"), ("#3f8d74", "#1d5147"), ("#c4453c", "#7c1f26"))
-    flags = "".join(flag(70, y, long, high, *tone, wave=y / 90) for y, long, high, tone in ((28, 60, 40, tones[0]), (76, 54, 34, tones[1]), (118, 46, 28, tones[2])))
+    flags = "".join(flag(70, y, long, high, *tone, wave=y / 90) for y, long, high, tone in ((28, 60, 40, tones[0]), (76, 54, 34, tones[1]), (118, 46, 28, tones[2]))[:1 if n else 3])
     silk = ribbon([(74, 164), (58, 174), (44, 168), (30, 186), (12, 182)], 22, SILK, INDIGO, "#174a70") + ribbon([(74, 166), (62, 186), (50, 192), (40, 212), (24, 220)], 22, SKY, INDIGO, "#174a70")
     stones = "".join(shape(ring(x, y, a, a * .7, 7), "#a7aca6", "#3f4648", fade(SLATE, x + a, y + a, x - 3, y - 5, .8), wide=2.8) for x, y, a in ((58, 311, 11), (92, 311, 11), (75, 314, 12)))
     return (ground(75, 316, 42) + flags + shape(pole, OCHRE, BROWN, fade(RUST, 84, 0, 68, 0, .8), wide=4) + inside(pole, turns) + ink(pole, BROWN, 3.6) + shape(ring(75, 24, 8, 10, 10), "#e8b13c", BROWN, fade(RUST, 84, 34, 70, 18, .8), wide=3.4)
-            + silk + shape(box(66, 157, 18, 12), SKY, INDIGO, wide=3) + stones)
+            + ("" if n else silk + shape(box(66, 157, 18, 12), SKY, INDIGO, wide=3)) + stones)
 
 
 # ---------- the guests ----------
@@ -280,14 +280,15 @@ def maikhan():
     return "".join(out)
 
 
-def crowd():
-    up, wave, clap, give = ((-26, -100), (24, -104)), ((-22, -112), (17, -46)), ((-11, -68), (3, -70)), ((-17, -62), (9, -60))
+def crowd(n):
+    """Two pictures: what is in the air goes up and down."""
+    up, wave, clap, give = (((-26, -100), (24, -104)), ((-22, -112), (17, -46)), ((-11, -68), (3, -70)), ((-17, -62), (9, -60))) if n else (((-22, -90), (29, -112)), ((-31, -103), (17, -46)), ((-17, -70), (9, -73)), ((-17, -62), (9, -60)))
     on_the_grass = ((-22, -20), (18, -22))
     bowl = put(-4, -72, shape(ring(0, 0, 11, 3, 10), MILK, DEEP, wide=2.2) + cup(0, 0, 11, 9, 4, wide=2.4))
     scraper = ink("M12-44L17-8", BROWN, 6.4) + ink("M12-44L17-9", "#ecd2a0", 3)                 # khusuur, for the sweat of the horse
     silk = shape(parts([(-24, -66), (-8, -56), (8, -56), (21, -66)], [(21, -66), (31, -50), (26, -26)], [(26, -26), (18, -28)], [(18, -28), (20, -46), (15, -54), (0, -45), (-18, -54), (-22, -44), (-24, -24)], [(-24, -24), (-32, -24)], [(-32, -24), (-33, -46), (-24, -66)]), SKY, INDIGO, fade("#174a70", 0, -20, 0, -62, .8), wide=2.6)
     pennant = ink("M-22-108L-28-172", BROWN, 4) + shape(poly((-28, -172), (-62, -162), (-26, -150)), "#e8b13c", BROWN, wide=2.6)
-    lifted = put(0, -99, guest(FOLK["girl"], ((-27, -92), (27, -96))), .6)
+    lifted = put(0, -99 - 5 * n, guest(FOLK["girl"], ((-27, -92), (27, -96))), .6)
     legs = "".join(limb([(way * 17, -91), (way * 15, -76), (way * 11, -62)], 8, "#e0a53c", BROWN) + put(way * 12, -46, boot(0, 0), .8, flip=way > 0) for way in (-1, 1))
     riding = put(2, -92, guest(FOLK["boy"], ((-24, -108), (22, -112)), low=True), .62) + legs          # his feet are in the hands of the man
     tents = put(136, 200, ger(4), .62) + put(762, 200, ger(4), .56) + put(440, 203, maikhan(), 1.12)
@@ -301,7 +302,7 @@ def crowd():
         (366, 210, .96, 0, guest(F["teal"], ((-13, -112), (13, -112)), held=lifted)), (404, 211, .88, 3, guest(F["gold"], up)), (446, 213, .92, 0, guest(F["grey"], on_the_grass, True, True)), (486, 213, .66, 0, guest(F["mint"], ((-24, -80), (20, -84)), True, True)), (518, 214, .62, -5, guest(F["girl"], up)),
         (558, 210, .94, 0, guest(F["plum"], give, over=bowl)), (700, 210, .96, 0, guest(F["navy"], ((-9, -58), (12, -58)), held=riding)), (742, 210, .9, 4, guest(F["rose"], wave, over=pennant)), (776, 213, .66, -4, guest(F["kid"], clap)), (806, 213, .9, 0, guest(F["green"], on_the_grass, True, True)), (866, 212, .62, -5, guest(F["girl"], ((-22, -112), (17, -50))))):
         people.append((y, put(x, y, what, size, turn=lean)))
-    return 900, 230, calm("".join(ground(x, 209, 116) for x in (140, 295, 450, 605, 760)) + tents + poles + "".join(what for _, what in sorted(people, key=lambda p: p[0])), .9, .07)
+    return calm("".join(ground(x, 209, 116) for x in (140, 295, 450, 605, 760)) + tents + poles + "".join(what for _, what in sorted(people, key=lambda p: p[0])), .9, .07)
 
 
 # ---------- what one rides past ----------
@@ -448,10 +449,16 @@ def home():
     return disc("#8a4a26", ("#e3b06a", "#c47a3a"), "#f3cf8e", BROWN) + inside(FIELD, sky, path, smoke, tent, ground(112, 170, 34)) + ink(FIELD, BROWN, 3.4) + horse_ + fore + twin(leg) + shape(rump, fill, line, fade(dark, 112, 144, 112, 104, .9), wide=3.2) + tail + felt + twin(thigh) + child
 
 
+def streamer(n):
+    """What flies behind the child while the khadag carries the horse: one wave in 4 pictures."""
+    way = lambda shift, low: [(206 - i * 25, 34 + low + math.sin(n / 4 * math.tau - i * .9 + shift) * (2 + i * 1.6)) for i in range(8)]
+    return ribbon(way(1.3, 9), 20, SILK, INDIGO, "#174a70") + ribbon(way(0, -5), 24, SKY, INDIGO, "#174a70")
+
+
 LAYERS = {
-    "hole": hole, "stone": stone, "airag": airag, "khadag": scarf, "dust": lambda: (90, 60, [dust(n) for n in range(4)]), "splash": lambda: (90, 60, [splash(n) for n in range(3)]),
-    "crowd": crowd, "gate": lambda: (150, 330, [gate(n) for n in range(2)]), "wayside": lambda: (330, 200, [wayside(n) for n in range(5)]), "medal": lambda: (200, 200, [winner(), five(), home()]),
+    "streamer": lambda: (212, 76, [streamer(n) for n in range(4)]), "hole": hole, "stone": stone, "airag": airag, "khadag": scarf, "dust": lambda: (90, 60, [dust(n) for n in range(4)]), "splash": lambda: (90, 60, [splash(n) for n in range(3)]),
+    "crowd": lambda: (900, 230, [crowd(n) for n in range(2)]), "shadow": lambda: (170, 30, ground(85, 15, 76, "#4a5424", .8)), "gate": lambda: (150, 330, [gate(n) for n in range(2)]), "wayside": lambda: (330, 200, [wayside(n) for n in range(5)]), "medal": lambda: (200, 200, [winner(), five(), home()]),
 }
 
 if __name__ == "__main__":
-    paint({f"race/{name}": layer for name, layer in LAYERS.items()}, [f"race/{name}" for name in sys.argv[1:]], 1.4)
+    paint({f"race/{name}": layer for name, layer in LAYERS.items()}, [f"race/{name}" for name in sys.argv[1:]], 2, 2)

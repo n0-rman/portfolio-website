@@ -21,7 +21,7 @@ def tile(width, height, *rows):
     """A sheet whose right end runs on into its left one. The rows, from back to front, are drawn three times, one width apart, so that
     whatever crosses an edge comes in again on the other side; a row in a list is as broad as the sheet and drawn once. The two filters of
     picture() are taken over with a noise that repeats with the width: lines tremble alike at both ends, and there is no seam to hide."""
-    page = picture(width, height, "")
+    page = picture(width, height, "", 2)
     for name in ("grain", "hand"):
         steps = re.search(rf'<filter id="{name}"[^>]*>(.*?)</filter>', page, re.S)[1]
         steps = re.sub(r'(<feTurbulence [^>]*?)( result="\w+")?/>', rf'\1 stitchTiles="stitch" x="0" y="-20" width="{width}" height="{height + 40}"/><feTile\2/>', steps)
@@ -110,7 +110,7 @@ def grass():
             long = min(r.uniform(260, 420), wide - 60 - x)
             back = [(x + long * k, y - 4 * math.sin(math.pi * k) * r.uniform(.6, 1.3)) for k in (0, .15, .35, .55, .8, 1)]
             front = [(x + long * k, y + 4 * math.sin(math.pi * k) * r.uniform(.6, 1.3)) for k in (.86, .6, .4, .2)]
-            paths += f'<path d="{curve([*back, *front], True)}" fill="#d3c47a" opacity=".6"/>'
+            paths += grain(curve([(a, y + (b - y) * 2.1) for a, b in (*back, *front)], True), fade("#ddcc88", 0, y + 10, 0, y - 10, .5, .5))
             for _ in range(int(long / 46)):
                 a, b = x + long * r.uniform(.12, .88), y + r.uniform(-1.5, 2)
                 hooves += f"M{a:.1f} {b:.1f}q2.4 -3 4.8 0"
@@ -121,7 +121,14 @@ def grass():
     pebbles = "".join(flat_stone(x + dx, y + dy, w, x + dx, "#cfc8ac", 1.3) for x, y in ((330, 194), (860, 238), (1180, 168), (70, 252), (590, 30), (1060, 31)) for dx, dy, w in ((0, 0, 9), (10, 3, 6), (-8, 4, 5)))
     clumps = "".join(small(x, y, tuft(0, 0, 40, x), s, .5) for x, y, s in ((140, 214, .5), (392, 176, .42), (610, 198, .46), (926, 176, .42), (1086, 226, .52), (1348, 236, .54), (540, 280, .6), (820, 284, .6)))
     edge = "".join(small(x, 16, tuft(0, 0, 30, i), s, .5) for i, (x, s) in enumerate((r.uniform(0, wide), r.uniform(.28, .5)) for _ in range(24)))
-    return tile(wide, high, [base], paths, ink(hooves, "#8f7d3c", 1.5, 'opacity=".5"'), strokes(5, wide, 32, 146, 7.5, 74, "#7c8840", .55), strokes(6, wide, 152, high, 11, 80, "#4f6b34", .6, 1.8), flowers + pebbles + clumps + edge)
+    # between the lanes nobody runs: there it stands higher. The two rows go up and down with the hills, so one sees where a lane goes
+    rows, x = "", 0
+    while x < wide:
+        for y in (68, 111):
+            a, b, s = x + r.uniform(-5, 5), y + r.uniform(-2, 2), r.uniform(.8, 1.3) * (1 if y < 100 else 1.25)
+            rows += f"M{a:.1f} {b:.1f}q{-1 * s:.1f} {-4 * s:.1f} {-4 * s:.1f} {-6 * s:.1f}M{a + 1:.1f} {b:.1f}q{.4 * s:.1f} {-5 * s:.1f} {1.4 * s:.1f} {-9 * s:.1f}M{a + 2:.1f} {b:.1f}q{2 * s:.1f} {-4 * s:.1f} {5.4 * s:.1f} {-6 * s:.1f}"
+        x += 20
+    return tile(wide, high, [base], paths, ink(rows, "#5f7431", 1.7, 'opacity=".85"'), ink(hooves, "#8f7d3c", 1.5, 'opacity=".5"'), strokes(5, wide, 32, 146, 7.5, 74, "#7c8840", .55), strokes(6, wide, 152, high, 11, 80, "#4f6b34", .6, 1.8), flowers + pebbles + clumps + edge)
 
 
 # ---------- right in front of the viewer ----------
@@ -229,7 +236,17 @@ def stream():
     return 260, 190, sunk(d, "#7a5228", water, 5) + ink(d, PINE, 2.6) + stones + grown
 
 
-LAYERS = {"far": far, "hills": hills, "grass": grass, "reeds": reeds, "marsh": marsh, "sand": sand, "stream": stream}
+def chalk():
+    """The line in the grass, sprinkled by hand, from the far edge to the viewer. It leans as the noses stand when all are level."""
+    r = random.Random(2)
+    side = lambda a, b: [(a + (b - a) * k + r.uniform(-1.4, 1.4) * (.4 + k), 1 + 247 * k) for k in (0, .1, .2, .32, .44, .56, .68, .8, .9, 1)]
+    left, right, wider = side(14, 75), side(21, 86), lambda run, out: [(x + out, y) for x, y in run]
+    band = lambda out: parts(wider(left, -out), [(left[-1][0] - out, 248), (right[-1][0] + out, 248)], wider(right, out)[::-1], [(right[0][0] + out, 1), (left[0][0] - out, 1)])
+    return 90, 250, grain(band(3.4), fade("#fbf4e2", 0, 250, 0, 0, .75, .55)) + f'<path d="{band(0)}" fill="#fbf4e2"/>' + grain(band(0), fade("#b3a675", 30, 250, 110, 0, .55, .3))
+
+
+twin = lambda draw: lambda: [draw()[2], put(420, 0, draw()[2], flip=True)]            # a row that blocks two lanes must not show the same patch twice
+LAYERS = {"far": far, "hills": hills, "grass": grass, "reeds": reeds, "marsh": lambda: (420, 52, twin(marsh)()), "sand": lambda: (420, 52, twin(sand)()), "stream": stream, "line": chalk}
 
 def seam(name):
     """How far the two ends of a tile are apart, measured by the step between any two neighbouring columns: 1 is like everywhere else."""
@@ -241,6 +258,6 @@ def seam(name):
 
 if __name__ == "__main__":
     wanted = sys.argv[1:] or list(LAYERS)
-    paint({f"race/{name}": LAYERS[name] for name in wanted}, None, 1.4)
+    paint({f"race/{name}": LAYERS[name] for name in wanted}, None, 2, 2)
     for name in {"far", "hills", "grass", "reeds"} & set(wanted):
         assert seam(name) < 2, f"{name} no longer runs on into itself: {seam(name):.1f}"

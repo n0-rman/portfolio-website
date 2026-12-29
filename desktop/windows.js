@@ -115,7 +115,12 @@ function place(el, x, y) {
   el.style.left = Math.round(Math.min(Math.max(x, 60 - el.offsetWidth), w - 60)) + 'px';
   el.style.top = Math.round(Math.min(Math.max(y, 0), h - 28)) + 'px';
 }
-addEventListener('resize', () => wins.forEach(w => place(w.el, w.el.offsetLeft, w.el.offsetTop)));
+/* When the browser gets smaller the windows come back into sight. The numbers are those of a window that is neither maximized nor, on a phone, as large as the screen. */
+addEventListener('resize', () => wins.forEach(({el, dialog}) => {
+  if (phone.matches && !dialog) return;
+  const {w, h} = room(), at = side => parseFloat(el.style[side]);
+  place(el, Math.max(0, Math.min(at('left'), w - at('width'))), Math.min(at('top'), h - (at('height') || el.offsetHeight)));
+}));
 
 /* Follows the pointer until it is let go. Frames would swallow its moves, so they do not listen meanwhile. */
 function follow(e, move, done) {

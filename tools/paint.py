@@ -95,11 +95,11 @@ def spiral(x, y, r, turns=1.4, start=0.0, way=1):
              y + r * (1 - .86 * i / steps) * math.sin(start + way * i / 10 * math.tau)) for i in range(steps + 1)]
 
 
-def picture(width, height, body):
+def picture(width, height, body, fine=1):
     """The whole sheet. Two filters make it look made by hand: lines tremble a little, and shade breaks up into grain."""
     page = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><defs>
       <filter id="grain" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="8"/>
+        <feTurbulence type="fractalNoise" baseFrequency="{.62 * fine:g}" numOctaves="3" seed="8"/>
         <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.9 0 0 0 -.45" result="noise"/>
         <feComposite in="SourceAlpha" in2="noise" operator="arithmetic" k2="2.6" k3="2.2" k4="-2.05" result="dots"/>
         <feComponentTransfer in="SourceGraphic" result="solid"><feFuncA type="linear" slope="60"/></feComponentTransfer>
@@ -107,8 +107,8 @@ def picture(width, height, body):
       <filter id="hand" filterUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}" color-interpolation-filters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="2" seed="3" result="slow"/>
         <feDisplacementMap in="SourceGraphic" in2="slow" scale="10" xChannelSelector="R" yChannelSelector="G" result="moved"/>
-        <feTurbulence type="fractalNoise" baseFrequency=".28" numOctaves="2" seed="5" result="quick"/>
-        <feDisplacementMap in="moved" in2="quick" scale="2.6" xChannelSelector="G" yChannelSelector="R"/></filter>
+        <feTurbulence type="fractalNoise" baseFrequency="{.28 * fine:g}" numOctaves="2" seed="5" result="quick"/>
+        <feDisplacementMap in="moved" in2="quick" scale="{2.6 / fine:g}" xChannelSelector="G" yChannelSelector="R"/></filter>
       {"".join(defs)}</defs><g{'' if 'id="plain"' in body else ' filter="url(#hand)"'}>{body}</g></svg>"""
     return page
 
@@ -612,7 +612,7 @@ LAYERS = {
 }
 
 
-def paint(layers, names, sharp=None):
+def paint(layers, names, sharp=None, fine=1):
     """Every layer is (width, height, picture), or a list of pictures: the frames of a movement, which are set side by side. Each frame
     is drawn on a sheet of its own, so that the trembling of the lines is the same in all of them."""
     chrome = Chrome()
@@ -625,7 +625,7 @@ def paint(layers, names, sharp=None):
             chrome.ask("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=scale, mobile=False)
             sheets = []
             for frame in frames:
-                chrome.js(f"document.documentElement.innerHTML = '<body style=\"margin:0\"></body>'; document.body.innerHTML = {picture(width, height, frame)!r}; 1")
+                chrome.js(f"document.documentElement.innerHTML = '<body style=\"margin:0\"></body>'; document.body.innerHTML = {picture(width, height, frame, fine)!r}; 1")
                 sheets.append(Image.open(BytesIO(b64decode(chrome.ask("Page.captureScreenshot", format="png")["data"]))).convert("RGBA"))
             defs.clear()
             image = Image.new("RGBA", (sheets[0].width * len(sheets), sheets[0].height))

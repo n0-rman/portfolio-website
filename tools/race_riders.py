@@ -14,7 +14,7 @@ from itertools import pairwise
 from camp import HAIR, SKIN, cos, sin
 from paint import BROWN, OCHRE, ROOT, SKY, SLATE, curve, curve_at, fade, grain, ink, inside, paint, parts, put, shape, spiral, spot
 
-STEP = 28
+STEP, CANTER = 28, 18
 
 
 # ---------- bones and what is on them ----------
@@ -279,13 +279,24 @@ def ride(who, pose, t, legs, lean, seat=0.0, wind=1):
     return "".join(out) + ink(strap, HAIR, 2) + ink(stick, HAIR, 4.8) + ink(stick, "#d08a45", 2.2) + sleeve(body(.6, -23.4), hand, dress, False) + fist(hand)
 
 
-def leap(who, i):
-    """Picture i of the leap."""
+def leap(who, i, slow=False):
+    """Picture i of the leap. `slow`: of the canter, which is shorter and lower; the neck is up and the child sits."""
+    step, (rise, pitch, tuck, up, down) = CANTER if slow else STEP, LEAP[i]
     def foot(table, lands, toe):
         p = (i - lands) % 8
-        return table[p], toe - STEP * p if p < 3 else None
+        if p > 2:
+            return (table[p][0] * (.8 if slow else 1), *table[p][1:]), None
+        return (*table[p][:2], *(a * step / STEP for a in table[p][2:])), toe - STEP + step - step * p
     legs = foot(HIND, 0, -1), foot(HIND, 1, 3), (*foot(FORE, 3, 65), ELBOW[i - 3]), (*foot(FORE, 4, 69), ELBOW[i - 4])
+    if slow:
+        return ride(who, (rise * .5, pitch, tuck * .6, up + 10, down + 6), i / 8, legs, 17 + 4 * cos(i / 8 - .42), .6 * cos(i / 8 - .5), .55)
     return ride(who, LEAP[i], i / 8, legs, 38 + 5 * cos(i / 8 - .42), 1.5 * cos(i / 8 - .5))
+
+
+def trip(who):
+    """A foot in a hole: the forelegs fold, the nose goes down, the child sits back."""
+    legs = ((0, 40, -26), -38), ((0, 48, -18), -20), ((52, -64, -96), None, ELBOW[0]), ((34, -84, -112), None, ELBOW[3])
+    return ride(who, (-13, -17, 6, 16, 44), 0, legs, 6, 0, .7)
 
 
 def stand(who):
@@ -314,9 +325,9 @@ DRESS = [
     dict(silk="#f07d26", dark="#a94413", line="#511d07", vest="#3a6b4c", seam="#143024", trim="#fbf0d4", sign="bird", braid=False),
 ]
 
-LAYERS = {f"rider-{n}": lambda n=n: (230, 190, [put(108, 178, leap(n, i)) for i in range(8)]) for n in range(6)}
+LAYERS = {f"rider-{n}": lambda n=n: (230, 190, [put(108, 178, what) for what in (*(leap(n, i, slow) for slow in (False, True) for i in range(8)), trip(n))]) for n in range(6)}
 LAYERS["stand"] = lambda: (230, 190, [put(108, 178, stand(n)) for n in range(6)])
 
 if __name__ == "__main__":
     (ROOT / "desktop" / "art" / "race").mkdir(exist_ok=True)
-    paint({f"race/{name}": layer for name, layer in LAYERS.items()}, [f"race/{name}" for name in sys.argv[1:]], 1.4)
+    paint({f"race/{name}": layer for name, layer in LAYERS.items()}, [f"race/{name}" for name in sys.argv[1:]], 2, 2)

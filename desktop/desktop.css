@@ -30,7 +30,7 @@
 
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{background:#5b9ba6;color:var(--ink);font:var(--small)/1.35 var(--ui);user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{background:#5b9ba6;color:var(--ink);font:var(--small)/1.35 var(--ui);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
@@ -158,14 +158,15 @@ a{color:var(--link)}
 .max::before{inset:4px;border:1px solid;border-top-width:3px}
 .maximized .max::before{inset:7px 7px 3px 3px;border-top-width:2px}.maximized .max::after{inset:3px 3px 7px 7px;border:1px solid;border-top-width:2px}
 .cap.close::before,.cap.close::after{left:3px;top:8.5px;width:13px;height:2px;background:currentColor;transform:rotate(45deg)}.cap.close::after{transform:rotate(-45deg)}
-.body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;background:var(--face);user-select:text}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;background:var(--face);-webkit-user-select:text;user-select:text}
 .maximized{inset:0!important;width:100%!important;height:100%!important;padding:0;border-radius:0}
 .maximized .title{margin:0;border-radius:0}.maximized .edge{display:none}
 .edge{position:absolute;touch-action:none}
 .n,.s{left:8px;right:8px;height:5px}.w,.e{top:8px;bottom:8px;width:5px}.n,.nw,.ne{top:-2px}.s,.sw,.se{bottom:-2px}.w,.nw,.sw{left:-2px}.e,.ne,.se{right:-2px}
 .nw,.ne,.sw,.se{width:12px;height:12px}.nw,.ne{height:6px}
 .dragging iframe{pointer-events:none}
-.dragging{user-select:none}
+/* Safari begins to mark words in the title although that is `none` */
+.dragging *{-webkit-user-select:none!important;user-select:none!important}
 .ghost{position:fixed;z-index:9;background:var(--title);pointer-events:none}
 @media(max-width:767px){
   .win:not(.dialog){inset:4px!important;width:auto!important;height:auto!important}
@@ -215,7 +216,7 @@ noscript p{position:fixed;inset:0;display:grid;place-content:center;color:#fff;f
 /* folders: tools on top, the files, a status line */
 .tools{display:flex;align-items:center;gap:var(--s2);padding:4px 6px;border-bottom:1px solid var(--lo)}
 .tools .btn{min-width:52px}
-.address{flex:1;min-width:0;padding:4px 6px;border:1px solid var(--edge);background:var(--field);overflow-wrap:anywhere;user-select:text}
+.address{flex:1;min-width:0;padding:4px 6px;border:1px solid var(--edge);background:var(--field);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .files{flex:1;min-height:0;overflow:auto;background:var(--field)}
 .items{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;padding:12px}
 .item.on span,.item:focus-visible span{background:var(--pick);color:#fff;text-shadow:none}
@@ -340,7 +341,7 @@ legend{padding:0 4px;color:var(--group-ink)}
 @media(max-width:767px){#icons{right:8px;bottom:auto;flex-flow:row wrap;justify-content:space-between}}
 
 /* Grandma's Aaruul: a print like the wallpaper. Flat colour, an ink line, edges that a knife has cut and not a ruler */
-.game{--line:#56230f;--sheet:#f8edd2;--ochre:#e9a13a;--rust:#a5431a;--deep:#235a66;--cut:9px 6px 11px 5px/6px 11px 5px 9px;position:relative;overflow:hidden auto;background:var(--deep);color:#3a1a0a;user-select:none;font-size:max(12px,var(--small))}
+.game{--line:#56230f;--sheet:#f8edd2;--ochre:#e9a13a;--rust:#a5431a;--deep:#235a66;--cut:9px 6px 11px 5px/6px 11px 5px 9px;position:relative;overflow:hidden auto;background:var(--deep);color:#3a1a0a;-webkit-user-select:none;user-select:none;font-size:max(12px,var(--small))}
 .stage{position:relative;flex:none;aspect-ratio:13/7;overflow:hidden;background:url(art/game/ger.webp) 0 0/100%;container-type:inline-size}
 .stage i,.panel i,.taste i{display:block}
 .folk{position:absolute;left:63.42%;top:29.52%;width:36.75%;height:66.67%;background:url(art/game/folk.webp) 0 0/300% 100%}
@@ -388,7 +389,7 @@ legend{padding:0 4px;color:var(--group-ink)}
 }
 
 /* Naadam race: the picture fills what the panel leaves. Its own print colours are those of .game */
-.race{overflow:hidden;touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.race{overflow:hidden;touch-action:none;-webkit-touch-callout:none}
 .steppe{position:relative;flex:1 1 auto;min-height:0;aspect-ratio:780/454;overflow:hidden}.steppe canvas{position:absolute;inset:0;width:100%;height:100%}
 .course{position:absolute;left:12px;right:12px;top:8px;height:28px;border:2px solid var(--line);border-radius:var(--cut);background:var(--sheet);overflow:hidden}
 .course svg{position:absolute;inset:0;width:100%;height:100%}.course path{fill:#a9b455;stroke:#1f4a38;stroke-width:2;vector-effect:non-scaling-stroke}
@@ -397,7 +398,8 @@ legend{padding:0 4px;color:var(--group-ink)}
 .course .flag{left:auto;right:9px;top:2px;width:2px;height:18px;border:0;border-radius:0;background:var(--line)}
 .course .flag::after{content:"";position:absolute;right:2px;top:0;width:15px;height:10px;background:var(--rust);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
 .race .board{left:12px;top:44px;gap:14px}.rank{min-width:72px}.rank b{display:inline-block;transform-origin:100% 60%;font:700 19px/1 var(--caption);color:var(--rust)}.time{min-width:44px;font-variant-numeric:tabular-nums}
-.halt{display:grid;place-items:center;width:24px;height:24px;margin:-4px -8px -4px 0}.halt::before{content:"";width:5px;height:14px;border:solid var(--line);border-width:0 4px}
+.halt{display:grid;place-items:center;width:24px;height:24px;margin:-4px -8px -4px 0}@media(pointer:coarse){.race{--tap:44px}.halt{width:44px;height:44px;margin:-12px -8px -12px 0}}
+.halt::before{content:"";width:5px;height:14px;border:solid var(--line);border-width:0 4px}
 .call{position:absolute;inset:22% 0 auto;text-align:center;color:var(--rust);font:700 max(44px,64*var(--u))/1 var(--caption);-webkit-text-stroke:.14em var(--sheet);paint-order:stroke fill;pointer-events:none}.call.go{color:#2b77b0;scale:1.25}
 .word{position:absolute;left:0;top:0;padding:3px 9px;border:2px solid var(--line);border-radius:var(--cut);background:var(--sheet);font:700 max(14px,14*var(--u))/1.2 var(--caption);white-space:nowrap;visibility:hidden;pointer-events:none}.word.on{visibility:visible}
 .race .panel{flex:none;grid-template-columns:auto 1fr auto;gap:0 20px;align-items:center;touch-action:none}
@@ -406,27 +408,28 @@ legend{padding:0 4px;color:var(--group-ink)}
 .meter{position:relative;grid-column:1/-1;height:26px;border:2px solid var(--line);border-radius:var(--cut);background:#12343d;overflow:hidden}
 .fill{display:block;height:100%;background:#93a944;transform-origin:0 50%;transition:transform .1s linear,background-color .2s}[data-mood=low] .fill{background:#e9a13a}[data-mood=spent] .fill{background:#c4501c}[data-mood=flies] .fill{background:#4b97cc}
 .mark{position:absolute;left:calc(var(--ready)*100%);top:0;bottom:0;width:3px;margin-left:-1px;background:var(--sheet)}
-.mood{color:#ffd58a}.lee{padding:0 8px;border:2px solid var(--line);border-radius:var(--cut);background:var(--ochre);color:#3a1a0a;opacity:0}.lee.on{opacity:1}
-.game .chu{display:grid;align-content:center;min-width:150px;margin:0;padding:7px 18px;font-size:26px;touch-action:none}.chu small{font:11px/1.3 var(--ui)}.game .chu.on{transform:translateY(3px);box-shadow:none;background:#e07a35}
+.mood{color:#ffd58a}.lee{padding:0 8px;border:2px solid var(--line);border-radius:var(--cut);background:var(--ochre);color:#3a1a0a;visibility:hidden}.lee.on{visibility:visible}
+.game .chu{display:grid;align-content:center;min-width:150px;margin:0;padding:7px 18px;font-size:26px;touch-action:none}.chu small{font:11px/1.3 var(--ui);color:#fff}.game .chu.on{transform:translateY(3px);box-shadow:none;background:var(--rust)}
 .jump{position:absolute;left:-26px;top:-26px;width:52px;height:52px;z-index:1;background:url(art/race/airag.webp) 50%/contain no-repeat;pointer-events:none}.jump.khadag{background-image:url(art/race/khadag.webp)}
 .medal{display:block;width:150px;height:150px;background:url(art/race/medal.webp) calc(var(--n)*50%) 0/300% 100%}
 /* a poster that is too high for its window scrolls, its buttons stay in sight */
 .race .curtain{overflow:auto;touch-action:pan-y}.race .poster{max-width:min(600px,100%);margin:auto;gap:8px;padding-bottom:14px}.race .ways{position:sticky;bottom:-12px;justify-self:stretch;padding:4px 0 8px;background:var(--sheet)}
 .races{display:grid;gap:4px;width:100%}
 .races button{display:grid;grid-template-columns:96px 118px 48px 1fr;align-items:baseline;gap:8px;min-height:max(30px,var(--tap));padding:4px 12px;border:2px solid var(--line);border-radius:var(--cut);background:#fffaf0;font-size:13px;text-align:left}
-.races b{font:700 16px/1.2 var(--caption)}.record{text-align:right}.races [aria-pressed=true]{background:var(--ochre);box-shadow:0 0 0 2px var(--sheet)}.races :disabled{background:none;border-color:#0000;color:#7a5a3c}
-.race .ways .send{min-height:44px;padding:6px 22px}.ways .send+.send{background:var(--sheet);color:var(--rust);font-size:18px}
+.races b{font:700 16px/1.2 var(--caption)}.record{text-align:right}.races [aria-pressed=true]{background:var(--ochre)}.races :disabled{background:none;border-color:#0000;color:#7a5a3c}
+.race .ways .send{min-height:44px;padding:6px 22px}.ways .send+.send{background:var(--sheet);color:var(--rust);font-size:18px}.game .ways .send+.send:hover{background:#fffaf0}
 @media(max-width:767px){
   .steppe{flex:0 1 auto;aspect-ratio:376/320}
-  .race .board{position:static;margin:8px 8px 0}.race .panel{flex:1 0 auto;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:10px;align-items:stretch}.strength{grid-column:1/-1;grid-row:1}
+  .race .board{position:static;margin:8px 8px 0;font-size:13px}.race .panel{flex:1 0 auto;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:10px;align-items:stretch}.strength{grid-column:1/-1;grid-row:1}
   .lanes{flex-direction:column}.lane{flex:1 0 44px;width:auto;height:auto}.lane::before{width:46px;height:36px}.halt{width:44px;height:44px;margin:-6px -8px -6px auto}
   .game .chu{font-size:38px}.chu small{font-size:13px}
   .race .poster{gap:6px;padding:26px 14px 6px;line-height:1.4}
   .races button{grid-template-columns:1fr auto;gap:0 8px;padding:2px 10px}.races button>:nth-child(2){grid-area:2/1}.races button>:nth-child(3){grid-area:1/2;text-align:right}.races button>:nth-child(4){grid-area:2/2}
 }
+@media(min-width:768px) and (min-height:481px){.win:has(.race){min-width:460px;min-height:330px}}
 /* a phone held sideways: the window fills the screen as it does upright, the picture fills the window, the buttons lie on it under the thumbs */
 @media(max-height:480px) and (min-width:600px){
-  .win:has(.race){inset:4px!important;width:auto!important;height:auto!important}.win:has(.race) :is(.max,.edge){display:none}
+  .win:has(.race){inset:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))!important;width:auto!important;height:auto!important}.win:has(.race) :is(.max,.edge){display:none}
   .race{--tap:44px}.steppe{flex:1;aspect-ratio:auto}.race .board{position:absolute;margin:0}.halt{width:44px;height:44px;margin:-12px -8px -12px 0}
   .race .panel{position:absolute;inset:auto 0 0;grid-template:auto/auto 1fr auto;gap:0 14px;padding:0 12px 8px;border:0;background:none;align-items:end;pointer-events:none}.race .panel>*{pointer-events:auto}.race .panel::before,.race .panel::after{display:none}
   .lanes{flex-direction:column}.lane{flex:none;width:92px;height:54px}.lane::before{width:26px;height:20px}.game .chu{height:116px;font-size:32px}
@@ -443,7 +446,7 @@ legend{padding:0 4px;color:var(--group-ink)}
 /* My Ger: the room is as high as its window; --u is the 750th part of that. What does not fit in breadth is looked at by scrolling */
 .myger{position:relative;overflow:hidden;background:#2b1409}
 .room{--u:calc(100cqh/750);flex:1;min-height:0;display:flex;overflow:auto hidden;container-type:size;overscroll-behavior:contain}
-.den{--night:0;position:relative;flex:none;width:calc(1200*var(--u));height:100cqh;margin:0 auto;overflow:hidden;user-select:none;perspective:calc(1500*var(--u))}
+.den{--night:0;position:relative;flex:none;width:calc(1200*var(--u));height:100cqh;margin:0 auto;overflow:hidden;-webkit-user-select:none;user-select:none;perspective:calc(1500*var(--u))}
 [data-theme=dark] .den{--night:1}
 .den i{display:block;pointer-events:none}
 .inside,.beam,.dusk{position:absolute;inset:0}
@@ -498,7 +501,7 @@ legend{padding:0 4px;color:var(--group-ink)}
 .paper .books li{margin:0;min-width:34px;min-height:150px;padding:12px 6px;border:2px solid #2b1409;border-bottom:0;border-radius:3px 3px 0 0;background:#c4453c;color:#fff8e6;font:700 14px/1.25 var(--caption);writing-mode:vertical-rl;max-height:230px}
 .books li:nth-child(5n+2){background:#2d6296}.books li:nth-child(5n+3){background:#e8b13c;color:#3a1a0a}.books li:nth-child(5n+4){background:#2c6f59}.books li:nth-child(5n){background:#f6ebcf;color:#3a1a0a}
 /* two strings over the neck; a note is a place on them */
-.strings{position:relative;display:flex;height:150px;border:2px solid #56230f;border-radius:9px 6px 11px 5px/6px 11px 5px 9px;overflow:hidden;background:linear-gradient(#fbf5e6,#fbf5e6) 0 50px/100% 2px no-repeat,linear-gradient(#fbf5e6,#fbf5e6) 0 72px/100% 3px no-repeat,#8a4a26;touch-action:none;user-select:none}
+.strings{position:relative;display:flex;height:150px;border:2px solid #56230f;border-radius:9px 6px 11px 5px/6px 11px 5px 9px;overflow:hidden;background:linear-gradient(#fbf5e6,#fbf5e6) 0 50px/100% 2px no-repeat,linear-gradient(#fbf5e6,#fbf5e6) 0 72px/100% 3px no-repeat,#8a4a26;touch-action:none;-webkit-user-select:none;user-select:none}
 .strings button{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;border-left:2px solid #6d3518;color:#fff8e6;font:700 14px var(--caption)}.strings button:first-child{border-left:0}
 .strings button:hover{background:#ffffff14}.strings button::before{content:"";position:absolute;left:50%;top:40px;width:30px;height:44px;margin-left:-15px;border:2px solid #56230f;border-radius:16px 14px 17px 13px;background:#e9a13a;opacity:0;transition:opacity .08s}
 .strings .on::before{opacity:1}.strings button:focus-visible{outline:3px solid #fff;outline-offset:-5px;box-shadow:none}

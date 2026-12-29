@@ -854,6 +854,21 @@ def test_the_horse_does_what_the_keys_say(desk):
     assert "of 10" in desk.js("document.querySelector('.race [role=status]').textContent")     # said in words, now and then
 
 
+def test_a_key_that_is_still_held_does_not_press_the_poster(desk):
+    to_the_start(desk)
+    off(desk)
+    key(desk, " ")
+    desk.js("document.querySelector('.halt').click()")
+    for name in (" ", "Enter"):
+        code, text = {" ": ("Space", " "), "Enter": ("Enter", "\r")}[name]
+        desk.ask("Input.dispatchKeyEvent", type="keyDown", autoRepeat=True, key=name, code=code, text=text,
+                 windowsVirtualKeyCode=KEYS[name])
+        key(desk, name, down=False)
+    assert desk.js(FOCUS) == "Go on"
+    press(desk, "Enter")
+    assert desk.js(f"{SHEET} === null")
+
+
 def test_the_race_waits_while_the_window_is_away(desk):
     to_the_start(desk)
     off(desk)
@@ -941,8 +956,8 @@ def test_what_the_poster_says(desk):
         assert word in hint
 
 
-def touch(page, kind, *fingers):
-    points = [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(fingers)]
+def touch(page, kind, *fingers, first=0):
+    points = [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(fingers, first)]
     page.ask("Input.dispatchTouchEvent", type="touch" + kind, touchPoints=points)
 
 
@@ -972,10 +987,14 @@ def test_the_race_with_two_thumbs_on_a_phone_that_is_turned(site):  # noqa: F811
         touch(page, "Start", held)
         touch(page, "Start", held, middle(page, DOWN))       # the other thumb changes the lane
         page.until(f"{DOWN}.ariaDisabled === 'true'")
-        touch(page, "Move", held)                            # it is lifted, the first stays
+        touch(page, "End", middle(page, DOWN), first=1)      # it is lifted, the first stays
         assert page.js(on) is True
         page.until(f"{STRENGTH} < 95")
+        halt = middle(page, "document.querySelector('.halt')")
+        touch(page, "Start", held, halt)                     # nor does a second finger make a click
         touch(page, "End")
+        page.until(f"{SHEET}?.textContent.includes('Go on')")
+        tap(page, f"{SHEET}.querySelector('.ways button')")
         assert page.js(on) is False
         page.ask("Emulation.setDeviceMetricsOverride", width=750, height=340, deviceScaleFactor=1, mobile=True)
         page.until(f"innerWidth === 750 && document.querySelector('.steppe').clientWidth > 700 && {SHEET} === null")
@@ -984,8 +1003,10 @@ def test_the_race_with_two_thumbs_on_a_phone_that_is_turned(site):  # noqa: F811
         right = (x + w * .6, y + h * .5)
         touch(page, "Start", right)                          # the right half of the picture gallops too, and a swipe steers
         assert page.js(on) is True
-        touch(page, "Move", (right[0], right[1] - 40))
+        for far in (40, 80, 120):
+            touch(page, "Move", (right[0], right[1] - far))
         page.until(f"{DOWN}.ariaDisabled === 'false'")
+        assert page.js(f"{UP}.ariaDisabled") == "false"      # one stroke is one lane, however long it is
         touch(page, "End")
         assert page.js(on) is False
         tap(page, "document.querySelector('.halt')")

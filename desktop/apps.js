@@ -10,7 +10,7 @@ import {make, openWindow, roam} from './windows.js';
 
 export const APPS = {
   computer: {name: 'Computer', icon: 'computer', w: 640, h: 420, build: explorer},
-  ger: {name: 'My Ger', icon: 'ger', w: 996, h: 672, build: win => { import('./ger.js').then(room => room.ger(win)); }},
+  ger: {name: 'My Ger', icon: 'ger', w: 996, h: 672, build: win => { import('./ger.js').then(({ger}) => { if (win.el.isConnected) ger(win); }); }},
   projects: {name: 'Projects', icon: 'projects', w: 620, h: 480, build: projects},
   games: {name: 'Games', icon: 'games', w: 480, build: games},
   cv: {name: 'CV_Altanbagana.pdf', icon: 'pdf', open: download},
@@ -23,7 +23,7 @@ export const APPS = {
   /* behind Projects and Games */
   fx: {name: 'FX Forecaster / Backtester', icon: 'fx', w: 1180, h: 780, build: tool},
   aaruul: {name: 'Grandma\u2019s Aaruul', icon: 'aaruul', w: 786, build: game},
-  race: {name: 'Naadam Horse Race', icon: 'race', w: 786, h: 588, build: win => { import('./games/race/view.js').then(({race}) => race(win)); }},
+  race: {name: 'Naadam Horse Race', icon: 'race', w: 786, h: 588, build: win => { import('./games/race/view.js').then(({race}) => { if (win.el.isConnected) race(win); }); }},
   /* open from the start, at the top right; it has no icon and no menu entry because it is never gone */
   about: {name: 'About Me', icon: 'about', w: 290, x: (W, w) => W - w - 24, y: () => 22, pinned: true, quiet: true, build: aboutMe},
 };
