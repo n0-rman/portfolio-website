@@ -34,6 +34,20 @@ def boot(x, y):
                  "#4a2a1c", HAIR, wide=2.6)
 
 
+def buryat_side(tone, line):
+    """The hat of the Buryats on a head that looks to the left: a sewn crown, a black velvet brim turned up, a red tassel."""
+    crown = parts([(-12, -9), (-6, -23), (1, -38)], [(1, -38), (8, -23), (13, -9)], [(13, -9), (-12, -9)])
+    return (shape(crown, tone, line, wide=2.6) + inside(crown, *(ink(f"M-13 {-y}Q0 {4 - y} 14 {-y}", "#f8e9c8", 1.4) for y in (14, 20, 26))) + ink("M-1-36L-9-16M1-36V-15M3-36L10-16", "#c4392c", 2.6)
+            + shape(parts([(-18, -15), (0, -9), (18, -16)], [(18, -16), (14, -3)], [(14, -3), (0, -4), (-14, -2)], [(-14, -2), (-18, -15)]), "#26222a", line, wide=2.4) + f'<circle cx="1" cy="-40" r="3.3" fill="#e8b13c" stroke="{line}" stroke-width="1.8"/>')
+
+
+def glasses(eyes, y, ear):
+    """Large thin frames over the `eyes`, from left to right, and curls on the forehead; `ear`: where the frame ends."""
+    left = eyes[0] - 5
+    curls = "".join(f'<circle cx="{left + (ear - left) * k / 4:.1f}" cy="{y - 6.4 - k % 2:.1f}" r="3.2" fill="{HAIR}"/>' for k in range(5))
+    return curls + ink("".join(f"M{x - 4.8} {y}a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0" for x in eyes) + "".join(f"M{a + 4.8} {y - 1}H{b}" for a, b in zip(eyes, [*(x - 4.8 for x in eyes[1:]), ear], strict=True)), "#26222a", 1.7)
+
+
 def head(who, x, y, nod):
     out = []
     if who["kind"] == "woman":                              # a scarf, tied at the neck
@@ -46,10 +60,14 @@ def head(who, x, y, nod):
         if who["kind"] == "man":                            # pointed hat with a fur brim
             out += [shape(parts([(-12, -8), (-6, -17), (1, -28)], [(1, -28), (8, -18), (13, -8)], [(13, -8), (-12, -8)]), who["head"], who["line"], wide=2.6),
                     shape(curve([(-15, -8), (0, -13), (15, -9), (14, -3), (0, -6), (-14, -2)], True), "#7a4a28", HAIR, wide=2.4), f'<circle cx="1" cy="-29" r="3" fill="{RUST}"/>']
+        elif who["kind"] == "buryat":
+            out.append(buryat_side(who["head"], who["line"]))
         else:                                               # a child: two tails with ribbons
             out += [shape(curve([(-12, -6), (-3, -15), (8, -13), (13, -5), (2, -7)], True), HAIR, None),
                     shape(curve([(10, -10), (19, -15), (23, -5), (17, 1), (12, -3)], True), HAIR, None), shape(curve([(9, -12), (14, -13), (14, -6), (9, -5)], True), who["head"], None)]
     out += [f'<circle cx="-5" cy="-1" r="1.9" fill="{HAIR}"/>', grain(curve([(-6, 1), (0, 3), (-3, 8), (-8, 6)], True), spot("#c9472c", -3, 5, 6, .9)), ink("M-8 6Q-6 8-3 7", who["line"], 1.8)]
+    if who.get("glasses"):
+        out.append(glasses((-5,), -1, 9))
     return put(x, y, "".join(out), 1.22 if who["kind"] == "child" else 1, turn=nod)
 
 

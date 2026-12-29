@@ -367,6 +367,7 @@ legend{padding:0 4px;color:var(--group-ink)}
 .bubble{position:absolute;right:12px;top:10px;min-width:26%;max-width:52%;padding:8px 12px;border:2px solid var(--line);border-radius:22px 17px 24px 15px/17px 23px 15px 21px;background:var(--sheet);text-align:center}
 .bubble::after{content:"";position:absolute;right:56px;bottom:-10px;width:16px;height:16px;border:solid var(--line);border-width:0 2px 2px 0;background:var(--sheet);transform:rotate(45deg) skew(12deg,12deg)}
 .wanted{display:flex;justify-content:center;gap:10px}.wanted li{display:grid;width:96px;line-height:1.3}.wanted[data-many="3"] li{width:84px}
+@media(min-width:768px){.wanted li,.wanted[data-many="3"] li{grid-template-columns:62px auto;column-gap:6px;width:auto;text-align:left}.wanted i{grid-row:1/4;align-self:center}}
 .bubble p{font-weight:700}.bubble p:empty,.bubble:has(p:not(:empty)) .wanted{display:none}.bubble:not(:has(li)){visibility:hidden}
 .panel{display:grid;grid-template-columns:3fr 3fr 4fr auto;gap:0 12px;padding:24px 12px 12px;border-top:3px solid var(--line);background:var(--deep);position:relative}
 .panel::before{content:"";position:absolute;inset:4px 0 auto;height:12px;background:var(--ochre);mask:var(--hammer) 0 0/16px 12px repeat-x}

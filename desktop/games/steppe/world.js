@@ -73,7 +73,7 @@ export const HIDEOUTS = ['at the southern edge of the forest', 'up in the north,
 const MANY = Object.keys(PLACES).length;
 export const TALK = {
   hello: ['You have sat at that computer long enough. Go out and see the land!', 'Find eight good places, then come back and tell me about them. The tea will be hot.', 'And help the herder over there, beyond the ger. He looks worried.'],
-  more: n => [`You have seen ${n} ${n === 1 ? 'place' : 'places'}. Eight, and I put the tea on.`, 'If you do not know where to go, open your map.'],
+  more: n => [`You have seen ${n} ${n === 1 ? 'place' : 'places'}. Eight, and I put the tea on.`, 'We are Buryats, you and I. If you come to Lake Baikal, dance the yokhor with our people there.', 'If you do not know where to go, open your map.'],
   rest: n => [n < MANY ? `The tea is still hot. You have seen ${n} of ${MANY} places, so there is more to find.` : 'You have seen everything. Sit down, rest, eat some aaruul.'],
   kids: ['Three of my kids ran away! The little white goats, I mean.', `One is ${HIDEOUTS[0]}, one is ${HIDEOUTS[1]}, and one is ${HIDEOUTS[2]}.`, 'They will follow you. Bring them home, and you may ride my brown horse.'],
   missing: left => [`${left.length === 1 ? 'One kid is' : `${left.length} kids are`} still out there: ${left.map(i => HIDEOUTS[i]).join('; ')}.`],

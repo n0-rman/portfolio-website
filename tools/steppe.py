@@ -9,16 +9,16 @@ everything is; `things` and `ground` write that down for the game in desktop/gam
 """
 import collections, itertools, json, math, random, sys
 
-from camp import BLACK, BLUE, HAIR, RED_ONE, WHITE, cart, cos, cow, horse_line, limb, sin, walker
+from camp import BLACK, HAIR, RED_ONE, WHITE, cart, cos, cow, horse_line, limb, sin, walker
 from ger import horns, ring
 from race_riders import LEAP, footfall, horse as racer
 from PIL import ImageDraw, ImageFilter
 from paint import (BROWN, CREAM, DEEP, FLAME, LEAF, OCHRE, OLIVE, PINE, ROOT, RUST, SKY, SLATE, Chrome, Image,
                    blade, camel, clear, cloud, curve, curve_at, defs, fade, grain, ink, inside, khadag, mound, ovoo, pack, paint, parts, peak, put, ribbon, shape, sheet, spot, tuft)
-from race_things import FIELD, FOLK, disc, goat, ground, mounted, nag, poly, sheep
+from race_things import FIELD, disc, goat, ground, mounted, nag, poly, sheep
 from room import bone
 from steppe_animals import argali, bear, crane, khavtgai, musk_deer, saiga, saker, wild
-from steppe_people import (SHADOW, WHO, atlas_dancer, biyelgee, dancer, felt_maker, fire, front, grapple, home, hunter, khiimori, log_yurt, milking, mud_house, muqam, musician, serge, throat_singer, tovshuur, urts, wrestler)
+from steppe_people import (SHADOW, WHO, atlas_dancer, biyelgee, dancer, felt_maker, fire, front, grandmas_home, grapple, home, hunter, khiimori, log_yurt, milking, mud_house, muqam, musician, serge, throat_singer, tovshuur, urts, wrestler)
 
 # the land lies between these; its first grandma's ger stands near 900, 900, and everything grew around it
 LEFT, WIDE, TOP, HIGH, SHARP = -1360, 2720, -1800, 3000, 1.6
@@ -103,6 +103,7 @@ S = .6                                                      # people are drawn 1
 
 
 # ---------- on horseback ----------
+ME = WHO["me"]
 COURSER = dict(coat=RED_ONE[0], dark=RED_ONE[1], far="#9c4319", line=BROWN, mane=RED_ONE[2], hair=HAIR, hoof="#3a2618", tack="#5e2a14", rein="#5e2a14", felt=RUST, trim=OCHRE)
 STANDS = ((0, 40, 0), -14), ((0, 40, -4), -34), ((0, 40), 47, (3, -5)), ((0, 40), 38, (0, -5))
 
@@ -115,12 +116,12 @@ def rider(view, t):
         rise, pitch = pose[:2]
         running, _, _, bit = racer(COURSER, pose, t, legs, .7 if view == "side" else 0)
         seat = (2, -7 - rise)
-        return put(0, 0, running, flip=True) + put(*seat, mounted(RED_ONE, FOLK["blue"], cheer=False, under=" ", bit=(-bit[0] - seat[0], bit[1] - seat[1])), turn=round(pitch * .5 + (7 if view == "side" else 0), 1))
+        return put(0, 0, running, flip=True) + put(*seat, mounted(RED_ONE, ME, cheer=False, under=" ", bit=(-bit[0] - seat[0], bit[1] - seat[1])), turn=round(pitch * .5 + (7 if view == "side" else 0), 1))
     beat, back = sin(t), view == "back"
     legs = "".join(limb([(x, -34), (x + x * .1, -6 - high)], 8, dark if back else coat, BROWN) + ink(f"M{x - 4} {-3 - high}h8", HAIR, 6) for x, high in ((-10, 9 * max(0, beat)), (10, 9 * max(0, -beat))))
     chest = shape(ring(0, -44, 19, 21), coat, BROWN, fade(dark, 0, -22, 0, -56, .9), wide=3.2)
-    boots = "".join(limb([(x * 13, -68), (x * 25, -54), (x * 25, -40)], 10, BLUE["dark"], BLUE["line"]) + shape(parts([(x * 25 - 6, -44), (x * 25 - 7, -29)], [(x * 25 - 7, -29), (x * 25 + 7, -29)], [(x * 25 + 7, -29), (x * 25 + 6, -44)]), "#4a2a1c", HAIR, wide=2.6) for x in (-1, 1))
-    man = put(0, -38 - 2 * abs(beat), front(BLUE, 0, back, ((-9, -52), (9, -52)), boots=False))
+    boots = "".join(limb([(x * 13, -68), (x * 25, -54), (x * 25, -40)], 10, ME["dark"], ME["line"]) + shape(parts([(x * 25 - 6, -44), (x * 25 - 7, -29)], [(x * 25 - 7, -29), (x * 25 + 7, -29)], [(x * 25 + 7, -29), (x * 25 + 6, -44)]), "#4a2a1c", HAIR, wide=2.6) for x in (-1, 1))
+    man = put(0, -38 - 2 * abs(beat), front(ME, 0, back, ((-9, -52), (9, -52)), boots=False))
     if back:
         tail = shape(curve([(-5, -58), (-9, -36), (-6 + 4 * beat, -10), (2 + 4 * beat, -6), (8, -34), (5, -58)], True), hair, HAIR, wide=2.6)
         return legs + man + chest + boots + tail
@@ -337,7 +338,7 @@ sized = lambda draw, size=S, flip=False: lambda: put(260, 320, draw(), size, fli
 frames = lambda name, many, draw, size=S: {f"{name}-{i}": sized(lambda i=i: draw(i), size) for i in range(many)}
 grazing = lambda name, draw, size: {name: sized(lambda: draw(False), size), f"{name}-graze": sized(lambda: draw(True), size)}
 THINGS = {
-    **{f"walk-side-{i}": sized(lambda i=i: walker(BLUE, i / 8)) for i in range(8)}, **{f"walk-{view}-{i}": sized(lambda i=i, view=view: front(BLUE, i / 8, view == "back")) for view in ("front", "back") for i in range(8)},
+    **{f"walk-side-{i}": sized(lambda i=i: walker(ME, i / 8)) for i in range(8)}, **{f"walk-{view}-{i}": sized(lambda i=i, view=view: front(ME, i / 8, view == "back")) for view in ("front", "back") for i in range(8)},
     **{f"ride-{view}-{i}": sized(lambda i=i, view=view: rider(view, i / 8)) for view in ("side", "front", "back") for i in range(8)},
     "ride-stand": sized(lambda: rider("stand", 0)), "grandma": sized(lambda: front(WHO["grandma"], hands=((-13, -58), (13, -58)), held=shape(curve([(-13, -66), (13, -66), (8, -52), (-8, -52)], True), "#fbf4e2", BROWN, wide=2.6) + ink("M-10-65H10", "#d9a679", 3))),
     "herder": sized(lambda: front(WHO["herder"], hands=((-21, -47), (25, -58)), held=ink("M25 2L25-128", BROWN, 5.4) + ink("M25 1L25-127", "#d9a85c", 2.6) + ink(curve([(25, -126), (36, -138), (44, -124), (32, -114), (25, -122)]), HAIR, 2.4))), "girl": sized(lambda: front(WHO["girl"]), .48),
@@ -350,7 +351,7 @@ THINGS = {
     "deer": sized(lambda: deer(False), .66), "deer-graze": sized(lambda: deer(True), .66), "camel": sized(lambda: camel("#c98548", "#94522a", "#57301a", saddle=False), .3), "camel-2": sized(lambda: camel(), .3), "calf": sized(calf, 1), "leopard": sized(leopard, .62),
     "cow": sized(lambda: cow("#a8522a", "#6a2c14", CREAM, 6), .66), "cow-2": sized(lambda: cow("#5b3a2a", "#2f1a12", "#c98a4a", -8), .66), **{f"flock-{i}": sized(lambda animal=animal: animal, .7, flip) for i, (animal, flip) in enumerate(flock())},
     "kid": sized(lambda: goat("#f3ead6", "#b3a88f"), .5), "kid-hop": sized(lambda: put(0, -9, goat("#f3ead6", "#b3a88f"), turn=8), .5),
-    **{f"ger-{who}": sized(lambda who=who: home(who), .52) for who in ("grandma", "herder", "musician", "cameleer", "hunter", "tuva", "oirat", "kyrgyz", "inner")}, "urts": sized(urts, .8), "log-yurt": sized(log_yurt, .6), "serge": sized(serge, .5), "mud-house": sized(mud_house, .62), "ovoo": sized(lambda: ground(0, 6, 180) + ovoo(), .5), **{f"khadag-{i}": sized(lambda i=i: khadag(i / 8), .5) for i in range(8)}, "cart": sized(cart, .55, True), "posts": sized(lambda: put(-215, -122, horse_line()), .5),
+    **{f"ger-{who}": sized(lambda who=who: home(who), .52) for who in ("herder", "musician", "cameleer", "hunter", "tuva", "oirat", "kyrgyz", "inner")}, "urts": sized(urts, .8), "ger-grandma": sized(grandmas_home, .64), "log-yurt": sized(log_yurt, .6), "serge": sized(serge, .5), "mud-house": sized(mud_house, .62), "ovoo": sized(lambda: ground(0, 6, 180) + ovoo(), .5), **{f"khadag-{i}": sized(lambda i=i: khadag(i / 8), .5) for i in range(8)}, "cart": sized(cart, .55, True), "posts": sized(lambda: put(-215, -122, horse_line()), .5),
     **{f"larch-{i}": sized(lambda i=i: larch(i), .78) for i in range(6)}, **{f"saxaul-{i}": sized(lambda i=i: saxaul(i), .62) for i in range(3)}, **{f"boulder-{i}": sized(lambda i=i: boulder(i), .72) for i in range(3)}, **{f"crag-{i}": sized(lambda i=i: crag(i + 3), .95) for i in range(3)},
     **{f"birch-{i}": sized(lambda i=i: birch(i), .7) for i in range(4)}, **{f"poplar-{i}": sized(lambda i=i: poplar(i), .74) for i in range(3)}, "oasis": sized(oasis, .8),
     **{f"white-larch-{i}": sized(lambda i=i: larch(i + 6, True), .78) for i in range(6)}, **{f"white-boulder-{i}": sized(lambda i=i: boulder(i + 3, snow=True), .72) for i in range(3)}, **{f"white-crag-{i}": sized(lambda i=i: crag(i + 7, .5), .95) for i in range(3)},
@@ -369,7 +370,7 @@ ROOM = {"larch": (9, 6, 2), "saxaul": (15, 7, 2), "boulder": (30, 11, 7), "crag"
         "khulan": (25, 7, 4), "khavtgai": (26, 7, 4), "saiga": (17, 6, 3), "doe": (15, 5, 3), "bear": (32, 9, 5), "argali": (24, 7, 4), "ewe": (20, 6, 3), "khuder": (12, 5, 3), "crane": (8, 5, 2), "saker": (20, 8, 4)}
 # x, y; who only stands there to be looked at
 PLACED = [
-    ("ger-grandma", 880, 850), ("ger-herder", 640, 880), ("ger-musician", 1985, 905), ("ger-hunter", 116, 850), ("ger-cameleer", 1015, 1500), ("urts", 350, -452), ("urts", 634, -478), ("urts", 262, -290), ("milking", 560, -330), ("cart", 775, 870), ("cart", 2110, 900), ("posts", 545, 1062), ("ovoo", *SPOTS["ovoo"]), ("spring", *SPOTS["spring"]),
+    ("ger-grandma", 880, 850), ("serge", 1006, 846), ("ger-herder", 640, 880), ("ger-musician", 1985, 905), ("ger-hunter", 116, 850), ("ger-cameleer", 1015, 1500), ("urts", 350, -452), ("urts", 634, -478), ("urts", 262, -290), ("milking", 560, -330), ("cart", 775, 870), ("cart", 2110, 900), ("posts", 545, 1062), ("ovoo", *SPOTS["ovoo"]), ("spring", *SPOTS["spring"]),
     ("drawings", *SPOTS["rocks"]), ("deer-stone-0", *SPOTS["deer"]), ("deer-stone-1", 1945, 508), ("deer-stone-1", 1835, 436), ("deer-stone-0", 1968, 428), ("stone-man", *SPOTS["man"]), ("nest", *SPOTS["eggs"]), ("bin", *SPOTS["bin"]), ("sign", *SPOTS["sign"]),
     ("crag-0", 246, 640), ("crag-2", 190, 762), ("crag-0", 222, 1172), ("crag-1", 330, 838),
     ("white-crag-0", 1108, -592), ("white-crag-2", 1262, -604), ("white-crag-1", 1010, -650), ("white-crag-0", 1130, -470), ("white-crag-2", 172, -604), ("white-crag-0", 1180, -262), ("white-boulder-0", 700, -238), ("white-boulder-1", 1050, -262), ("white-boulder-2", 330, -150), *ROCKS, ("boulder-0", 260, 1240),

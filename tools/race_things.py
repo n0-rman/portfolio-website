@@ -8,7 +8,7 @@ The riders go to the right and ride against the wind, so everything that waves w
 """
 import math, random, sys
 
-from camp import BAY, BLACK, DUN, HAIR, RED_ONE, SKIN, WHITE, WOOD, bent, boot, cart, cos, folk, ger, limb, sin
+from camp import BAY, BLACK, DUN, HAIR, RED_ONE, SKIN, WHITE, WOOD, bent, boot, buryat_side, cart, cos, folk, ger, glasses, limb, sin
 from ger import box, hammers, horns, ring
 from race_riders import COATS, DRESS, sign
 from paint import (BROWN, CREAM, DEEP, FLAME, OCHRE, RUST, SKY, SLATE,
@@ -194,6 +194,8 @@ def hat(kind, tone, dark, line):
     if kind == "peak":
         return (shape(parts([(-12, -8), (-7, -18), (1, -28)], [(1, -28), (8, -18), (13, -8)], [(13, -8), (-12, -8)]), tone, line, fade(dark, 13, -8, -2, -20, .8), wide=2.6) + ink("M1-27V-9M-6-19L-8-9M8-18L9-9", dark, 1.8)
                 + shape(curve([(-16, -8), (0, -13), (16, -9), (15, -2), (0, -6), (-15, -2)], True), dark, line, wide=2.6) + f'<circle cx="1" cy="-29" r="3.4" fill="{RUST}" stroke="{line}" stroke-width="1.8"/>')
+    if kind == "buryat":
+        return buryat_side(tone, line)
     if kind == "scarf":
         return (shape(curve([(8, 8), (20, 5), (24, 13), (13, 13)], True), tone, line, wide=2.4) + shape(parts([(-13, -4), (-9, -14), (3, -17), (14, -8), (14, 6), (4, 14)], [(4, 14), (8, 2), (2, -7), (-13, -4)]), tone, line, fade(dark, 15, 8, 0, -10, .8), wide=2.6))
     if kind == "tails":
@@ -213,6 +215,8 @@ def face(who, cheer, x, y, size=1.0, turn=0):
     if old:
         out.append(shape(parts([(-8, 9), (-6.4, 14), (-5.6, 19)], [(-5.6, 19), (-1, 14), (0, 9)], [(0, 9), (-8, 9)]), white, BROWN, wide=1.6) + shape(curve([(8, -5), (12.4, -4), (12, 3), (8.6, 2)], True), white, None))
     out.append(shape(parts([(-9.6, 5), (-4.6, 6.2), (1, 5)], [(1, 5), (-1, 9.4), (-5, 10.2), (-8.4, 8.4), (-9.6, 5)]), "#8e2f24", BROWN, wide=1.5) if cheer else ink("M-8.4 6.4Q-5 8.8-.6 6.2", BROWN, 1.9))
+    if who.get("glasses"):
+        out.append(glasses((-8, 1.6), -1.2, 12))
     if old:
         out.append(ink("M-5 5Q-8 4.4-10.4 7.4M-3.8 5Q0 4.4 2.4 7.2", white, 2.6))
     return put(x, y, "".join(out) + hat(who["hat"], who["head"], who["dark"], who["line"]), size, turn=turn)

@@ -30,7 +30,7 @@ const LIVE = {fire: [4, 8], khiimori: [4, 6], singer: [2, 2.2], biyelgee: [4, 2.
 /* Who is painted here and not with the land, because they move or change. */
 const PEOPLE = {grandma: 'grandma', herder: 'herder', girl: 'girl', musician: 'musician-0', cameleer: 'cameleer', hunter: 'hunter', reindeer: 'taiga', stallion: 'stallion', leopard: 'leopard'};
 /* How high above a foot the sign of news hangs. */
-const HEAD = {ovoo: 130, spring: 110, rocks: 75, deer: 118, man: 86, takhi: 66, eggs: 42, dunes: 104, stallion: 88, leopard: 40, bin: 48, sign: 76, girl: 64, tuva: 92, oirat: 92, buryat: 96, kyrgyz: 92, uyghur: 100, inner: 78, mazaalai: 58, khavtgai: 96, khulan: 84, saiga: 74, argali: 78, khuder: 48, crane: 72, saker: 68};
+const HEAD = {grandma: 96, ovoo: 130, spring: 110, rocks: 75, deer: 118, man: 86, takhi: 66, eggs: 42, dunes: 104, stallion: 88, leopard: 40, bin: 48, sign: 76, girl: 64, tuva: 92, oirat: 92, buryat: 96, kyrgyz: 92, uyghur: 100, inner: 78, mazaalai: 58, khavtgai: 96, khulan: 84, saiga: 74, argali: 78, khuder: 48, crane: 72, saker: 68};
 const WAYS = {ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1]};
 const DEEP = {foot: 'Too deep to walk through. A horse would carry you across.', horse: 'Too deep here. Cross where the light stones lie.'};
 

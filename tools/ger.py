@@ -86,10 +86,13 @@ def room():
             out.append(ink(f"M{x1:.0f} {y1:.0f}L{x2:.0f} {y2:.0f}", tone, 8))
     crown = ring(585, 26, 168, 40)
     out += [shape(crown, OCHRE, BROWN, fade(RUST, 585, 66, 585, 10, .8), wide=5), shape(ring(585, 20, 126, 25), "#8dbcbb", BROWN, wide=4.4), ink("M459 20H711M585-6V45M500 2L670 39M670 2L500 39", BROWN, 9), ink("M459 20H711M585-6V45M500 2L670 39M670 2L500 39", FLAME, 4)]
-    # the lattice wall on felt, with a cloth along its upper edge
+    # she is a Buryat: her home has walls of logs, as the bulgaahan has, with a cloth along their upper edge
     wall = box(-20, eave, 1210, floor - eave)
-    lines = "".join(f"M{x} {eave}l{way * 95} {floor - eave}" for x in range(-120, 1300, 38) for way in (1, -1))
-    out += [f'<path d="{wall}" fill="#efe2c0"/>', grain(wall, fade("#a5743c", 0, eave - 10, 0, floor - 60, .8)), inside(wall, ink(lines, BROWN, 8.4), ink(lines, "#d9813a", 4.4))]
+    out.append(f'<path d="{wall}" fill="#c98a4a"/>')
+    for k in range(8):
+        y = eave + 6 + k * 24
+        log = box(-20, y, 1210, 24)
+        out += [grain(log, fade("#7a4420", 0, y + 24, 0, y + 6, .9)), ink(f"M-20 {y}H1190", BROWN, 4), ink("".join(f"M{x:.0f} {y + r.uniform(8, 17):.0f}h{r.uniform(20, 70):.0f}" for x in (r.uniform(0, 1150) for _ in range(9))), "#8a5426", 2.2)]
     hem = parts([(-20, eave - 12), (1190, eave - 12)], [(1190, eave - 12), (1190, eave + 18)], [(1190 - i * 55, eave + (18 if i % 2 else 26)) for i in range(23)], [(-20, eave + 18), (-20, eave - 12)])
     out += [shape(hem, SKY, "#143b5c", fade("#174a70", 0, eave + 28, 0, eave - 8, .8), wide=4), hammers(-16, eave - 5, 1200, 13, CREAM, 2.8)]
     # floor
@@ -123,8 +126,9 @@ def room():
 
 
 # ---------- grandma and grandpa ----------
-GRANDMA = dict(coat="#3f8d74", dark="#1d5147", line="#12332e", trim="#e8b13c", sash="#dc7024", sign="#9ccfae")
-GRANDPA = dict(BLUE, trim="#e8c25a", sash="#c4532c", sign="#8fbfe0")
+# Buryats, both: she wears the waistcoat of a married woman over her robe, he the three bands on the chest
+GRANDMA = dict(coat="#8e2f3c", dark="#4d1520", line="#3a0f18", trim="#e8b13c", sash="#8e2f3c", sign="#f2c98a", sleeve="#3f8d74", shade="#1d5147")
+GRANDPA = dict(BLUE, trim="#e8c25a", sash="#c4532c", sign="#8fbfe0", bands=("#2f7fae", "#1c1a22", "#c4392c"))
 
 
 def features(mood, line, content=False):
@@ -145,16 +149,22 @@ def features(mood, line, content=False):
     return "".join(out)
 
 
+def buryat_hat(line, tone):
+    """A pointed crown, sewn in lines, over a brim of black velvet that is turned up; the red tassel stands for the rays of the sun."""
+    crown = parts([(-36, -30), (-22, -62), (0, -102)], [(0, -102), (22, -62), (36, -30)], [(36, -30), (0, -38), (-36, -30)])
+    brim = parts([(-54, -52), (0, -34), (54, -52)], [(54, -52), (42, -16)], [(42, -16), (0, -25), (-42, -16)], [(-42, -16), (-54, -52)])
+    return (shape(crown, tone, line, fade("#1c3f66", 34, -34, -8, -70, .9), wide=4) + inside(crown, *(ink(f"M-40 {y}Q0 {y + 10} 40 {y}", CREAM, 2.6) for y in (-50, -64, -78))) + ink("M-5-98L-26-50M0-98V-44M5-98L26-50", "#c4392c", 5)
+            + shape(brim, "#26222a", line, fade("#4a4452", -40, -50, 0, -30, .7), wide=4) + f'<circle cx="0" cy="-104" r="7" fill="{OCHRE}" stroke="{line}" stroke-width="3"/>')
+
+
 def grandma_head(mood):
     line = GRANDMA["line"]
     face = curve([(0, -40), (24, -34), (36, -12), (35, 14), (21, 36), (0, 43), (-21, 36), (-35, 14), (-36, -12), (-24, -34)], True)
-    scarf = parts([(0, 50), (-30, 42), (-48, 14), (-47, -22), (-28, -50), (0, -58), (28, -50), (47, -22), (48, 14), (30, 42), (0, 50)])
-    window = parts([(0, -34), (24, -30), (35, -10), (34, 16), (20, 36), (0, 43), (-20, 36), (-34, 16), (-35, -10), (-24, -30), (0, -34)])
-    dots = "".join(put(x, y, f'<path d="M0-5l3 5l-3 5l-3-5z" fill="{RUST}"/>') for x, y in ((-40, 2), (-41, 24), (-37, -20), (-20, -42), (0, -48), (20, -42), (37, -20), (41, 2), (40, 24)))
-    tie = "".join(shape(curve([(0, 48), (way * 17, 50), (way * 27, 70), (way * 12, 72)], True), "#f0c65a", line, fade(OCHRE, way * 24, 70, 0, 50, .8), wide=3) for way in (-1, 1))
-    hair = "".join(shape(parts([(0, -34), (way * 18, -32), (way * 33, -12)], [(way * 33, -12), (way * 18, -21), (0, -34)]), "#ddd9cc", line, wide=2.4) for way in (-1, 1))
-    return (shape(scarf, "#f0c65a", line, fade(OCHRE, 40, 50, 0, -40, .9), wide=4) + dots + shape(window, SKIN, line, fade("#c9753f", 30, 40, 0, 0, .55), wide=3) + inside(face, hair) + features(mood, line) + tie
-            + shape(ring(0, 53, 8, 7), "#f0c65a", line, wide=3) + "".join(f'<circle cx="{x}" cy="22" r="4" fill="{RUST}" stroke="{line}" stroke-width="2"/>' for x in (-35, 35)))
+    plaits = "".join(shape(curve([(way * 30, 4), (way * 44, 20), (way * 46, 56), (way * 40, 92), (way * 30, 92), (way * 33, 56), (way * 26, 24)], True), "#ddd9cc", line, fade("#8f8c88", way * 46, 90, way * 30, 30, .8), wide=3)
+                     + ink("".join(f"M{way * 32} {y}l{way * 12} 7" for y in (30, 44, 58, 72)), "#8f8c88", 2.4) + ink(f"M{way * 29} 88H{way * 42}", "#c4392c", 7) for way in (-1, 1))
+    hair = "".join(shape(parts([(0, -34), (way * 18, -32), (way * 35, -6)], [(way * 35, -6), (way * 18, -17), (0, -34)]), "#ddd9cc", line, wide=2.4) for way in (-1, 1))
+    jewels = "".join(ink(f"M{way * 39} -8V22", "#e9ecec", 6) + "".join(f'<circle cx="{way * 39}" cy="{y}" r="{size}" fill="{tone}" stroke="{line}" stroke-width="2.2"/>' for y, size, tone in ((2, 4.4, SKY), (24, 6, "#c4392c"))) for way in (-1, 1))
+    return plaits + shape(face, SKIN, line, fade("#c9753f", 30, 40, 0, 0, .55), wide=3.6) + inside(face, hair) + features(mood, line) + jewels + buryat_hat(line, "#2f5fa8")
 
 
 def grandpa_head(mood):
@@ -183,17 +193,22 @@ def sitting(who, head, hands, held=""):
            *(ink(curve(spiral(way * 66, -36, 14, 1.2, 0 if way < 0 else math.pi, -way)), who["sign"], 3.4) for way in (-1, 1)),
            shape(body, coat, line, fade(dark, 66, -70, 0, -130, .9), fade(dark, 0, -56, 0, -110, .7), wide=4)]
     flap = [(20, -184), (2, -170), (-26, -156), (-50, -140), (-56, -118)]     # a deel closes on the wearer's right
-    out += [inside(body, ink(curve(flap), line, 14), ink(curve(flap), who["trim"], 8), ink(curve([(-58, -118), (-52, -60)]), line, 12), ink(curve([(-58, -118), (-52, -60)]), who["trim"], 6),
-                   horns(16, -122, 21, who["sign"], 3.6), ink(curve([(-60, -82), (0, -72), (60, -82)]), line, 24), ink(curve([(-60, -82), (0, -72), (60, -82)]), who["sash"], 17), ink(curve([(-60, -86), (0, -76), (60, -86)]), "#f6d079", 2)),
-            *(f'<circle cx="{x}" cy="{y}" r="4" fill="#f6ead0" stroke="{line}" stroke-width="2"/>' for x, y in ((-12, -162), (-47, -142))), shape(curve([(-25, -188), (0, -178), (25, -188), (22, -176), (0, -167), (-22, -176)], True), who["trim"], line, wide=3)]
+    edge = ink(curve(flap), line, 14) + ink(curve(flap), who["trim"], 8) + ink(curve([(-58, -118), (-52, -60)]), line, 12) + ink(curve([(-58, -118), (-52, -60)]), who["trim"], 6)
+    if "sleeve" in who:                                     # the waistcoat closes in the middle
+        edge = ink("M0-186V-60", line, 13) + ink("M0-186V-60", who["trim"], 7) + horns(-28, -122, 17, who["sign"], 3.2) + horns(28, -122, 17, who["sign"], 3.2)
+    elif "bands" in who:
+        edge += "".join(ink(f"M14 {-176 + 9 * k}V{-150 + 9 * k}H-60", tone, 9) for k, tone in enumerate(who["bands"]))
+    out += [inside(body, edge, horns(20, -116, 19, who["sign"], 3.6) if "sleeve" not in who else "", ink(curve([(-60, -82), (0, -72), (60, -82)]), line, 24), ink(curve([(-60, -82), (0, -72), (60, -82)]), who["sash"], 17), ink(curve([(-60, -86), (0, -76), (60, -86)]), "#f6d079", 2)),
+            *(f'<circle cx="{x}" cy="{y}" r="4" fill="#f6ead0" stroke="{line}" stroke-width="2"/>' for x, y in (((0, -152), (0, -130), (0, -108)) if "sleeve" in who else ((-12, -162), (-47, -142)))), shape(curve([(-25, -188), (0, -178), (25, -188), (22, -176), (0, -167), (-22, -176)], True), who["trim"], line, wide=3)]
     arms = []
     for (x, y), way in zip(hands, (-1, 1), strict=True):
         a = (way * 50, -160)
         elbow = max((bent(a, (x, y), 47, side)[1] for side in (-1, 1)), key=lambda p: way * p[0] + .7 * p[1])
         cuff = (x + (elbow[0] - x) * .22, y + (elbow[1] - y) * .22)
-        arms.append(limb([a, elbow, cuff], 27, coat, line) + ink(curve([a, elbow, cuff]), dark, 9, 'opacity=".35" transform="translate(5 6)"') + ink(f"M{cuff[0]:.1f} {cuff[1]:.1f}L{x + (elbow[0] - x) * .12:.1f} {y + (elbow[1] - y) * .12:.1f}", line, 31)
+        arms.append(limb([a, elbow, cuff], 27, who.get("sleeve", coat), line) + ink(curve([a, elbow, cuff]), who.get("shade", dark), 9, 'opacity=".35" transform="translate(5 6)"') + ink(f"M{cuff[0]:.1f} {cuff[1]:.1f}L{x + (elbow[0] - x) * .12:.1f} {y + (elbow[1] - y) * .12:.1f}", line, 31)
                     + ink(f"M{cuff[0]:.1f} {cuff[1]:.1f}L{x + (elbow[0] - x) * .12:.1f} {y + (elbow[1] - y) * .12:.1f}", who["trim"], 24) + shape(ring(x, y, 12.5, 11.5, 9), SKIN, line, wide=3.4))
-    return "".join(out) + put(0, -222, head) + held + "".join(arms)
+    puffs = "".join(shape(ring(way * 50, -157, 22, 21), who["sleeve"], line, fade(who["shade"], way * 64, -140, way * 44, -166, .8), wide=3.6) for way in (-1, 1)) if "sleeve" in who else ""
+    return "".join(out) + put(0, -222, head) + held + "".join(arms) + puffs
 
 
 def couple(mood):

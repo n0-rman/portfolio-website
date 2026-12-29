@@ -1,7 +1,7 @@
 """The people of Steppe Explorer, their homes, and what they do. Everybody looks at us and is 110 high, on y = 0."""
 import math
 
-from camp import HAIR, SKIN, cos, ger, limb, sin
+from camp import HAIR, SKIN, cos, ger, glasses, limb, sin
 from ger import box, fiddle, horns, ring
 from paint import BROWN, CREAM, FLAME, LEAF, OCHRE, OLIVE, PINE, RUST, SKY, curve, fade, grain, ink, inside, parts, put, ribbon, shape, spot
 from race_things import FOLK, ground, poly
@@ -15,7 +15,10 @@ FOX = dict(FOLK["wine"], coat="#4a4a52", dark="#26262e", sash="#c4532c", trim="#
 STEPS = "".join(ink(f"M-13 {-83 + a}H1V{-70 + a}H18", tone, 4.4) for a, tone in ((0, "#2f7fae"), (4.4, "#1c1a22"), (8.8, "#c4392c")))
 ATLAS = "".join(ink("".join(f"M{x} {y}L{x + 4} {y + 9}L{x} {y + 18}L{x - 4} {y + 9}Z" for y in range(-92 + a, 0, 26)), tone, 2.8) for x, tone, a in ((-24, "#c4392c", 0), (-14, "#2f7fae", 12), (-4, "#5c2146", 0), (6, "#c4392c", 12), (16, "#2f7f5e", 0), (26, "#5c2146", 12)))
 WHO = {
-    "grandma": dict(FOLK["violet"], head="#f0e0bc", kind="woman", old=True), "herder": dict(FOLK["olive"], kind="man", head="#3a5a78"), "girl": FOLK["girl"], "musician": dict(FOLK["wine"], kind="man"),
+    # whoever plays: a Buryat with glasses and curls. Grandma is one, too: over the robe she wears the waistcoat of a married woman
+    "me": dict(FOLK["blue"], sash="#e88a3c", head="#2f5fa8", kind="buryat", hat="buryat", chest=STEPS, glasses=True),
+    "grandma": dict(FOLK["wine"], sash="#8e2f3c", head="#2f5fa8", kind="buryat-old", old=True, sleeve="#3f8d74", chest=ink("M0-92V-12", "#e8b13c", 3.4) + "".join(f'<circle cx="0" cy="{y}" r="2.6" fill="#fbf4e2" stroke="#3a0f18" stroke-width="1.4"/>' for y in (-80, -70, -60))),
+    "herder": dict(FOLK["olive"], kind="man", head="#3a5a78"), "girl": FOLK["girl"], "musician": dict(FOLK["wine"], kind="man"),
     "cameleer": dict(FOLK["gold"], kind="woman", head="#3f8d74"), "hunter": FOX, "reindeer": dict(FOLK["teal"], kind="man", head="#7a4a28"),
     "tuva": dict(FOLK["brown"], coat="#7a4426", dark="#40210f", sash="#c4453c", trim="#d9a83e", head="#26222a", line="#241410", kind="tuva", cloth=ink(ring(-9, -70, 5, 5), "#d9a83e", 1.8) + ink(ring(9, -36, 5, 5), "#d9a83e", 1.8) + ink(ring(-9, -28, 5, 5), "#d9a83e", 1.8)),
     "buryat": dict(FOLK["blue"], sash="#e88a3c", head="#2f5fa8", kind="buryat", chest=STEPS), "buryat-woman": dict(FOLK["plum"], sash="#e8b13c", head="#c4453c", kind="buryat-woman", chest=STEPS, flare=3),
@@ -27,7 +30,7 @@ WHO = {
 
 
 fringe = lambda y: shape(curve([(-13, y + 2), (-13, y - 9), (0, y - 15), (13, y - 9), (13, y + 2), (8, y - 6), (-8, y - 6)], True), HAIR, None)
-plaits = lambda y, low, tone: "".join(ink(curve([(x * 12, y + 2), (x * 15, y + 18), (x * 13, y + low)]), HAIR, 6.4) + ink(f"M{x * 13 - 3} {y + low}h6", tone, 4) for x in (-1, 1))
+plaits = lambda y, low, tone, hair=HAIR: "".join(ink(curve([(x * 12, y + 2), (x * 15, y + 18), (x * 13, y + low)]), hair, 6.4) + ink(f"M{x * 13 - 3} {y + low}h6", tone, 4) for x in (-1, 1))
 beard = lambda y: shape(curve([(-11, y + 4), (-9, y + 18), (0, y + 27), (9, y + 18), (11, y + 4), (4, y + 7), (-4, y + 7)], True), "#f3eee0", "#8a8272", wide=2)
 
 
@@ -67,7 +70,14 @@ def elechek(y, back, tone, line, head):
     return head + under + shape(wound, tone, line, fade("#b7a98c", 18, y - 4, -4, y - 24, .8), wide=2.6) + ink(f"M-19 {y - 12}Q0 {y - 19} 19 {y - 14}M-19 {y - 20}Q0 {y - 27} 18 {y - 23}M-15 {y - 28}Q0 {y - 33} 13 {y - 31}", "#a89a80", 1.7) + ink(f"M-15 {y - 7}Q0 {y - 13} 15 {y - 7}", "#c4392c", 2.8)
 
 
+def buryat_old(y, back, tone, line, head):
+    """Grey plaits, and coral and silver beside the face."""
+    jewels = "" if back else "".join(ink(f"M{x * 15} {y + 1}V{y + 13}", "#e9ecec", 3.4) + f'<circle cx="{x * 15}" cy="{y + 15}" r="3.4" fill="#c4392c" stroke="{line}" stroke-width="1.5"/>' for x in (-1, 1))
+    return plaits(y, 34, "#c4392c", "#8f8c88") + buryat_hat(y, back, tone, line, head) + jewels
+
+
 HATS = {
+    "buryat-old": buryat_old,
     "bare": lambda y, back, tone, line, head: head + ("" if back else fringe(y)), "tuva": tuvan_cap, "buryat": buryat_hat, "buryat-woman": lambda y, back, tone, line, head: plaits(y, 40, "#c4392c") * (not back) + buryat_hat(y, back, tone, line, head) + plaits(y, 40, "#c4392c") * back,
     "torguud": small_hat, "doppa": doppa, "doppa-old": lambda y, *rest: doppa(y, *rest) + beard(y), "doppa-woman": lambda y, back, tone, line, head: plaits(y, 50, "#e8b13c") * (not back) + doppa(y, back, tone, line, head) + plaits(y, 50, "#e8b13c") * back, "kalpak": kalpak, "elechek": elechek,
 }
@@ -87,6 +97,8 @@ def bonnet(who, y, back):
         crown = shape(ring(0, y - 1, 13, 14) if back else curve([(-13, y + 1), (-12, y - 10), (0, y - 15), (12, y - 10), (13, y + 1), (6, y - 6), (-6, y - 6)], True), HAIR, None)
         return tails + skin + looks + crown
     hair = shape(ring(0, y + 1, 13, 13), HAIR, line, wide=2.4) if back else skin
+    if who.get("glasses") and not back:
+        looks += glasses((-5.2, 5.2), y, 10)
     if kind == "fox":
         flaps = "".join(shape(curve([(x * 9, y - 8), (x * 18, y - 2), (x * 17, y + 13), (x * 9, y + 10)], True), tone, "#5a2f12", wide=2.4) for x in (-1, 1))
         return hair + looks + flaps + shape(curve([(-17, y - 5), (-13, y - 17), (0, y - 23), (13, y - 17), (17, y - 5), (0, y - 9)], True), tone, "#5a2f12", fade("#7a3a10", 12, y, -4, y - 20, .8), wide=2.8)
@@ -105,7 +117,7 @@ def front(who, t=0.0, back=False, hands=None, held="", boots=True):
     robe = parts([(-14, -84), (-17, -56), (-low, -12)], [(-low, -12), (0, -8), (low, -12)], [(low, -12), (17, -56), (14, -84)], [(14, -84), (0, -90), (-14, -84)])
     body = shape(robe, coat, line, fade(dark, 24, -10, -6, -60, .95), wide=3) + inside(robe, who.get("cloth", ""), ink("M-40-15Q0-10 40-15", who["trim"], 4.4), ink("M-22-54Q0-48 22-54", who["sash"], 9), "" if back else who.get("chest") or ink(curve([(-2, -90), (3, -80), (13, -74), (14, -56)]), who["trim"], 3.6)) + ink("M-17-58Q0-53 17-58M-17.500-50Q0-45 17.500-50", line, 1.8)
     left, right = hands or ((-21, -46 + 6 * step), (21, -46 - 6 * step))
-    arms = "".join(limb([(x * 13, -79), ((x * 13 + hand[0]) / 2 + x * 5, (-79 + hand[1]) / 2 + 3), hand], 9.4, coat, line) + f'<circle cx="{hand[0]}" cy="{hand[1]:.1f}" r="4.8" fill="{SKIN}" stroke="{line}" stroke-width="2.4"/>' for x, hand in ((-1, left), (1, right)))
+    arms = "".join(limb([(x * 13, -79), ((x * 13 + hand[0]) / 2 + x * 5, (-79 + hand[1]) / 2 + 3), hand], 9.4, who.get("sleeve", coat), line) + (shape(ring(x * 14, -76, 7.4, 8), who["sleeve"], line, wide=2.4) if "sleeve" in who else "") + f'<circle cx="{hand[0]}" cy="{hand[1]:.1f}" r="4.8" fill="{SKIN}" stroke="{line}" stroke-width="2.4"/>' for x, hand in ((-1, left), (1, right)))
     return feet + put(0, -up, (arms + body if back else body + held + arms) + bonnet(who, -99, back))
 
 
@@ -246,8 +258,8 @@ def fire(k):
 
 
 # ---------- where they live ----------
-def log_yurt():
-    """The wooden yurt of the Buryats west of Lake Baikal: eight walls of logs, and grass on the roof."""
+def log_yurt(door_tone="#c4702f"):
+    """Bulgaahan, the wooden yurt of the Buryats: eight walls of logs, and grass on the roof."""
     line, tone = "#2e1c12", "#8a5a34"
     corners = [(-118, -6), (-58, 14), (58, 14), (118, -6)]
     out = ground(0, 8, 142)
@@ -255,10 +267,16 @@ def log_yurt():
         out += shape(poly((a, y1), (b, y2), (b, y2 - 74), (a, y1 - 74)), shade, None) + "".join(ink(f"M{a} {y1 - 9 * k - 5}L{b} {y2 - 9 * k - 5}", line, 1.9) for k in range(8)) + ink(f"M{a} {y1}L{b} {y2}", line, 3.4)
     ends = "".join(shape(ring(x, y - 9 * k - 5, 4.6, 4.4, 8), "#c99a62", line, wide=1.7) for x, y in corners for k in range(8))
     door = box(-20, -46, 40, 58)
-    out += ends + shape(door, "#c4702f", line, fade(RUST, 20, 10, -10, -40, .8), wide=3.4) + ink("M0-46V12M-13-20h5M8-20h5", line, 2.4)
+    out += ends + shape(door, door_tone, line, fade(line, 20, 10, -10, -40, .8), wide=3.4) + ink("M0-46V12M-13-20h5M8-20h5", line, 2.4)
     roof = parts([(-136, -78), (-60, -122), (-24, -146)], [(-24, -146), (0, -141), (24, -146)], [(24, -146), (60, -122), (136, -78)], [(136, -78), (64, -56), (-64, -56), (-136, -78)])
     blades = "".join(ink(f"M{x} {y}l{-3 + x % 7} -11", PINE, 2.2) for x, y in ((-104, -88), (-84, -104), (-66, -86), (-52, -112), (-36, -76), (-20, -100), (-6, -122), (12, -84), (26, -112), (44, -92), (58, -110), (78, -84), (98, -90), (-92, -74), (0, -66), (66, -68)))
     return out + shape(roof, "#7fa84a", line, fade(PINE, 120, -60, -20, -130, .9), wide=4) + blades + ink("M-130-76Q-64-52 0-52T130-76", "#6e4628", 5) + shape(poly((-24, -144), (24, -144), (15, -158), (-15, -158)), tone, line, wide=3)
+
+
+def grandmas_home():
+    """Bulgaahan with a blue door, and the milk can beside it."""
+    can = shape(parts([(-17, -30), (-15, -6), (-9, 0)], [(-9, 0), (9, 0)], [(9, 0), (15, -6), (17, -30)], [(17, -30), (-17, -30)]), "#b8c4c6", "#2f3b40", fade("#5c6d74", 14, 0, -6, -24, .8), wide=3) + shape(ring(0, -30, 17, 5), CREAM, "#2f3b40", wide=2.6)
+    return log_yurt(SKY) + put(-152, 10, can)
 
 
 def serge():
@@ -294,10 +312,9 @@ def khiimori(k):
 
 def home(who):
     """Whose ger it is one sees from afar: the felt, the band under the roof, the door, and what is sewn on."""
-    white, line = "#fbf4e2", BROWN
+    line = BROWN
     row = lambda y, xs, size, tone, wide: "".join(horns(x, y, size, tone, wide) for x in xs)
     looks = {
-        "grandma": dict(sign=row(-32, (-118, -70, 70, 118), 17, SKY, 4)),
         "herder": dict(felt="#d6c7a8", shade="#8a7652", band="#7a4a28", door="#3f8d74", wood="#1d5147", flap="#8a5a34", dark="#4a2a16", sign="".join(shape(poly((x, y), (x + a, y - 4), (x + a + 4, y + b), (x + 3, y + b + 3)), tone, "#5a4a3c", wide=2.2) + ink(f"M{x + 5} {y + 5}l{a - 6}-3M{x + 7} {y + b - 3}l{a - 6}-3", "#8a7652", 1.6, 'stroke-dasharray="4 4"') for x, y, a, b, tone in ((-104, -108, 30, 18, "#b79a6a"), (62, -122, 24, 16, "#e6dabc"), (84, -44, 30, 22, "#b79a6a")))),
         "musician": dict(band="#b8321f", door=SKY, wood="#174a70", flap="#b8321f", dark="#48121a", sign=row(-32, (-114, -66, 66, 114), 20, "#b8321f", 5) + row(-104, (-76, 76), 26, "#d9a23a", 5)),
         "cameleer": dict(felt="#efdcae", shade="#b98f52", band=OCHRE, door="#c4453c", wood="#7c1f26", flap="#d8762f", dark="#7a3312", sign=ink("M-150-30Q0-6 -30-10M150-30Q90-14 32-11", "#c98f3e", 5, 'stroke-dasharray="1 13"') + ink("M-148-46Q-90-30-32-28M148-46Q90-30 32-28", "#c4453c", 3.4)),
@@ -314,7 +331,7 @@ def home(who):
     if who == "herder":                                     # and power from the sun for lamp and telephone
         panel = poly((188, -44), (246, -52), (256, -14), (196, -6))
         out += ink("M224-30L232 6M196-8L190 6", line, 5) + shape(panel, "#2a4a80", "#16243c", fade("#16243c", 250, -10, 200, -40, .8), wide=3) + inside(panel, ink("M207-50L215 0M227-54L236 0M180-26L260-36", "#9fc0dc", 1.8))
-    return ground(0, 6, 190) + out + ("" if who != "grandma" else put(-196, 4, shape(parts([(-17, -30), (-15, -6), (-9, 0)], [(-9, 0), (9, 0)], [(9, 0), (15, -6), (17, -30)], [(17, -30), (-17, -30)]), "#b8c4c6", "#2f3b40", fade("#5c6d74", 14, 0, -6, -24, .8), wide=3) + shape(ring(0, -30, 17, 5), white, "#2f3b40", wide=2.6)))
+    return ground(0, 6, 190) + out
 
 
 def urts():
