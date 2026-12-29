@@ -4,8 +4,8 @@ export const PLACES = {
     'You add a stone and walk round it three times, the way the sun goes. Travellers do that for a safe journey.', 'An ovoo is a heap of stones and wood for the spirits of the land. The blue silk on it is a khadag.']},
   spring: {area: 'East of the forest', name: 'The spring', hint: 'East of the forest, a blue khadag hangs over cold water.', words: [
     'Cold, clear water between the stones. Somebody has tied a khadag to the tree above it.', 'Water is sacred here. The lus, the spirits of the water, live in it, so nobody washes in a spring or makes it dirty.']},
-  reindeer: {area: 'Beyond the gorge', name: 'The reindeer camp', hint: 'Follow the path into the forest in the north-west, and on between the cliffs until you stand in the snow.', words: [
-    'You came all the way through the gorge! Welcome to the taiga. Mind the antlers.', 'We are Dukha. Our tents are called orts. We move several times a year, so that the reindeer find enough to eat. They give us milk, and we ride them.']},
+  reindeer: {area: 'Beyond the ridge', name: 'The reindeer camp', hint: 'Follow the path into the forest in the north-west, and ride straight north over the narrow ridge, round the rocks, until you stand in the snow.', words: [
+    'You came all the way over the ridge! Welcome to the taiga. Mind the antlers.', 'We are Dukha. Our tents are called orts. We move several times a year, so that the reindeer find enough to eat. They give us milk, and we ride them.']},
   rocks: {area: 'Far in the west', name: 'The rock drawings', hint: 'Somebody drew on a dark rock, far in the west, north of the river.', words: [
     'Ibex, a hunter with his bow, a rider. Somebody scratched them into the stone a very long time ago.', 'In the Mongolian Altai people drew on the rocks for about 12,000 years. The drawings are World Heritage.']},
   eagle: {area: 'In the west', name: 'The eagle hunter', hint: 'He lives where the grass turns to stone, in the west.', words: [

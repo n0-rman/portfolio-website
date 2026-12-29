@@ -128,7 +128,7 @@ def test_only_a_horse_crosses_the_river_and_only_at_the_ford(steppe):
     assert seen["beside"][0] is False and "deep" in seen["beside"][1]
 
 
-def test_the_snow_is_reached_only_through_the_gorge(steppe):
+def test_the_snow_is_reached_only_over_the_ridge(steppe):
     seen = steppe.js("""(() => {
       const inside = (x, y) => land.EDGE.reduce((odd, [bx, by], i) => {
         const [ax, ay] = land.EDGE.at(i - 1);
@@ -148,7 +148,7 @@ def test_the_snow_is_reached_only_through_the_gorge(steppe):
         narrow: [40, 80, 120].map(line => { const xs = all.filter(([, y]) => y === line - line % 12).map(([x]) => x);
           return Math.max(...xs) - Math.min(...xs); }), out};
     })()""")
-    assert seen["snow"] > 1500 and seen["outside"] < 40 and max(seen["narrow"]) < 420 and seen["out"] < 60
+    assert seen["snow"] > 1500 and seen["outside"] < 40 and max(seen["narrow"]) < 130 and seen["out"] < 60
 
 
 def test_round_the_ovoo_counts_only_the_way_of_the_sun(steppe):

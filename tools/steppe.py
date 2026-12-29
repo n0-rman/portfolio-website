@@ -12,21 +12,23 @@ import itertools, json, math, random, sys
 from camp import BLACK, BLUE, HAIR, RED_ONE, SKIN, WHITE, cart, cos, cow, ger, horse_line, limb, sin, walker
 from ger import fiddle, horns, ring
 from race_riders import LEAP, footfall, horse as racer
+from PIL import ImageDraw, ImageFilter
 from paint import (BROWN, CREAM, DEEP, FLAME, LEAF, OCHRE, OLIVE, PINE, ROOT, RUST, SKY, SLATE, Chrome, Image,
-                   camel, clear, cloud, curve, curve_at, defs, fade, grain, ink, inside, khadag, mound, ovoo, pack, paint, parts, peak, put, ribbon, shape, sheet, spot, tuft)
+                   blade, camel, clear, cloud, curve, curve_at, defs, fade, grain, ink, inside, khadag, mound, ovoo, pack, paint, parts, peak, put, ribbon, shape, sheet, spot, tuft)
 from race_things import FIELD, FOLK, disc, goat, ground, mounted, nag, poly, sheep
 from room import bone
 
-WIDE, HIGH, TOP, SHARP = 2640, 1920, -960, 1.6              # beyond the mountains, north of 0, lies the taiga in the snow
+WIDE, HIGH, TOP, SHARP = 2720, 2040, -960, 1.6              # beyond the mountains, north of 0, lies the taiga in the snow
 ACROSS, DOWN = 4, 6                                         # the ground is cut into so many pictures
-NORTH = 262                                                 # about here stand the mountains; north() says exactly where
+NORTH = 262                                                 # about here stand the mountains
 
 # the river from the mountains to the west: x, y, half its width; and where one can ride through it
 RIVER = [(1566, 236, 9), (1530, 330, 25), (1590, 470, 31), (1650, 600, 34), (1570, 730, 36), (1410, 830, 38), (1340, 960, 40), (1390, 1090, 40), (1290, 1200, 42), (1080, 1262, 44),
          (850, 1250, 44), (630, 1318, 46), (390, 1392, 47), (170, 1372, 48), (-70, 1420, 50)]
 FORDS = [(1632, 640), (965, 1258)]
-# the way through the mountains into the snow: x, y, half its width
-GORGE = [(478, 322, 74), (462, 232, 58), (540, 158, 56), (664, 122, 56), (742, 50, 56), (690, -34, 56), (596, -92, 64), (560, -176, 90)]
+# the only way into the snow: a ridge between two abysses, straight to the north; its middle, half of what one can walk on, and half of what one sees of it
+RIDGE, STEP, BRIM = 470, 58, 88
+ROCKS = [("boulder-0", 430, 236), ("boulder-1", 512, 160), ("white-boulder-0", 428, 84), ("white-boulder-1", 512, 8), ("white-boulder-2", 430, -64)]
 
 SPOTS = {
     "start": (905, 968), "grandma": (985, 905), "herder": (700, 985), "girl": (1165, 985), "musician": (2050, 985), "camels": (1215, 1600), "cameleer": (1090, 1562), "hunter": (205, 905), "reindeer": (470, -372),
@@ -35,10 +37,10 @@ SPOTS = {
 }
 KIDS = [(300, 660), (1385, 395), (455, 1235)]
 BONES = [(1040, 735), (612, 640), (236, -540), (1445, 545), (820, 1140), (335, 1085), (1790, 640), (2560, 870), (2080, 1235), (1500, 1770), (2545, 1840), (820, 1830)]
-PATHS = [[(905, 960), (700, 1010), (430, 960), (240, 930)], [(905, 960), (1000, 780), (1140, 690)], [(700, 980), (640, 740), (720, 560), (560, 480), (486, 400), (474, 300)], [(905, 960), (1165, 1005), (1040, 1150), (965, 1258), (960, 1420), (1120, 1590)],
+PATHS = [[(905, 960), (700, 1010), (430, 960), (240, 930)], [(905, 960), (1000, 780), (1140, 690)], [(700, 980), (640, 740), (720, 560), (560, 480), (490, 400), (470, 330), (486, 290), (502, 236), (470, 198), (438, 160), (470, 122), (502, 84), (470, 46)], [(905, 960), (1165, 1005), (1040, 1150), (965, 1258), (960, 1420), (1120, 1590)],
          [(1140, 690), (1400, 650), (1632, 640), (1830, 700), (2050, 1000), (2300, 1060), (2430, 1090)], [(1830, 700), (1885, 500)], [(2050, 1000), (1900, 1210), (1690, 1390), (1400, 1500), (1140, 1590)], [(1690, 1390), (1960, 1580), (2230, 1690)],
          [(960, 1420), (760, 1560), (580, 1700)], [(1830, 700), (2040, 590), (2150, 480), (2290, 420)]]
-TRAIL = [(474, 330), (462, 232), (540, 158), (664, 122), (742, 50), (690, -34), (596, -92), (560, -190), (500, -300), (470, -345)]      # in the snow
+TRAIL = [(470, 198), (438, 160), (470, 122), (502, 84), (470, 46), (438, 8), (470, -28), (502, -64), (482, -130), (470, -220), (470, -345)]      # in the snow
 LAKE = (858, -330, 168, 66)
 
 
@@ -63,11 +65,11 @@ def rounded(line):
     return out
 
 
-# where the land ends, once round: the west wall of the gorge, the snow, the east wall, and then the great land from its north to its west
+# where the land ends, once round: the west side of the ridge, the snow, the east side, and then the great land from its north to its west
 EDGE = rounded([
-    *banks(GORGE)[1], (380, -120), (250, -96), (150, -190), (104, -330), (168, -450), (120, -580), (250, -676), (430, -636), (610, -700), (800, -650), (960, -706), (1130, -672), (1290, -640), (1310, -540), (1196, -468), (1262, -350), (1200, -214), (1050, -150), (900, -84), (740, -124), *banks(GORGE)[0][::-1],
-    (660, 286), (800, 326), (930, 304), (1080, 272), (1250, 296), (1400, 276), (1500, 262), (1640, 262), (1760, 322), (1900, 330), (2060, 284), (2250, 274), (2420, 296), (2520, 350), (2574, 452), (2530, 560), (2600, 700), (2618, 880), (2520, 960), (2508, 1130), (2612, 1220), (2570, 1370), (2470, 1440), (2540, 1530), (2624, 1640), (2596, 1800), (2500, 1892),
-    (2300, 1862), (2100, 1906), (1900, 1850), (1700, 1906), (1500, 1828), (1300, 1786), (1150, 1840), (950, 1904), (700, 1884), (420, 1906), (200, 1868), (72, 1790), (30, 1650), (110, 1540), (14, 1470), (14, 1300), (66, 1130), (24, 1000), (18, 800), (110, 700), (196, 590), (120, 480), (96, 380), (180, 306), (300, 288)])
+    *((RIDGE - STEP + (3 if k % 2 else -2), 318 - 83 * k) for k in range(6)), (350, -124), (250, -116), (160, -190), (104, -330), (168, -450), (120, -580), (250, -676), (430, -636), (610, -700), (800, -650), (960, -706), (1130, -672), (1290, -640), (1310, -540), (1196, -468), (1262, -350), (1200, -214), (1050, -150), (900, -104), (740, -126), (590, -124), *((RIDGE + STEP + (3 if k % 2 else -2), -97 + 83 * k) for k in range(6)),
+    (620, 312), (720, 316), (800, 326), (930, 304), (1080, 272), (1250, 296), (1400, 276), (1500, 262), (1640, 262), (1760, 322), (1900, 330), (2060, 284), (2250, 274), (2420, 296), (2520, 350), (2574, 452), (2530, 560), (2600, 700), (2618, 880), (2520, 960), (2508, 1130), (2612, 1220), (2570, 1370), (2470, 1440), (2540, 1530), (2624, 1640), (2596, 1800), (2500, 1892),
+    (2300, 1862), (2100, 1906), (1900, 1850), (1700, 1906), (1500, 1828), (1300, 1786), (1150, 1840), (950, 1904), (700, 1884), (420, 1906), (200, 1868), (90, 1790), (80, 1650), (120, 1540), (72, 1470), (62, 1300), (76, 1130), (40, 1000), (26, 800), (110, 700), (196, 590), (120, 480), (96, 380), (180, 312), (300, 306)])
 
 
 def in_land(x, y):
@@ -244,8 +246,22 @@ def boulder(seed, tones=("#a7a9b4", "#5c5a72", "#302e44"), snow=False):
     return ground(0, 0, w * 1.2, *([SHADOW] if snow else [])) + shape(d, light, None) + inside(d, f'<path d="{ridge}H{w + 9:.0f}V{-h - 9:.0f}Z" fill="{dark}" opacity=".72"/>', grain(d, fade(line, 0, 2, 0, -h * .7, .8))) + ink(ridge + f"M{.08 * w:.0f} {-.58 * h:.0f}L{.62 * w:.0f} {-.4 * h:.0f}", line, 2.2) + (snowed(d, -h, w, h * .5) if snow else "") + ink(d, line, 3.4)
 
 
+# the ground, and the line along the crest of a hill in it
+EARTH = {"snow": ("#e9f0f1", "#7f9cb4"), "wood": ("#4d8c44", PINE), "west": ("#a3a457", "#5a4a2c"), "meadow": ("#86b84f", PINE), "sand": ("#ecc878", "#8a4f26"), "red": ("#dc8a48", "#7c2a1c")}
+
+
+def foothills(x, y, w, seed, tone, line):
+    """Low hills in front of a mountain: nobody sees where it ends."""
+    r, out = random.Random(seed), ""
+    for t in (-.32, .32, 0):
+        cx, a, b = x + w * (t + r.uniform(-.05, .05)), w * r.uniform(.22, .27), 9 + w * r.uniform(.05, .08)
+        crest = [(cx - a, y + 7), (cx - a * .62, y - b * .62), (cx - a * .1, y - b), (cx + a * .55, y - b * .66), (cx + a, y + 7)]
+        out += grain(ring(cx, y + 6, a * 1.05, 16), spot(tone, cx, y + 6, a * 1.05, 1)) + shape(curve(crest) + "Z", tone, None, fade(line, 0, y + 14, 0, y - b, .32)) + ink(curve(crest), line, 3)
+    return out
+
+
 def crag(seed, snow=0.0):
-    return ground(0, 0, 80, *([SHADOW] if snow else [])) + peak(0, 2, 128, 128, ("violet", "bone", "indigo")[seed % 3], seed, snow)
+    return ground(0, 0, 80, *([SHADOW] if snow else [])) + peak(0, 2, 128, 128, ("violet", "bone", "indigo")[seed % 3], seed, snow) + foothills(0, 2, 128, seed, *(EARTH["snow"] if snow else EARTH["west"]))
 
 
 def cliff(seed):
@@ -396,7 +412,7 @@ PLACED = [
     ("ger-grandma", 880, 850), ("ger-herder", 640, 880), ("ger-musician", 1985, 905), ("ger-hunter", 116, 850), ("ger-cameleer", 1015, 1500), ("orts", 350, -452), ("orts", 634, -478), ("orts", 262, -290), ("cart", 775, 870), ("cart", 2110, 900), ("posts", 545, 1062), ("ovoo", *SPOTS["ovoo"]), ("spring", *SPOTS["spring"]),
     ("drawings", *SPOTS["rocks"]), ("deer-stone-0", *SPOTS["deer"]), ("deer-stone-1", 1945, 508), ("deer-stone-1", 1835, 436), ("deer-stone-0", 1968, 428), ("stone-man", *SPOTS["man"]), ("nest", *SPOTS["eggs"]), ("bin", *SPOTS["bin"]), ("sign", *SPOTS["sign"]),
     ("crag-0", 246, 640), ("crag-2", 190, 762), ("crag-0", 222, 1172), ("crag-1", 330, 838),
-    ("white-crag-0", 1108, -592), ("white-crag-2", 1262, -604), ("white-crag-1", 1010, -650), ("white-crag-0", 1130, -470), ("white-crag-2", 172, -604), ("white-crag-0", 1180, -262), ("white-boulder-0", 700, -238), ("white-boulder-1", 1050, -262), ("white-boulder-2", 330, -150), ("white-boulder-1", 500, 196), ("white-boulder-0", 716, 88), ("boulder-0", 260, 1240),
+    ("white-crag-0", 1108, -592), ("white-crag-2", 1262, -604), ("white-crag-1", 1010, -650), ("white-crag-0", 1130, -470), ("white-crag-2", 172, -604), ("white-crag-0", 1180, -262), ("white-boulder-0", 700, -238), ("white-boulder-1", 1050, -262), ("white-boulder-2", 330, -150), *ROCKS, ("boulder-0", 260, 1240),
     ("cliff-0", 2200, 1622), ("cliff-1", 2300, 1602), ("cliff-2", 2400, 1632), ("cliff-0", 2440, 1722), ("cliff-1", 2372, 1812), ("cliff-0", 2540, 1650), ("cliff-1", 2070, 1500), ("cliff-2", 1930, 1810), ("cliff-0", 2190, 1846),
     ("hump-0", 2060, 420), ("hump-1", 2120, 340), ("hump-0", 2300, 576), ("hump-0", 2470, 590), ("hump-0", 2500, 800), ("hump-0", 2480, 1270), ("hump-1", 2350, 1330), ("hump-1", 1640, 1010), ("hump-0", 1800, 1120),
     ("hump-1", 2250, 1190), ("hump-1", 560, 1190), ("hump-1", 1240, 420), ("hump-0", 1050, 372), ("hump-1", 1720, 400),
@@ -421,7 +437,7 @@ def grown():
     marks = [*SPOTS.values(), *KIDS, *BONES]
     def free(x, y, far, gap):
         wet, half = near_line(x, y, RIVER)
-        return (wet > half + 16 and all(in_land(x + a, y + b) for a, b in ((-24, 0), (24, 0), (0, -14), (0, 14))) and all(near_line(x, y, path)[0] > 34 for path in (*PATHS, TRAIL)) and math.hypot((x - LAKE[0]) / (LAKE[2] + 24), (y - LAKE[1]) / (LAKE[3] + 20)) > 1 and all(math.hypot(x - a, (y - b) * 1.3) > far for a, b in marks)
+        return (wet > half + 16 and all(in_land(x + a, y + b) for a, b in ((-24, 0), (24, 0), (0, -14), (0, 14))) and (y > 352 or y < 0 or abs(x - RIDGE) > 300) and all(near_line(x, y, path)[0] > 34 for path in (*PATHS, TRAIL)) and math.hypot((x - LAKE[0]) / (LAKE[2] + 24), (y - LAKE[1]) / (LAKE[3] + 20)) > 1 and all(math.hypot(x - a, (y - b) * 1.3) > far for a, b in marks)
                 and not any(abs(x - a) < room(name)[0] + 12 and b - 105 < y < b for name, a, b in PLACED)      # or it seems to grow out of a roof
                 and all(math.hypot(x - a, (y - b) * 1.5) > gap + 1.1 * room(name)[0] for name, a, b in [*PLACED, *out]))
     for kind, many, gap, tries, where in (
@@ -480,9 +496,16 @@ def footprints():
     return out
 
 
-def north(x):
-    """How low the foot of the great mountains reaches at x."""
-    return curve_y([(-60, 262), (640, 262), (800, 300), (930, 284), (1090, 252), (1260, 272), (1420, 254), (1640, 250), (1770, 300), (1900, 308), (2070, 264), (2260, 254), (2420, 276), (2520, 330), (2700, 400)], x)
+SOUTH = [(-40, 1512), (240, 1500), (520, 1450), (820, 1420), (1100, 1452), (1400, 1470), (1640, 1500), (1900, 1450), (2160, 1420), (2400, 1450), (2760, 1430)]      # here begins the sand
+
+
+def earth(x, y):
+    """What the ground is at x, y."""
+    if y < 130:
+        return "snow"
+    if y > curve_y(SOUTH, min(WIDE, max(0, x))):
+        return "red" if math.hypot(x - 2330, (y - 1690) * 1.6) < 420 else "sand"
+    return "wood" if ((x - 390) / 560) ** 2 + ((y - 430) / 280) ** 2 < 1 else "west" if ((x - 40) / 380) ** 2 + ((y - 940) / 350) ** 2 < 1 else "meadow"
 
 
 def snowfield():
@@ -508,75 +531,86 @@ def snowfield():
     return out
 
 
-def beyond(zone, face, dark, top, line, high, dust=""):
-    """The rock around the land inside a zone (left, top, right, bottom): one looks at its face where it lies north of the land, and on it everywhere else."""
-    a, b, c, d = zone
-    border = "M" + "L".join(f"{x} {y}" for x, y in EDGE) + "Z"
-    rest = f"M-80 {TOP - 80}H{WIDE + 80}V{HIGH + 80}H-80Z{border}"
-    defs.append(f'<clipPath id="beyond"><path clip-rule="evenodd" d="{rest}"/></clipPath>')
-    r, cracks, seams = random.Random(high), "", ""
-    for (x1, y1), (x2, y2) in zip(EDGE, [*EDGE[1:], EDGE[0]]):
-        many = max(1, round(math.hypot(x2 - x1, y2 - y1) / 11))
-        for i in range(many):
-            x, y = x1 + (x2 - x1) * i / many, y1 + (y2 - y1) * i / many
-            cracks += f"M{f1(x)} {f1(y + 4)}l{f1(r.uniform(-4, 4))} {f1(-high * r.uniform(.3, .62))}l{f1(r.uniform(-5, 5))} {f1(-high * r.uniform(.2, .5))}"
-        seams += "".join(f"M{x1} {f1(y1 - high * k)}L{x2} {f1(y2 - high * k)}" for k in (.34, .68))
-    block = f"M{a} {b}H{c}V{d}H{a}Z"
-    shadow = inside(border, ink(border, dark, 58, 'opacity=".13"'), ink(border, dark, 30, 'opacity=".2"'))
-    return inside(block, shadow, '<g clip-path="url(#beyond)">', f'<path d="{block}" fill="{face}"/>', ink(seams, dark, 5, 'opacity=".45"'), ink(cracks, dark, 3, 'opacity=".8"'),
-                  f'<g transform="translate(0 {-high})"><path d="{rest}" fill-rule="evenodd" fill="{top}"/>{grain(block, spot(dark, (a + c) / 2, (b + d) / 2, max(c - a, d - b), .3))}{dust}<path d="{border}" fill="none" stroke="{line}" stroke-width="4"/></g>', "</g>", ink(border, line, 5))
+def abyss():
+    """Left and right of the ridge the rock falls away; far down there is a river in a wood, and clouds drift below one's feet."""
+    r, out = random.Random(8), []
+    rock, dark, line = "#8d86ae", "#3d3763", "#2a2547"
+    left, right = RIDGE - BRIM, RIDGE + BRIM
+    ragged = lambda edge: [(edge + r.uniform(-9, 9), -84 + 390 * k / 9) for k in range(10)]
+    west, east = ragged(left), ragged(right)                # the mountains on both sides stand on the outer ends
+    halves = [(parts([(90, -40), (200, -76), (300, -98), west[0]], west, [west[-1], (330, 290), (270, 306), (180, 284), (90, 236)], [(90, 236), (90, -40)]), left, -1),
+              (parts([east[0], (650, -98), (760, -72), (880, -30)], [(880, -30), (880, 220)], [(880, 220), (790, 274), (700, 304), (620, 290), east[-1]], east[::-1]), right, 1)]
+    whole = "M80-120H890V330H80Z"
+    river = curve([(70, 150), (150, 168), (236, 142), (318, 190), (400, 170), (540, 214), (616, 172), (694, 206), (800, 176), (900, 200)])
+    deep = [f'<path d="{whole}" fill="#7fae9f"/>', grain(whole, fade("#4f8a80", 0, 330, 0, 60, .8)), ink(river, "#e3efe0", 24, 'opacity=".5"'), ink(river, "#2f7c96", 17), ink(river, "#74c0d2", 12), ink(river, "#e8f6f4", 2, 'stroke-dasharray="16 22 7 30"')]
+    for _ in range(210):                                    # firs, so small that one feels how far down it is
+        x, y = r.uniform(90, 880), r.uniform(70, 300)
+        if near_line(x, y, [(150, 168, 9), (236, 142, 9), (318, 190, 9), (400, 170, 9), (540, 214, 9), (616, 172, 9), (694, 206, 9), (800, 176, 9)])[0] > 15:
+            deep.append(f'<path d="M{f1(x - 4)} {f1(y)}L{f1(x)} {f1(y - 12)}L{f1(x + 4)} {f1(y)}Z" fill="{r.choice(("#3c7566", "#2f6459", "#4b8672"))}"/>')
+    deep.append(grain(whole, fade("#dcebea", 0, -100, 0, 330, .62, .22)))
+    # the rock below the snow, which looks at us
+    rim = lambda x: -90 + 5 * math.sin(x / 31)
+    foot = [(x, 44 + r.uniform(-20, 34)) for x in range(80, 913, 32)]
+    wall = parts([(80, -120), (foot[-1][0], -120)], [(foot[-1][0], -120), foot[-1]], foot[::-1], [foot[0], (80, -120)])
+    cracks = "".join(f'<path d="{blade((x, rim(x) + r.uniform(0, 34)), (x + r.uniform(-9, 9), rim(x) + r.uniform(70, 150)), r.uniform(3, 9), r.uniform(-3, 3))}" fill="{r.choice((dark, dark, "#c3bfe0"))}" opacity="{f1(r.uniform(.5, .9))}"/>' for x in range(86, 890, 11))
+    deep.append(shape(wall, rock, line, fade(dark, 0, -96, 0, 30, .75), wide=3.4) + inside(wall, cracks, grain(wall, fade("#c9dcdf", 0, 74, 0, -20, .9))))
+    deep += [put(x, y, cloud(560, (2, 4), n, .1)[2], size) for n, x, y, size in ((9, 176, 40, .2), (4, 600, 66, .24), (6, 214, 214, .22), (9, 606, 218, .2))]
+    for half, edge, way in halves:
+        flank, y = [(edge - way * 12, -100)], -100
+        while y < 330:                                      # the flank of the ridge, in ribs
+            flank.append((edge + way * r.uniform(34, 70), y + 52))
+            y += r.uniform(20, 38)
+        side = parts(flank, [flank[-1], (edge - way * 12, 420)], [(edge - way * 12, 420), (edge - way * 12, -100)])
+        ribs = "".join(f'<path d="{blade((edge - way * 9, y), (edge + way * r.uniform(30, 62), y + r.uniform(44, 84)), r.uniform(4, 10), r.uniform(-3, 3))}" fill="{r.choice((dark, dark, "#c3bfe0"))}" opacity="{f1(r.uniform(.5, .9))}"/>' for y in range(-110, 330, 12))
+        out.append(inside(half, *deep, shape(side, rock, line, fade(dark, edge, 0, edge + way * 60, 0, .8), wide=3.4) + inside(side, ribs, grain(side, fade("#c9dcdf", edge + way * 74, 0, edge + way * 26, 0, .8)))) + ink(half, line, 5))
+    return "".join(out)
 
 
 def ranges():
-    """Mountains wherever there is room for them outside the land, green hills in the east, and clouds between those where nobody goes: (y, picture)."""
-    r, out = random.Random(5), []
+    """Mountains wherever nobody goes, so close that each hides the foot of the one behind it; the last ones stand behind low hills.
+    From the north to the south: its top, its bottom, its picture."""
+    r, out, cell, rand = random.Random(5), [], 4, 240
+    taken = Image.new("L", ((WIDE + 2 * rand) // cell, (HIGH - TOP + 2 * rand) // cell))
+    draw, spot_ = ImageDraw.Draw(taken), lambda x, y: ((x + rand) / cell, (y - TOP + rand) / cell)
+    draw.polygon([spot_(x, y) for x, y in EDGE], 255)
+    taken = taken.filter(ImageFilter.MaxFilter(13))         # so much air is between the land and the mountains
+    draw = ImageDraw.Draw(taken)
+    draw.polygon([spot_(x, y) for x, y in ((206, -110), (734, -110), (734, 310), (206, 310))], 255)
+    for (x1, y1, a), (x2, y2, b) in itertools.pairwise(RIVER):
+        draw.line([spot_(x1, y1 - 30 * (y1 < 300)), spot_(x2, y2)], 255, round((a + b + 34) / cell))
+    look = taken.load()
     def fits(x, y, w, h):
-        return not any(in_land(x + side * w * k, y - h * (1 - 2 * k) + 6) for k in (0, .12, .25, .38, .5) for side in (-1, 1)) and not any(in_land(x + w * k, y + 4) for k in (-.5, -.25, 0, .25, .5))
-    y = -730.0
-    while y < 250:
-        x = -20.0 + r.uniform(0, 110)
-        while x < WIDE + 60:
-            foot = y + r.uniform(-24, 24)
-            for h in ((300, 240) if x > 1500 else ()) + (200, 160, 124, 90):
-                h *= r.uniform(.86, 1.08)
-                w = h * r.uniform(1.15, 1.45)
-                if foot < north(x) - 34 and fits(x, foot, w, h):
-                    stone = r.choice(("indigo", "violet", "bone", "indigo", "violet") if foot < -60 else ("indigo", "violet", "bone", "gold", "crimson"))
-                    out.append((foot, peak(x, foot, w, h, stone, r.randrange(1, 40), r.uniform(.34, .56) if foot < 40 else r.uniform(.2, .36))))
-                    break
-            x += r.uniform(130, 230)
-        y += 88
-    for n, x, y, size in ((9, 1450, -560, .55), (4, 1980, -470, .7), (6, 2300, -690, .6), (9, 1640, -250, .7), (6, 2200, -190, .8), (4, 1420, -90, .5), (9, 2480, -330, .6), (4, 1900, 0, .55)):
-        out.append((y + 60, put(x, y, cloud(560, (2, 4), n, .1)[2], size)))
-    for x, y, h, stone in ((36, 372, 104, "bone"), (30, 452, 92, "gold"), (54, 560, 104, "violet"), (110, 640, 96, "bone"), (30, 690, 90, "gold"), (28, 1040, 70, "violet")):
-        out.append((y, peak(x, y, h * 1.25, h, stone, round(x + y))))
-    for x, y, w, h in ((2630, 376, 170, 74), (2634, 452, 130, 60), (2612, 600, 120, 50), (2636, 1060, 190, 70), (2590, 1130, 130, 50), (2640, 1420, 130, 60)):
-        out.append((y, put(x, y, hump(round(y), w, h))))
-    row, r = random.Random(7).sample(range(1, 40), 34), random.Random(7)
-    for depth, (low, high, step) in enumerate(((190, 236, 232), (120, 164, 206))):
-        x, i = -30.0 - 90 * depth, 0
-        while x < WIDE + 100:
-            h = r.uniform(low, high)
-            stone = "holy" if not depth and abs(x - 1130) < 116 else ("violet", "indigo", "bone", "crimson", "gold")[(i * 2 + depth) % 5]
-            w, foot = h * r.uniform(1.15, 1.4), north(x) + 3 * depth
-            if (abs(x - 1560) > 90 or not depth) and fits(x, foot - 8, w, h):
-                out.append((foot, peak(x, foot, w, h, stone, row[(i + 17 * depth) % 34], .42 if stone == "holy" else .24 if stone in ("violet", "indigo") and not depth else 0)))
-            x, i = x + step * r.uniform(.8, 1.1), i + 1
-    return [picture for _, picture in sorted(out, key=lambda p: p[0])]
+        rows = [(k, y - h * (1 - 2 * k)) for k in (0, .08, .16, .24, .32, .4, .5)]
+        return not any(look[min(taken.width - 1, max(0, int(px))), min(taken.height - 1, max(0, int(py)))] for k, py_ in rows for t in (-1, -.5, 0, .5, 1) for px, py in [spot_(x + t * w * k, py_)])
+    for h, stones in ((216, "holy"), (280, 0), (215, 0), (160, 0), (118, 0), (84, 0), (58, 0)):
+        for row in range(TOP + 190, HIGH + 230, max(12, h // 7)):
+            for column in range(-110, WIDE + 130, max(16, h // 5)):
+                x, y, high = column + r.uniform(-9, 9), row + r.uniform(-7, 7), h * r.uniform(.9, 1.12)
+                w = high * r.uniform(1.15, 1.42)
+                if stones == "holy":
+                    x, y = 1130, 226
+                near = [(a, b, c) for a, b, c, *_ in out if (abs(a - x) < .55 * w and abs(b - y) < .36 * high) or (c > high * 1.2 and abs(a - x) < .34 * c and -.12 * c < b - y < .4 * c)]
+                if near or not fits(x, y, w, high):
+                    continue
+                kind = earth(x, y)
+                stone = stones or r.choice(("gold", "crimson", "bone", "gold") if kind in ("sand", "red") else ("indigo", "violet", "bone", "indigo", "violet") if y < -40 else ("indigo", "violet", "bone", "gold", "crimson"))
+                snow = r.uniform(.4, .56) if y < 40 else r.uniform(.2, .36) if y < 330 or stones else r.choice((0, .2)) if kind not in ("sand", "red") and high > 100 else 0
+                seed = r.randrange(1, 60)
+                out.append((x, y, high, peak(x, y, w, high, stone, seed, snow) + foothills(x, y, w, seed, *EARTH[kind])))
+    return [(y - high * 1.1, y + 30, picture) for _, y, high, picture in sorted(out, key=lambda m: m[1])]
 
 
 def land():
     """The whole ground: snow beyond the mountains, meadow, forest floor, stony west, Gobi, red earth; the river, the ways, and what lies around it all."""
     r = random.Random(7)
     whole = f"M-40-40H{WIDE + 40}V{HIGH + 40}H-40Z"
-    south = [(-40, 1512), (240, 1500), (520, 1450), (820, 1420), (1100, 1452), (1400, 1470), (1640, 1500), (1900, 1450), (2160, 1420), (2400, 1450), (2680, 1430)]
-    sand = curve(south) + f"L{WIDE + 40} {HIGH + 40}L-40 {HIGH + 40}Z"
+    sand = curve(SOUTH) + f"L{WIDE + 40} {HIGH + 40}L-40 {HIGH + 40}Z"
     stain = lambda tone, x, y, a, b, strong=.95: f'<g transform="translate({x} {y}) scale(1 {b / a:.3f})">{grain(ring(0, 0, a, a, 20), spot(tone, 0, 0, a, strong))}</g>'
     out = [f'<path d="{whole}" fill="#8fbd55"/>', grain(whole, fade("#6ba347", 0, 300, 0, 1500, .55, .5)), stain("#2f7038", 390, 430, 620, 330), stain("#3f7f3c", 390, 440, 520, 260, .8), stain("#c2a066", 60, 960, 440, 420), stain("#a98a58", 30, 900, 280, 320, .8), stain("#c9c85a", 2050, 760, 560, 300, .5), stain("#d6cc62", 980, 980, 380, 200, .45),
-           grain(curve([(x, y - 70) for x, y in south]) + f"L{WIDE + 40} {HIGH + 40}L-40 {HIGH + 40}Z", fade("#e6bf6c", 0, 1500, 0, 1380, 1)), grain(sand, fade("#ecc878", 0, 1450, 0, 1500, 1, 1)), f'<path d="{curve([(x, y + 46) for x, y in south])}L{WIDE + 40} {HIGH + 40}L-40 {HIGH + 40}Z" fill="#ecc878"/>',
+           grain(curve([(x, y - 70) for x, y in SOUTH]) + f"L{WIDE + 40} {HIGH + 40}L-40 {HIGH + 40}Z", fade("#e6bf6c", 0, 1500, 0, 1380, 1)), grain(sand, fade("#ecc878", 0, 1450, 0, 1500, 1, 1)), f'<path d="{curve([(x, y + 46) for x, y in SOUTH])}L{WIDE + 40} {HIGH + 40}L-40 {HIGH + 40}Z" fill="#ecc878"/>',
            stain("#cf6a35", 2330, 1690, 480, 300), stain("#b9502a", 2330, 1700, 300, 190, .7)]
     wet = lambda x, y, more: near_line(x, y, RIVER)[0] < near_line(x, y, RIVER)[1] + more
-    dry = lambda x, y: y > curve_y(south, x) - 20
+    dry = lambda x, y: y > curve_y(SOUTH, x) - 20
     # strokes of grass, and ripples where it is sand
     tones, y = {"meadow": "", "wood": "", "west": "", "sand": "", "red": ""}, NORTH + 14.0
     while y < HIGH:
@@ -587,8 +621,7 @@ def land():
                 if dry(x, y):
                     tones["red" if math.hypot(x - 2330, (y - 1690) * 1.6) < 420 else "sand"] += f"M{f1(x)} {f1(y)}q{f1(s)} {f1(-s * .5)} {f1(s * 2)} 0t{f1(s * 2)} 0"
                 else:
-                    kind = "wood" if ((x - 390) / 560) ** 2 + ((y - 430) / 280) ** 2 < 1 else "west" if ((x - 40) / 380) ** 2 + ((y - 940) / 350) ** 2 < 1 else "meadow"
-                    tones[kind] += f"M{f1(x)} {f1(y)}q{f1(s * .5)} {f1(-s * .8)} {f1(s * 1.3)} {f1(-s * .1)}"
+                    tones[earth(x, y)] += f"M{f1(x)} {f1(y)}q{f1(s * .5)} {f1(-s * .8)} {f1(s * 1.3)} {f1(-s * .1)}"
             x += r.uniform(26, 74) * (1.7 if dry(x, y) else 1)
         y += r.uniform(13, 20)
     out += [ink(tones[kind], tone, 1.8, f'opacity="{thick}"') for kind, tone, thick in (("meadow", "#3f7a34", .6), ("wood", "#1f4a30", .7), ("west", "#7a5a34", .6), ("sand", "#c08a3e", .6), ("red", "#7c2a1c", .5))]
@@ -609,19 +642,13 @@ def land():
                    for dx, dy, a, tone in ((-34, -8, 9, "#c9c4b2"), (-14, 9, 10, "#d8c9a4"), (6, -10, 8, "#a7aca6"), (24, 7, 10, "#c9c4b2"), (42, -9, 8, "#bda98a"), (-48, 14, 7, "#a7aca6"), (2, 24, 7, "#c9c4b2"), (-4, -28, 7, "#d8c9a4")))))
     out += [dune(x, y, w, h, i) for i, (x, y, w, h) in enumerate(((250, 1610, 330, 74), (700, 1590, 360, 84), (450, 1690, 420, 110), (820, 1712, 380, 88), (220, 1740, 320, 84), (560, 1800, 440, 104), (330, 1880, 360, 84), (760, 1890, 340, 74)))]
     sky = f"M-40 {TOP - 40}H{WIDE + 40}V-740H-40Z"
-    crest = curve([(x, north(x) - 6 + 7 * math.sin(x / 130) + 4 * math.sin(x / 47)) for x in range(-40, WIDE + 60, 50)])
-    walls = banks(GORGE)
-    floor = parts(walls[0], walls[1][::-1])
+    crest = curve([(-60, 240), (180, 240), (300, 60), (380, 10), (560, 10), (640, 60), (760, 240), (1420, 220), (1560, 130), (1700, 220), (2100, 236), (WIDE + 60, 240)])
+    strip = f"M{RIDGE - BRIM - 6}-20H{RIDGE + BRIM + 6}V330H{RIDGE - BRIM - 6}Z"
     out = [f'<path d="{sky}" fill="#a9cdbf"/>', grain(sky, fade("#4f98a4", 0, TOP, 0, -740, .9)), *(put(x, y, cloud(560, (2, 4), n, .1)[2], .42) for n, x, y in ((9, 120, -950), (4, 900, -958), (6, 1760, -946), (9, 2330, -954))),
-           inside(f"M-40-706Q600-690 1300-712T{WIDE + 40}-700V340H-40Z", *snowfield()),
-           inside(f"{crest}V{HIGH + 40}H-40Z", *out), ink(crest, PINE, 4),
-           # out of the snow and into the grass
-           inside(floor, grain(floor, fade("#4c8a40", 0, 262, 0, 120, 1)), grain(floor, fade("#5a9447", 0, 262, 0, 170, 1, 0)), grain(floor, fade("#eef3f2", 0, 200, 0, 330, .7)), ink(curve([p for p in TRAIL if p[1] > 100]), "#dcc588", 13, 'opacity=".55"'), *footprints()),
-           beyond((-40, -790, WIDE + 40, 60), "#8088ab", "#39406a", "#c6d5e2", "#2c3350", 92), beyond((-40, 60, 800, 345), "#9a93a8", "#4a4462", "#c6d5e2", "#2f2a48", 92),
-           beyond((800, 60, WIDE + 40, 345), "#8a7f86", "#4a4058", "#c6d5e2", "#2f2a48", 26),
-           beyond((-40, 345, 700, 1290), "#94796a", "#4f3a3a", "#c0a274", "#3a2a2c", 46), beyond((1900, 345, WIDE + 40, 1440), "#a08252", "#5a4a2c", "#9cc05a", PINE, 40),
-           beyond((-40, 1480, WIDE + 40, HIGH + 40), "#d2703a", "#7c2a1c", "#dba557", "#7a4a24", 40, ink("".join(f"M{x} {y}q9-5 18 0t18 0" for y in range(1500, HIGH + 60, 17) for x in range(-20 + y % 40, WIDE + 40, 64)), "#a8702f", 2, 'opacity=".6"')),
-           *ranges(), inside(f"M1480 {NORTH - 70}H1640V{NORTH + 60}H1480Z", shape(bed, "#4f9fb0", DEEP, fade(CREAM, 0, 220, 0, 330, .8), wide=4.6))]
+           inside(f"M-40-746H{WIDE + 40}V340H-40Z", *snowfield()), inside(f"{crest}V{HIGH + 40}H-60Z", *out),
+           # out of the grass and into the snow
+           grain(strip, fade("#eef3f2", 0, 30, 0, 300, 1)), grain(strip, fade("#eef3f2", 0, 60, 0, 200, 1)), f'<path d="M{RIDGE - BRIM - 6}-20H{RIDGE + BRIM + 6}V36H{RIDGE - BRIM - 6}Z" fill="#eef3f2"/>', *footprints(),
+           abyss()]
     return "".join(out)
 
 
@@ -634,12 +661,31 @@ def curve_y(line, x):
     return ay + (by - ay) * (x - ax) / (bx - ax)
 
 
+def source():
+    """Where the river comes out from between the mountains."""
+    left, right = banks(RIVER)
+    return inside(f"M1480 {NORTH - 70}H1640V{NORTH + 60}H1480Z", shape(parts(left, right[::-1]), "#4f9fb0", DEEP, fade(CREAM, 0, 220, 0, 330, .8), wide=4.6))
+
+
 def lay_ground():
     """Cuts the ground into tiles, and makes the little map of it with everything that stands there."""
-    chrome = clear(Chrome())
+    chrome, edge = clear(Chrome()), 20                      # the trembling hand frays the rim of a sheet
+
+    def strip(top, bottom, body):
+        """What lies between two heights, over the whole width."""
+        rim, high = round(edge * SHARP), round((bottom - top) * SHARP)
+        out = sheet(chrome, WIDE + 2 * edge, bottom - top + 2 * edge, put(edge, edge - top, body), SHARP, 1.3).crop((rim, rim, rim + round(WIDE * SHARP), rim + high))
+        defs.clear()
+        return out
+
     try:
-        edge = 20                                           # the trembling hand frays the rim of a sheet
-        whole = sheet(chrome, WIDE + 2 * edge, HIGH - TOP + 2 * edge, put(edge, edge - TOP, land()), SHARP, 1.3).crop((round(edge * SHARP), round(edge * SHARP), round((WIDE + edge) * SHARP), round((HIGH - TOP + edge) * SHARP)))
+        whole, rest = strip(TOP, HIGH, land()), [*ranges(), (NORTH - 70, NORTH + 60, source())]
+        drawn = list(defs)
+        for i in range(0, len(rest), 50):                   # Chrome cannot draw all of the mountains at once
+            some = rest[i:i + 50]
+            top, bottom = max(TOP, 5 * (min(m[0] for m in some) // 5)), min(HIGH, 5 * (max(m[1] for m in some) // 5 + 1))
+            defs[:] = drawn
+            whole.alpha_composite(strip(int(top), int(bottom), "".join(m[2] for m in some)), (0, round((top - TOP) * SHARP)))
     finally:
         chrome.close()
         defs.clear()
@@ -648,6 +694,23 @@ def lay_ground():
         tile = folder / f"ground-{n}.webp"
         whole.crop((n % ACROSS * a, n // ACROSS * b, (n % ACROSS + 1) * a, (n // ACROSS + 1) * b)).convert("RGB").save(tile, quality=74, method=6)
     return whole
+
+
+def unknown(chart):
+    """Nobody has been in the north-east: on the little map it is grey, with a question mark."""
+    chrome = clear(Chrome())
+    try:
+        field = parts([(436, -20), (432, 60), (448, 130), (430, 200), (452, 262), (500, 300)], [(500, 300), (560, 286), (640, 306), (720, 288), (840, 302)], [(840, 302), (840, -20)], [(840, -20), (436, -20)])
+        hook, line = curve([(566, 104), (584, 62), (632, 46), (680, 66), (688, 112), (656, 146), (634, 172), (632, 200)]), "#3f3d3a"
+        dot = ring(632, 244, 5, 5)
+        veil = sheet(chrome, chart.width, chart.height, f'<path d="{field}" fill="#b5b2aa" opacity=".62"/>' + grain(field, spot("#8d8a84", 632, 140, 260, .7)) + ink(field, line, 3) + "".join(ink(d, line, 52) for d in (hook, dot)) + "".join(ink(d, "#f3ead2", 38) for d in (hook, dot)), 1)
+        mask = sheet(chrome, chart.width, chart.height, f'<path d="{field}" fill="#000"/>', 1).getchannel("A")
+    finally:
+        chrome.close()
+        defs.clear()
+    chart = Image.composite(chart.convert("L").convert("RGBA"), chart.convert("RGBA"), mask)
+    chart.alpha_composite(veil)
+    return chart.convert("RGB")
 
 
 def write(spots):
@@ -702,8 +765,6 @@ if __name__ == "__main__":
             px, py, w, h, left, top = spots[name]
             thing = sprites.crop((px, py, px + w, py + h)).resize((round(w / 2 * SHARP), round(h / 2 * SHARP)))
             whole.alpha_composite(thing, (max(0, round((x + left) * SHARP)), max(0, round((y - TOP + top) * SHARP)))) if x + left >= 0 else None
-        whole.convert("RGB").resize((880, 960), Image.LANCZOS).save(folder / "chart.webp", quality=78, method=6)
-        if "--keep" in sys.argv:
-            whole.convert("RGB").save("whole.png")
+        unknown(whole.convert("RGB").resize((816, 900), Image.LANCZOS)).save(folder / "chart.webp", quality=78, method=6)
     if "medal" in chosen:
         paint({"steppe/medal": lambda: (200, 200, medal())}, None, 2, 2)

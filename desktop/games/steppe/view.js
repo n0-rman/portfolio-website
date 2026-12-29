@@ -75,7 +75,7 @@ export function steppe(win) {
     ctx.setLineDash([]);
   }
 
-  /* It snows beyond the mountains, and less and less in the gorge. */
+  /* It snows beyond the mountains, and less and less on the ridge. */
   function snow() {
     const thick = within((180 - state.y) / 260, 0, 1);
     if (!thick) return;
