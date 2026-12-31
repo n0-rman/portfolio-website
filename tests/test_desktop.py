@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 import server
-from tests.browser import CHROME, Chrome
+from tools.browser import CHROME, Chrome
 from tools import details
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -167,6 +167,14 @@ def test_every_thing_is_reachable_from_one_place(desk):
     assert entries == ["Settings", "Impressum", "Datenschutz", "My details"]
     assert not set(entries) & set(DESKTOP) and "About Me" not in entries + DESKTOP
     assert desk.js("document.querySelectorAll('#tray button').length") == 1
+
+
+def test_my_details_are_switched_off_by_default(browser, site, monkeypatch):
+    monkeypatch.setattr(server, "EDIT", False)
+    arrive(browser, site)
+    click(browser, "document.querySelector('#start-button')")
+    assert names(browser, "#start .entry") == ["Settings", "Impressum", "Datenschutz"]
+    assert browser.errors() == []
 
 
 def test_windows(desk):

@@ -1,7 +1,7 @@
 """The rules of the morin khuur, played in a real browser: the songs can be played, and only by whoever keeps the time."""
 import pytest
 
-from tests.browser import CHROME, Chrome
+from tools.browser import CHROME, Chrome
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 PLAYER = """Promise.all(['rules', 'songs'].map(name =>

@@ -19,7 +19,7 @@ export const APPS = {
   impressum: {name: 'Impressum', title: 'Impressum.txt - Notepad', icon: 'legal', w: 520, h: 380, build: win => notepad(win, impressum)},
   privacy: {name: 'Datenschutz', title: 'Datenschutz.txt - Notepad', icon: 'privacy', w: 620, h: 560, build: win => notepad(win, privacy)},
   clock: {name: 'Date and Time', icon: 'clock', w: 440, build: dateAndTime},       /* behind the clock in the tray */
-  details: {name: 'My details', icon: 'about', w: 460, h: 620, build: detailsForm},   /* only on the owner's computer */
+  details: {name: 'My details', icon: 'about', w: 460, h: 620, build: detailsForm},   /* only with EDIT_DETAILS=1, see server.py */
   /* behind Projects and Games */
   fx: {name: 'FX Forecaster / Backtester', icon: 'fx', w: 1180, h: 780, build: tool},
   aaruul: {name: 'Grandma\u2019s Aaruul', icon: 'aaruul', w: 786, build: game},

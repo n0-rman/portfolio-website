@@ -16,7 +16,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tests.browser import Chrome                            # noqa: E402
+from tools.browser import Chrome                            # noqa: E402
 
 PAPER, CREAM, OCHRE, FLAME, RUST, BROWN = "#f3e8d0", "#fbf4e2", "#e9a13a", "#d8701f", "#a5431a", "#56230f"
 OLIVE, LEAF, PINE = "#8c9443", "#54793c", "#22422e"

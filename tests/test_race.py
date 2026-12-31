@@ -1,7 +1,7 @@
 """The rules of the horse race, ridden in a real browser but without a picture: they are fair, and nothing is left to chance."""
 import pytest
 
-from tests.browser import CHROME, Chrome
+from tools.browser import CHROME, Chrome
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 RIDERS = """import('./desktop/games/race/rules.js').then(rules => {

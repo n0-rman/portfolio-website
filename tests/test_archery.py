@@ -1,7 +1,7 @@
 """The rules of the archery, shot in a real browser but without a picture: the arrow obeys the air, nothing is chance."""
 import pytest
 
-from tests.browser import CHROME, Chrome
+from tools.browser import CHROME, Chrome
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 ARCHERS = """import('./desktop/games/archery/rules.js').then(rules => {

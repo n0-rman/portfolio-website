@@ -40,6 +40,7 @@ def port():
     tools, site = serve(ThreadingHTTPServer(("127.0.0.1", 0), Tools)), serve(server.Server(0))
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(server, "FX_PORT", tools.server_port)
+        patch.setattr(server, "EDIT", True)
         patch.setattr(server.Handler, "log_message", lambda *args: None)
         yield site.server_port
     for httpd in (site, tools):

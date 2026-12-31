@@ -9,6 +9,7 @@ so that the desktop can show it in a window. While it is not running, the deskto
 Optional settings (environment variables):
     PORT=8001
     FX_PORT=8000                 where fx-strategy-builder listens
+    EDIT_DETAILS=1               switches on the window "My details", to change the address, own words, CV and photos
 """
 import json, os, traceback
 from functools import partial
@@ -21,6 +22,7 @@ from tools import details
 ROOT = Path(__file__).resolve().parent
 PORT = int(os.environ.get("PORT", 8001))
 FX_PORT = int(os.environ.get("FX_PORT", 8000))
+EDIT = os.environ.get("EDIT_DETAILS") == "1"
 MAX_BODY = 40_000_000
 HOSTS = {"localhost", "127.0.0.1"}
 PUBLIC = {"index.html", "desktop", "me.webp"}
@@ -53,11 +55,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
-    def reply(self, code, obj):
+    def reply(self, code, obj, headers=()):
         data = json.dumps(obj, allow_nan=False).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
+        for header in headers:
+            self.send_header(*header)
         self.end_headers()
         self.wfile.write(data)
 
@@ -78,6 +82,10 @@ class Handler(SimpleHTTPRequestHandler):
         if not 0 <= size <= MAX_BODY:
             raise ValueError("That request is too large.")
         return self.rfile.read(size)
+
+    def texts(self):
+        """The header tells the page to offer the window "My details"."""
+        self.reply(200, details.read(), [("X-Edit", "1")] if EDIT else [])
 
     def save(self):
         try:
@@ -111,13 +119,13 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/fx/"):
             return self.answer(self.hand_on)
         if self.path.partition("?")[0] == "/desktop/details.json":
-            return self.reply(200, details.read())
+            return self.answer(self.texts)
         super().do_GET()
 
     def do_POST(self):
         if self.path.startswith("/fx/"):
             return self.answer(self.hand_on)
-        if self.path != "/api/details":
+        if self.path != "/api/details" or not EDIT:
             return self.send_error(404)
         if self.headers.get_content_type() != "application/json":    # browsers ask first before another site may send this type
             return self.reply(415, {"error": "Requests must be JSON."})

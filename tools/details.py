@@ -1,6 +1,6 @@
 """Saves what the owner writes into the window "My details" to desktop/details.json, and prints it into the CV.
 Photos for My Ger go to desktop/photos/."""
-import base64, binascii, hashlib, json, os
+import base64, binascii, hashlib, json, os, traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -10,7 +10,10 @@ MOST_FIELDS, MOST_LETTERS, MOST_BYTES = 40, 3000, 4_000_000
 
 
 def read():
-    return json.loads(FILE.read_bytes()) if FILE.exists() else {}
+    try:
+        return json.loads(FILE.read_bytes()) if FILE.exists() else {}
+    except ValueError as e:                                 # not taken for an empty file, which the next save would make of it
+        raise RuntimeError(f"desktop/details.json has a mistake in it: {e}") from e
 
 
 def replace(path, data):
@@ -22,7 +25,7 @@ def replace(path, data):
 
 def print_cv(details):
     """Says whether it worked: it needs Google Chrome."""
-    from tests.browser import CHROME, Chrome                # only here, so that the server also starts without it
+    from tools.browser import CHROME, Chrome                # only here, so that the server also starts without it
     if not CHROME:
         return False
     chrome = Chrome()
@@ -57,4 +60,9 @@ def save(body):
         raise ValueError(f"Details are at most {MOST_FIELDS} texts of up to {MOST_LETTERS} letters.")
     details = {k: v.strip() for k, v in body.items() if v.strip()}
     replace(FILE, json.dumps(details, ensure_ascii=False, indent=2).encode())
-    return 200, {"details": details, "cv": print_cv(details)}
+    try:
+        printed = print_cv(details)
+    except Exception:                                       # the texts are saved all the same
+        traceback.print_exc()
+        printed = False
+    return 200, {"details": details, "cv": printed}

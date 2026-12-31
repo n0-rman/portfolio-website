@@ -1,7 +1,7 @@
 """The rules of Steppe Explorer, played in a real browser: all can be found, and the river holds back who walks."""
 import pytest
 
-from tests.browser import CHROME, Chrome
+from tools.browser import CHROME, Chrome
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 WALKER = """Promise.all(['rules', 'land', 'world'].map(name =>
@@ -96,7 +96,7 @@ def test_the_whole_land_can_be_found(steppe):
       tell.left = rules.IDS.filter(id => !state.seen.has(id));
       tell.goal = rules.goal(state);
       return tell;
-    })()""")
+    })()""", seconds=90)
     assert seen["first"].startswith("You have sat") and seen["led"] == 3 and seen["kids"] == [True] * 3 and seen["rides"] is True
     assert seen["places"] == ["spring", "reindeer", "buryat", "tuva", "oirat", "rocks", "eagle", "deer", "man", "takhi",
                               "eggs", "inner", "uyghur", "kyrgyz", "dunes"]

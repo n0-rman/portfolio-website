@@ -1,9 +1,10 @@
 /* What only the owner knows: address, own words, CV. Kept in desktop/details.json, written by the window "My details". */
 import {make} from './windows.js';
 
-export const details = await fetch('desktop/details.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
-/* The window to write in exists only on the computer that runs the local server. */
-export const mine = ['localhost', '127.0.0.1'].includes(location.hostname);
+const file = await fetch('desktop/details.json').catch(() => null);
+export const details = file?.ok ? await file.json().catch(() => ({})) : {};
+/* The window to write in is switched off, unless the local server was started with EDIT_DETAILS=1. */
+export const mine = !!file?.ok && file.headers.has('X-Edit');
 
 /* What was filled in, or a [placeholder]; for the owner that is a button that leads to its field. */
 export const say = (field, hint) => details[field] || (mine
@@ -48,11 +49,12 @@ export function detailsForm(win) {
     save.disabled = true;
     said.textContent = 'Saving, and printing the CV ...';
     try {
+      /* shortcut: sends every field, so a tab opened earlier writes over newer texts; send only the changed ones if this window stays switched on */
       const got = await send(Object.fromEntries(new FormData(form)));
       for (const name in details) delete details[name];
       Object.assign(details, got.details);
       document.dispatchEvent(new Event('details'));
-      report(got.cv ? 'Saved, and the CV is printed.' : 'Saved. The CV was not printed: that needs Google Chrome.');
+      report(got.cv ? 'Saved, and the CV is printed.' : 'Saved, but the CV was not printed. That needs Google Chrome; the terminal of the server shows what went wrong.');
     } catch (e) {
       said.textContent = `Not saved: ${e.message}. If the server is older than this window, stop it and start it again.`;
     }

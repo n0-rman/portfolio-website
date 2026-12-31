@@ -4,6 +4,7 @@ import http.client, json, socket, threading
 import pytest
 
 import server
+from tools import details
 
 
 def ask(port, method, path, host=None, body=None, kind="application/json"):
@@ -19,7 +20,7 @@ def ask(port, method, path, host=None, body=None, kind="application/json"):
 
 
 @pytest.mark.parametrize("path", [
-    "/.git/config", "/.git/HEAD", "/.gitignore", "/server.py", "/tools/details.py", "/docs/cv.html", "/tests/browser.py", "/fx",
+    "/.git/config", "/.git/HEAD", "/.gitignore", "/server.py", "/tools/details.py", "/docs/cv.html", "/tools/browser.py", "/fx",
     "/desktop/", "/desktop/../server.py", "/desktop/..%2f.git/config", "/desktop/%2e%2e/server.py", "/.env",
     "/desktop/%00", "/desktop/main.js%00", "/%00", f"/desktop/{'a' * 5000}",
 ])
@@ -81,6 +82,30 @@ def test_details_must_be_json(port):
     for body in (b"[1]", b'"x"', b"1", b"null", b"{", b'{"a":' * 100_000):
         assert ask(port, "POST", "/api/details", body=body)[0] == 400
     assert ask(port, "POST", "/index.html", body=b"{}")[0] == 404
+
+
+def test_details_change_only_when_that_is_switched_on(port, monkeypatch, tmp_path):
+    monkeypatch.setattr(details, "FILE", tmp_path / "details.json")
+    monkeypatch.setattr(server, "EDIT", False)
+    assert ask(port, "POST", "/api/details", body=b'{"name": "x"}')[0] == 404 and not details.FILE.exists()
+
+
+def test_a_mistake_in_the_details_is_not_an_empty_file(port, monkeypatch, tmp_path):
+    monkeypatch.setattr(details, "FILE", tmp_path / "details.json")
+    details.FILE.write_text('{"name": "x",}')
+    status, reply = ask(port, "GET", "/desktop/details.json")
+    assert status == 500 and b"has a mistake" in reply
+
+
+def test_details_are_saved_even_if_the_cv_cannot_be_printed(port, monkeypatch, tmp_path):
+    def fail(_):
+        raise RuntimeError("Chrome did not start")
+
+    monkeypatch.setattr(details, "FILE", tmp_path / "details.json")
+    monkeypatch.setattr(details, "print_cv", fail)
+    status, reply = ask(port, "POST", "/api/details", body=b'{"name": "x"}')
+    assert (status, json.loads(reply)) == (200, {"details": {"name": "x"}, "cv": False})
+    assert json.loads(details.FILE.read_text()) == {"name": "x"}
 
 
 def test_a_crowd_of_requests_is_answered():

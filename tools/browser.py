@@ -1,5 +1,5 @@
-"""A headless Chrome for the tests of the page: an empty profile of its own, no outside network, and nothing to install,
-because it is driven over a pipe with the DevTools protocol."""
+"""A headless Chrome for the tests, the CV and the wallpaper: an empty profile of its own, no outside network, and
+nothing to install, because it is driven over a pipe with the DevTools protocol."""
 import base64, fcntl, json, os, select, shutil, subprocess, tempfile, time
 
 MAC = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -46,12 +46,12 @@ class Chrome:
             os.close(self.out); os.close(self.inp)
             shutil.rmtree(self.profile, ignore_errors=True)
 
-    def ask(self, method, **params):
+    def ask(self, method, seconds=30, **params):
         """One command of the DevTools protocol and its reply. What the page reports meanwhile is kept in `events`."""
         self.count += 1
         message = {"id": self.count, "method": method, "params": params, **({"sessionId": self.session} if self.session else {})}
         os.write(self.out, json.dumps(message).encode() + b"\0")
-        end = time.monotonic() + 30
+        end = time.monotonic() + seconds
         while time.monotonic() < end:
             while b"\0" in self.buffer:
                 raw, self.buffer = self.buffer.split(b"\0", 1)
@@ -65,9 +65,9 @@ class Chrome:
                 self.buffer += os.read(self.inp, 1 << 20)
         raise TimeoutError(method)
 
-    def js(self, code):
+    def js(self, code, seconds=30):
         """The value of an expression in the page; promises are waited for."""
-        reply = self.ask("Runtime.evaluate", expression=code, awaitPromise=True, returnByValue=True)
+        reply = self.ask("Runtime.evaluate", seconds, expression=code, awaitPromise=True, returnByValue=True)
         if "exceptionDetails" in reply:
             raise RuntimeError(reason(reply["exceptionDetails"]))
         return reply["result"].get("value")

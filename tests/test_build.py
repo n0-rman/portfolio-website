@@ -1,7 +1,7 @@
 """The rules of Build a Ger, played in a real browser but without a picture: every ger can be built, and only so that it holds."""
 import pytest
 
-from tests.browser import CHROME, Chrome
+from tools.browser import CHROME, Chrome
 
 pytestmark = [pytest.mark.browser, pytest.mark.skipif(not CHROME, reason="needs Google Chrome")]
 BUILDER = """import('./desktop/games/build/rules.js').then(rules => {
